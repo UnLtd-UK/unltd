@@ -10,6 +10,12 @@ interface Props {
 
 const { groups, currentSlug } = Astro.props;
 
+// An unlisted group only shows while one of its resources is open, first so you can see where you are.
+const current = currentSlug
+  ? groups.find((group) => group.hidden && group.resources.some((r) => r.slug === currentSlug))
+  : undefined;
+const navGroups = [...(current ? [current] : []), ...groups.filter((group) => !group.hidden)];
+
 const linkBase =
   "w-full pl-3.5 before:pointer-events-none before:absolute before:top-1/2 before:-left-1 before:h-1.5 before:w-1.5 before:-translate-y-1/2 before:rounded-full";
 const linkActive = "font-semibold text-amber-400";
@@ -39,7 +45,7 @@ const dotIdle = "before:hidden before:bg-violet-500 hover:before:block";
       </ul>
     </li>
     {
-      groups.map((group) => (
+      navGroups.map((group) => (
         <li>
           <h2 class="flex items-center gap-2.5 font-medium text-violet-100">
             {group.icon && (
@@ -55,6 +61,14 @@ const dotIdle = "before:hidden before:bg-violet-500 hover:before:block";
               </span>
             )}
             {group.title}
+            {group.hidden && (
+              <span
+                title="Not listed on the resources pages or in search engines; reachable by direct link only"
+                class="rounded-full bg-violet-800/70 px-2 py-0.5 text-xs font-normal text-violet-300 ring-1 ring-violet-600/50"
+              >
+                Unlisted
+              </span>
+            )}
           </h2>
           <ul
             class="mt-2 space-y-2 border-l-2 border-violet-800 lg:mt-4 lg:space-y-4"

@@ -13,7 +13,7 @@ import type { ResourcePageData } from "@lib/resource-page";
 type Props = ResourcePageData;
 
 const { resource, groups, events, toc, group, previous, next } = Astro.props;
-const { title, subtitle, content, hidden, edit } = resource;
+const { title, subtitle, content, edit } = resource;
 
 const breadcrumbs = [
   { name: "Resources", path: "/resources" },
@@ -22,7 +22,7 @@ const breadcrumbs = [
 ];
 ---
 
-<Template name={title} description={subtitle} noindex={hidden}>
+<Template name={title} description={subtitle} noindex={group?.hidden}>
   <Container>
     <Breadcrumbs breadcrumbs={breadcrumbs} />
     <ResourcesLayout

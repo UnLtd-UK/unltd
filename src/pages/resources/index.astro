@@ -32,6 +32,7 @@ if (Astro.cache?.enabled) {
   Astro.cache.set(CMS_PAGE_CACHE);
 }
 
+const listedGroups = groups.filter((group) => !group.hidden);
 const events = sortEvents(programmeEvents.filter((e) => !isPastEvent(e)));
 ---
 
@@ -43,7 +44,7 @@ const events = sortEvents(programmeEvents.filter((e) => !isPastEvent(e)));
 
       <ul class="grid gap-4 sm:grid-cols-2">
         {
-          groups.map((group) => (
+          listedGroups.map((group) => (
             <li>
               <ResourceCard
                 href={group.resources[0].href}
