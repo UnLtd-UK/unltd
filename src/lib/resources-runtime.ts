@@ -20,8 +20,6 @@ export interface RuntimeResource {
   /** Phosphor icon name, or "" for none. */
   icon: string;
   content: PortableTextBlock[];
-  /** Hidden resources are only reachable by direct link, and are not indexed. */
-  hidden: boolean;
   readTime: number;
   /** Spread onto an element to make its field editable on the page (a no-op unless an editor is in edit mode). */
   edit: EditProxy;
@@ -49,7 +47,6 @@ const toResource = (entry: Entry): RuntimeResource => {
     subtitle: String(d.subtitle ?? ""),
     icon: String(d.icon ?? "").trim(),
     content,
-    hidden: Boolean(d.hidden),
     readTime: Math.max(1, calculateReadTime(portableTextToPlain(content))),
     edit: entry.edit,
   };
@@ -63,7 +60,7 @@ export async function getResource(
   return { resource: entry ? toResource(entry as unknown as Entry) : null, isPreview, cacheHint };
 }
 
-/** Every published resource, by title (hidden ones included; filter them for listings). */
+/** Every published resource, by title. */
 export async function getAllResources(): Promise<{ resources: RuntimeResource[]; cacheHints: CacheHint[] }> {
   const resources: RuntimeResource[] = [];
   const cacheHints: CacheHint[] = [];
@@ -89,7 +86,7 @@ export interface GroupedResource extends RuntimeResource {
   href: string;
 }
 
-/** Where a resource that is in no group is served (hidden resources, drafts). */
+/** Where a resource that is in no group is served (a draft being previewed). */
 export const resourceHref = (slug: string) => `/resources/${slug}`;
 
 export interface ResourceGroup {
@@ -98,17 +95,20 @@ export interface ResourceGroup {
   subtitle: string;
   /** Phosphor icon name, or "" for none. */
   icon: string;
-  /** The group's visible resources, in the order chosen in EmDash. */
+  /** An unlisted group is left out of the listings and the sitemap, and its pages are not indexed; its resources are served as normal. */
+  hidden: boolean;
+  /** The group's resources, in the order chosen in EmDash. */
   resources: GroupedResource[];
 }
 
 const UNGROUPED_TITLE = "Other";
 
 /**
- * Every group with its visible resources, in navigation order: groups by their
- * numeric `order` field (then title), resources as arranged in EmDash.
+ * Every group with its resources, in navigation order: groups by their numeric
+ * `order` field (then title), resources as arranged in EmDash. Hidden groups
+ * are included and flagged, so callers building a listing must skip them.
  * Published resources that are in no group are collected in a trailing "Other"
- * group, so a new resource always shows up. Hidden resources are left out.
+ * group, so a new resource always shows up.
  */
 export async function getResourceGroups(): Promise<{ groups: ResourceGroup[]; cacheHints: CacheHint[] }> {
   const [{ resources: all, cacheHints }, groupResult] = await Promise.all([
@@ -132,7 +132,7 @@ export async function getResourceGroups(): Promise<{ groups: ResourceGroup[]; ca
         for (const link of page.entries) {
           placed.add(link.id);
           const resource = byId.get(link.id);
-          if (resource && !resource.hidden) linked.push(resource);
+          if (resource) linked.push(resource);
         }
         cursor = page.nextCursor;
       } while (cursor);
@@ -140,7 +140,7 @@ export async function getResourceGroups(): Promise<{ groups: ResourceGroup[]; ca
       const order = Number(entry.data.order);
       return {
         order: Number.isFinite(order) && entry.data.order !== null && entry.data.order !== "" ? order : Infinity,
-        group: { slug: String(entry.data.slug ?? "").trim(), title: String(entry.data.title ?? ""), subtitle: String(entry.data.subtitle ?? ""), icon: String(entry.data.icon ?? "").trim(), resources: linked as GroupedResource[] },
+        group: { slug: String(entry.data.slug ?? "").trim(), title: String(entry.data.title ?? ""), subtitle: String(entry.data.subtitle ?? ""), icon: String(entry.data.icon ?? "").trim(), hidden: Boolean(entry.data.hidden), resources: linked as GroupedResource[] },
       };
     }),
   );
@@ -148,12 +148,12 @@ export async function getResourceGroups(): Promise<{ groups: ResourceGroup[]; ca
   loaded.sort((a, b) => a.order - b.order || a.group.title.localeCompare(b.group.title, "en-GB"));
   const groups = loaded.map(({ group }) => group).filter((group) => group.resources.length > 0);
 
-  const ungrouped = all.filter((resource) => !resource.hidden && !placed.has(resource.id));
-  if (ungrouped.length > 0) groups.push({ slug: "other", title: UNGROUPED_TITLE, subtitle: "", icon: "", resources: ungrouped as GroupedResource[] });
+  const ungrouped = all.filter((resource) => !placed.has(resource.id));
+  if (ungrouped.length > 0) groups.push({ slug: "other", title: UNGROUPED_TITLE, subtitle: "", icon: "", hidden: false, resources: ungrouped as GroupedResource[] });
 
-  // A resource linked from several groups is served under the first one.
+  // A resource linked from several groups is served under the first one, preferring a listed group.
   const hrefs = new Map<string, string>();
-  for (const group of groups) {
+  for (const group of [...groups.filter((g) => !g.hidden), ...groups.filter((g) => g.hidden)]) {
     for (const resource of group.resources) {
       if (!hrefs.has(resource.id)) hrefs.set(resource.id, `/resources/${group.slug}/${resource.slug}`);
     }
