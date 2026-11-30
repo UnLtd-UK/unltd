@@ -24,7 +24,7 @@ Use the refreshed `upgrading-emdash` skill for this work order. If the skills co
 
 ## Core database migrations
 
-Installed EmDash changed from `1.5.0` to `1.5.0`.
+Installed EmDash changed from `1.6.0` to `1.6.0`.
 
 No core migrations were added by this upgrade.
 
