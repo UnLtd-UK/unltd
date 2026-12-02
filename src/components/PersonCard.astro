@@ -1,6 +1,6 @@
 ---
 import { Image } from "astro:assets";
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 
 const { person, showSubtitle = false, subtitleOpen = false } = Astro.props;
 ---
@@ -43,7 +43,7 @@ const { person, showSubtitle = false, subtitleOpen = false } = Astro.props;
                         class="text-violet-300 transition-colors duration-150 hover:text-violet-500 dark:hover:text-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500"
                     >
                         <span class="sr-only">{person.name} on LinkedIn</span>
-                        <Icon name="linkedin" style="brands" class="text-sm" />
+                        <PhosphorIcon name="linkedin-logo" weight="fill" class="text-sm" />
                     </a>
                 )}
                 {person.badge && (
@@ -67,8 +67,8 @@ const { person, showSubtitle = false, subtitleOpen = false } = Astro.props;
                     <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-violet-400 dark:text-violet-300 hover:text-violet-500 dark:hover:text-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 [&::-webkit-details-marker]:hidden">
                         <span class="group-open:hidden">About {person.name}</span>
                         <span class="hidden group-open:inline">Hide</span>
-                        <Icon
-                            name="chevron-down"
+                        <PhosphorIcon
+                            name="caret-down" weight="bold"
                             class="text-[0.65rem] transition-transform group-open:rotate-180"
                         />
                     </summary>

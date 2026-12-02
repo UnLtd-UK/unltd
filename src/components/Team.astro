@@ -1,6 +1,6 @@
 ---
 import { Image } from "astro:assets";
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import PersonCard from "@components/PersonCard.astro";
 const { team, members = [] } = Astro.props;
 
@@ -74,9 +74,8 @@ const memberDisplays = members
                           class="inline-flex items-center gap-2 text-inherit transition-colors duration-150 hover:text-violet-500 dark:hover:text-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500"
                         >
                           {ownerDisplay.name}
-                          <Icon
-                            name="linkedin"
-                            style="brands"
+                          <PhosphorIcon
+                            name="linkedin-logo" weight="fill"
                             class="text-sm transition-colors duration-150"
                           />
                         </a>

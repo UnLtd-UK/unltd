@@ -14,16 +14,15 @@
     --emdash-caption-color: var(--color-violet-200);
 }
 
-/* Default icon sizing - icons inherit text size like FontAwesome's default behavior.
-   `overflow: visible` matches FontAwesome's own stylesheet: some icon glyphs (e.g. "award")
-   intentionally draw slightly outside their declared viewBox for optical balance, and
-   without this the browser's default overflow:hidden on <svg> clips those edges. */
-svg[role="img"] {
-    height: 1em;
-    width: 1em;
-    overflow: visible;
-    vertical-align: -0.125em;
-    fill: currentColor;
+/* Phosphor icons (components/PhosphorIcon.astro) are 1em by default, so they
+   follow the text size; a size class such as h-4 w-4 overrides this. */
+@layer base {
+    svg[data-ph] {
+        height: 1em;
+        width: 1em;
+        flex-shrink: 0;
+        vertical-align: -0.125em;
+    }
 }
 
 @utility prose {

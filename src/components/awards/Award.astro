@@ -1,6 +1,5 @@
 ---
-import DynamicIcon from "@components/DynamicIcon.astro";
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import { type EligibilityCriteria } from "@data/awards";
 
 interface Programme {
@@ -177,9 +176,8 @@ const ageLabel =
                                             ]}
                                         >
                                             <span class="inline-flex h-6 items-center">
-                                                <Icon
-                                                    name="circle-check"
-                                                    style="solid"
+                                                <PhosphorIcon
+                                                    name="check-circle" weight="fill"
                                                     class="h-3.5 w-3.5 text-green-500"
                                                 />
                                             </span>
@@ -210,7 +208,7 @@ const ageLabel =
                         <span
                             class={`inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-xs font-medium ${theme.badgeBg} ${theme.badgeText} ${theme.badgeRing}`}
                         >
-                            <DynamicIcon icon={programme?.icon} />
+                            <PhosphorIcon name={programme?.icon} />
                             {programme?.name}
                         </span>
                     </div>
@@ -245,8 +243,8 @@ const ageLabel =
                                     >
                                         <span class="inline-flex h-6 items-center">
                                             {service.icon && (
-                                                <DynamicIcon
-                                                    icon={service.icon}
+                                                <PhosphorIcon
+                                                    name={service.icon}
                                                 />
                                             )}
                                         </span>

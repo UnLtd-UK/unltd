@@ -5,6 +5,7 @@ import {
   createEmDashClient,
   referenceChildIds,
 } from "../lib/emdash.ts";
+import { parsePhosphorIcon } from "../lib/phosphor-name.ts";
 
 export interface ProgrammeImage {
   /** Absolute URL of the file on the EmDash site. */
@@ -18,7 +19,7 @@ export interface ProgrammeService {
   slug: string;
   title: string;
   subtitle: string;
-  /** FontAwesome class string for DynamicIcon, or "" when the icon is unknown. */
+  /** Phosphor icon (name or class string) for PhosphorIcon, or "" when the icon is unknown. */
   icon: string;
 }
 
@@ -39,7 +40,7 @@ export interface ProgrammeEntry {
   /** The first paragraph of the introduction, for cards and meta descriptions. */
   summary: string;
   image: ProgrammeImage | null;
-  /** FontAwesome class string for DynamicIcon, or "" when the programme has none. */
+  /** Phosphor icon (name or class string) for PhosphorIcon, or "" when the programme has none. */
   icon: string;
   services: ProgrammeService[];
   /** Linked images in the content (thumbnail + YouTube link), shown as videos. */
@@ -53,26 +54,17 @@ const SERVICES_RELATION = "programmes_services";
 // The programmes collection has no icon field, so the icon shown next to a
 // programme comes from here, keyed by EmDash slug.
 const PROGRAMME_ICONS: Record<string, string> = {
-  "funding-futures": "fa-solid fa-rocket-launch",
-  "millennium-awards-trust": "fa-solid fa-universal-access",
+  "funding-futures": "ph-fill ph-rocket-launch",
+  "millennium-awards-trust": "ph-fill ph-wheelchair",
 };
 
-// Service icons are chosen in the EmDash admin using its icon names; the site
-// draws them with FontAwesome Light icons registered in src/lib/icons.ts.
-const SERVICE_ICONS: Record<string, string> = {
-  headset: "fa-light fa-user-headset",
-  "user-focus": "fa-light fa-rectangle-pro",
-  "users-four": "fa-light fa-people-group",
-  files: "fa-light fa-files",
-  handshake: "fa-light fa-handshake-angle",
-};
-
+// Service icons are chosen in the EmDash admin using Phosphor icon names, and
+// drawn in Phosphor's light weight.
 function serviceIcon(name: string): string {
   if (!name) return "";
-  if (name.includes("fa-")) return name;
-  const icon = SERVICE_ICONS[name];
-  if (!icon) console.warn(`No FontAwesome icon mapped for service icon "${name}" (src/data/programmes.ts)`);
-  return icon ?? "";
+  const icon = parsePhosphorIcon(name, "light");
+  if (!icon) console.warn(`"${name}" is not a Phosphor icon name (service icon in src/data/programmes.ts)`);
+  return icon ? `ph-${icon.weight} ph-${icon.name}` : "";
 }
 
 const YOUTUBE_URL = /^https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be|youtube-nocookie\.com)\//;

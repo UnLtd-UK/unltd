@@ -1,6 +1,6 @@
 ---
 import CappedImage from "@components/emdash/CappedImage.astro";
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { PostEntry } from "@data/posts";
 import { formatAuthors, formatPostDate } from "@utils/post-format";
 
@@ -33,9 +33,8 @@ const authors = formatAuthors(post.authors);
                         />
                     ) : (
                         <div class="flex justify-center items-center h-64">
-                            <Icon
-                                name="image-slash"
-                                style="solid"
+                            <PhosphorIcon
+                                name="image-broken" weight="fill"
                                 class="text-4xl text-violet-400"
                             />
                         </div>

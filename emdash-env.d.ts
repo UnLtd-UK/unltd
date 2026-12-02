@@ -44,6 +44,7 @@ export interface Group {
   icon: string;
   title: string;
   subtitle: string;
+  hidden?: boolean;
   order: number;
   createdAt: Date;
   updatedAt: Date;

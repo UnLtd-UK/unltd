@@ -1,6 +1,6 @@
 ---
 import Container from "@components/Container.astro";
-import DynamicIcon from "@components/DynamicIcon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { ProgrammeService } from "@data/programmes.ts";
 
 const { styles, services } = Astro.props as {
@@ -32,8 +32,8 @@ const { styles, services } = Astro.props as {
                             <div
                                 class={`absolute left-0 top-0 flex h-10 w-10 items-center justify-center rounded-full shadow-lg border ${styles.bg} ${styles.border}`}
                             >
-                                <DynamicIcon
-                                    icon={service.icon}
+                                <PhosphorIcon
+                                    name={service.icon}
                                     class={`text-md ${styles.text2}`}
                                 />
                             </div>

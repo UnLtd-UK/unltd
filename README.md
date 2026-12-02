@@ -36,7 +36,6 @@ The home page content is not in EmDash; edit [src/data/home.ts](src/data/home.ts
 Add the following to `.dev.vars`:
 
 ```
-FONTAWESOME_NPM_AUTH_TOKEN=your-token-here
 EVENTBRITE_PRIVATE_TOKEN=your-token-here
 EMDASH_TOKEN=your-emdash-api-token
 # EmDash site to read content from (a localhost URL needs no token)
@@ -51,14 +50,7 @@ Because previews and local dev share the production database, they never run EmD
 
 Create `EMDASH_TOKEN` as an API token with content read access in the EmDash admin, and add it as the `EMDASH_TOKEN` GitHub Actions secret.
 
-### 2. Generate .npmrc
-Run the setup script to generate the `.npmrc` file from the template (it needs `FONTAWESOME_NPM_AUTH_TOKEN` in `.dev.vars` or the environment):
-
-```bash
-bash scripts/setup-npmrc.sh
-```
-
-### 3. Install dependencies
+### 2. Install dependencies
 This project uses [pnpm](https://pnpm.io) (the version is pinned in `package.json`'s `packageManager`; enable it with `corepack enable` or install pnpm directly).
 
 ```bash

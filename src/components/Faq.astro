@@ -1,5 +1,5 @@
 ---
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import slugify from "slugify";
 const { question, answer, i } = Astro.props;
 import { marked } from "marked";
@@ -44,10 +44,10 @@ const slug = `faq-${slugify(question, {
       <span class="text-md font-semibold leading-7">{question}</span>
       <span class="ml-6 flex h-7 items-center">
         <span x-show="!open">
-          <Icon name="plus" style="solid" class="size-4" />
+          <PhosphorIcon name="plus" weight="bold" class="size-4" />
         </span>
         <span x-show="open" x-cloak>
-          <Icon name="minus" style="solid" class="size-4" />
+          <PhosphorIcon name="minus" weight="bold" class="size-4" />
         </span>
       </span>
     </button>

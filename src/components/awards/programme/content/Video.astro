@@ -1,5 +1,5 @@
 ---
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 
 import type { ProgrammeVideo } from "@data/programmes.ts";
 
@@ -71,9 +71,8 @@ const thumbnailUrl = video.thumbnail || getYouTubeThumbnail(video.url);
             <div
                 class={`flex h-16 w-16 items-center justify-center rounded-full bg-white/90 shadow-lg transition group-hover:scale-110`}
             >
-                <Icon
-                    name="play"
-                    style="solid"
+                <PhosphorIcon
+                    name="play" weight="fill"
                     class="h-6 w-6 text-red-600 ml-1"
                 />
             </div>

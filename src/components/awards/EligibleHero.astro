@@ -12,7 +12,7 @@
  * - Links to fillable PDF, Excel, and other resources
  */
 
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { ApplicationEntry } from "@data/applications";
 // import AwardCompact from "@components/awards/AwardCompact.astro";
 import Award from "@components/awards/Award.astro";
@@ -73,9 +73,8 @@ const showCapacityWarning =
         <div class="flex flex-col lg:flex-row gap-8 lg:gap-5">
             <div class="max-w-3xl flex-1 flex flex-col gap-7">
                 <div class="flex flex-col gap-4">
-                    <Icon
-                        name="badge-check"
-                        style="solid"
+                    <PhosphorIcon
+                        name="seal-check" weight="fill"
                         class="h-12! w-12! text-emerald-200"
                     />
 
@@ -95,9 +94,8 @@ const showCapacityWarning =
                     x-cloak
                     class="flex items-start gap-3 bg-white/10 rounded-lg px-4 py-3 ring-1 ring-white/20 mb-6"
                 >
-                    <Icon
-                        name="envelope-circle-check"
-                        style="solid"
+                    <PhosphorIcon
+                        name="envelope-open" weight="fill"
                         class="text-emerald-200 mt-0.5"
                     />
                     <p class="text-sm text-white">
@@ -137,9 +135,8 @@ const showCapacityWarning =
                                             )}
                                         </span>
                                     </div>
-                                    <Icon
-                                        name="download"
-                                        style="solid"
+                                    <PhosphorIcon
+                                        name="download-simple" weight="bold"
                                         class="shrink-0"
                                     />
                                 </a>
@@ -179,9 +176,8 @@ const showCapacityWarning =
                 <div
                     class="flex items-start gap-3 bg-white/10 rounded-lg px-4 py-3 ring-1 ring-white/20"
                 >
-                    <Icon
-                        name="robot"
-                        style="solid"
+                    <PhosphorIcon
+                        name="robot" weight="fill"
                         class="text-emerald-200 mt-0.5 h-4 w-4 shrink-0"
                     />
                     <div>
@@ -206,7 +202,7 @@ const showCapacityWarning =
                 <!-- Resources & Downloads -->
                 <div class="">
                     <p class="flex text-sm font-medium text-emerald-100 pb-4">
-                        <Icon name="file-alt" style="solid" class="mr-1.5" />
+                        <PhosphorIcon name="file-text" weight="fill" class="mr-1.5" />
                         Useful resources to help you with your application
                     </p>
 
@@ -220,9 +216,8 @@ const showCapacityWarning =
                                         data-resource-name={resource.title}
                                         data-resource-type="internal"
                                     >
-                                        <Icon
-                                            name="arrow-right"
-                                            style="solid"
+                                        <PhosphorIcon
+                                            name="arrow-right" weight="bold"
                                             class="h-3 w-3 shrink-0 mt-1 text-emerald-200 transition-transform group-hover:translate-x-0.5"
                                         />
                                         <span>

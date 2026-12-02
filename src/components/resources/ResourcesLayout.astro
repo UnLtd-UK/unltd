@@ -1,6 +1,6 @@
 ---
 import type { ResourceGroup } from "@lib/resources-runtime";
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import ResourcesNav from "./ResourcesNav.astro";
 
 interface Props {
@@ -40,9 +40,8 @@ const { groups, currentSlug, aside = false } = Astro.props;
       class="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-medium text-violet-100 [&::-webkit-details-marker]:hidden"
     >
       Browse resources
-      <Icon
-        name="chevron-down"
-        style="solid"
+      <PhosphorIcon
+        name="caret-down" weight="bold"
         class="h-3 w-3 text-violet-400 transition-transform group-open/browse:rotate-180"
       />
     </summary>

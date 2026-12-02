@@ -8,7 +8,7 @@
  */
 import { resolveRounds, getRoundData, getRoundStatus, formatTime } from "./round";
 import { stages, stageColourClasses } from "@data/stages";
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import RoundBadge from "@components/awards/RoundBadge.astro";
 import RoundSubtitle from "@components/awards/RoundSubtitle.astro";
 
@@ -95,9 +95,9 @@ const isAwardsPage =
                                         <div
                                             class={`flex h-8 w-8 items-center justify-center rounded-md ${colours.bg} shrink-0 mt-0.5`}
                                         >
-                                            <Icon
+                                            <PhosphorIcon
                                                 name={step.icon}
-                                                style="solid"
+                                                weight="fill"
                                                 class={`${colours.icon} text-sm`}
                                             />
                                         </div>
@@ -149,9 +149,8 @@ const isAwardsPage =
                             class="flex items-center gap-3 rounded-lg bg-violet-500/10 border border-violet-500/20 p-3 hover:bg-violet-500/20 transition-colors group"
                         >
                             <div class="flex h-8 w-8 items-center justify-center rounded-md bg-violet-500/20 shrink-0">
-                                <Icon
-                                    name="clipboard-check"
-                                    style="solid"
+                                <PhosphorIcon
+                                    name="clipboard-text" weight="fill"
                                     class="text-violet-400 text-sm"
                                 />
                             </div>
@@ -164,9 +163,8 @@ const isAwardsPage =
                                     step.
                                 </p>
                             </div>
-                            <Icon
-                                name="chevron-right"
-                                style="solid"
+                            <PhosphorIcon
+                                name="caret-right" weight="bold"
                                 class="text-violet-400 text-xs group-hover:text-white transition-colors shrink-0"
                             />
                         </a>
@@ -177,12 +175,12 @@ const isAwardsPage =
                         {stage.successful?.title && (
                             <div class="rounded-lg bg-emerald-500/10 border border-emerald-500/20 p-3 sm:p-4 mb-3">
                                 <div class="flex items-center gap-2 mb-1 sm:mb-2">
-                                    <Icon
+                                    <PhosphorIcon
                                         name={
                                             stage.successful.icon ??
-                                            "circle-check"
+                                            "check-circle"
                                         }
-                                        style="solid"
+                                        weight="fill"
                                         class="text-emerald-400 text-sm"
                                     />
                                     <h4 class="font-semibold text-emerald-300 text-sm">
@@ -199,12 +197,12 @@ const isAwardsPage =
                         {stage.unsuccessful?.title && (
                             <div class="rounded-lg bg-white/5 border border-white/10 p-3 sm:p-4">
                                 <div class="flex items-center gap-2 mb-1 sm:mb-2">
-                                    <Icon
+                                    <PhosphorIcon
                                         name={
                                             stage.unsuccessful.icon ??
-                                            "circle-xmark"
+                                            "x-circle"
                                         }
-                                        style="solid"
+                                        weight="fill"
                                         class="text-violet-400 text-sm"
                                     />
                                     <h4 class="font-semibold text-violet-300 text-sm">

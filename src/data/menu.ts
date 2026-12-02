@@ -1,4 +1,5 @@
 import { EMDASH_URL, createEmDashClient, emdashRequest } from "../lib/emdash.ts";
+import { isPhosphorClass } from "../lib/phosphor-name.ts";
 import { forms } from "./forms.ts";
 import { pages } from "./pages.ts";
 
@@ -22,6 +23,8 @@ export interface NavLink {
   description: string;
   href: string;
   icon: string;
+  /** The icon drawn as SVG; filled in per page by withNavigationIcons (src/lib/site-shell.ts). */
+  iconSvg?: string;
   external: boolean;
   /** Non-icon classes from the EmDash "CSS Classes" field; the dropdown styles links from these. */
   classes: string[];
@@ -40,8 +43,9 @@ export interface NavGroup {
 // The EmDash menu only holds a label and a URL for each link. The blurb shown
 // in the dropdowns is kept here, keyed by URL. A link's "Title attribute" in
 // EmDash, when set, is used as its description instead.
-// A link's icon is set in the EmDash "CSS Classes" field as Font Awesome classes
-// (e.g. "fa-solid fa-award"); any other classes are passed through as they are.
+// A link's icon is set in the EmDash "CSS Classes" field as Phosphor classes
+// (e.g. "ph-award", or "ph-fill ph-award" for another weight); any other
+// classes are passed through as they are.
 const LINK_DETAILS: Record<string, { description: string }> = {
   "/awards": {
     description: "Grants & services for social entrepreneurs",
@@ -77,8 +81,6 @@ const isAction = (item: MenuItem) => (item.cssClasses ?? "").split(/\s+/).includ
 // EmDash requires every menu item to have a URL, so a dropdown heading uses an
 // in-page anchor such as "/#about-us". Those are headings, not destinations.
 const isGroupHeading = (url: string) => url.startsWith("/#");
-
-const isIconClass = (c: string) => c.startsWith("fa-") || ["fas", "far", "fab", "fal", "fat"].includes(c);
 
 const normaliseUrl = (url: string) => url.replace(/\/$/, "");
 
@@ -116,9 +118,9 @@ function toLink(menu: string, item: MenuItem): NavLink | null {
     name: item.label,
     description: item.titleAttr?.trim() || details?.description || "",
     href,
-    icon: classes.filter(isIconClass).join(" "),
+    icon: classes.filter(isPhosphorClass).join(" "),
     external: /^https?:\/\//.test(href),
-    classes: classes.filter((c) => !isIconClass(c)),
+    classes: classes.filter((c) => !isPhosphorClass(c)),
     enabled: true,
   };
 }

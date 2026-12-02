@@ -2,7 +2,10 @@
 
 import { useState, useEffect } from 'react'
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react'
-import DynamicIcon from './ui/DynamicIcon'
+import { Warning } from '@phosphor-icons/react/dist/ssr/Warning'
+import { ShieldCheck } from '@phosphor-icons/react/dist/ssr/ShieldCheck'
+import { XCircle } from '@phosphor-icons/react/dist/ssr/XCircle'
+import { Envelope } from '@phosphor-icons/react/dist/ssr/Envelope'
 
 const HASH = '#scam-alert'
 
@@ -87,7 +90,7 @@ export default function ScamAlertBanner() {
                             </button>
                             <div>
                                 <div className="flex size-12 items-center justify-center rounded-full bg-red-100">
-                                    <DynamicIcon icon="fa-solid fa-triangle-exclamation" className="text-lg text-red-600" aria-hidden="true" />
+                                    <Warning weight="fill" className="text-lg text-red-600" aria-hidden="true" />
                                 </div>
                                 <div className="mt-3 sm:mt-5">
                                     <DialogTitle as="h3" className="text-base font-semibold text-violet-900">
@@ -99,20 +102,20 @@ export default function ScamAlertBanner() {
                                     </div>
                                     <div className="mt-4 bg-red-50 border border-red-200 rounded-lg p-4">
                                         <p className="font-semibold text-left mb-3 flex items-center gap-2 text-red-700">
-                                            <DynamicIcon icon="fa-solid fa-shield-halved" className="text-red-600" />
+                                            <ShieldCheck weight="fill" aria-hidden="true" className="text-red-600" />
                                             If you receive a message like this, please:
                                         </p>
                                         <ul className="text-left space-y-3 text-red-600">
                                             <li className="flex items-start gap-3 text-sm">
-                                                <DynamicIcon icon="fa-solid fa-circle-xmark" className="mt-0.5 shrink-0 text-red-600" />
+                                                <XCircle weight="fill" aria-hidden="true" className="mt-0.5 shrink-0 text-red-600" />
                                                 <span>Do not click any links or download attachments</span>
                                             </li>
                                             <li className="flex items-start gap-3 text-sm">
-                                                <DynamicIcon icon="fa-solid fa-circle-xmark" className="mt-0.5 shrink-0 text-red-600" />
+                                                <XCircle weight="fill" aria-hidden="true" className="mt-0.5 shrink-0 text-red-600" />
                                                 <span>Do not share personal or financial information</span>
                                             </li>
                                             <li className="flex items-start gap-3 text-sm">
-                                                <DynamicIcon icon="fa-solid fa-envelope" className="mt-0.5 shrink-0 text-red-600" />
+                                                <Envelope weight="fill" aria-hidden="true" className="mt-0.5 shrink-0 text-red-600" />
                                                 <span>Report it to your email provider and delete it</span>
                                             </li>
                                         </ul>

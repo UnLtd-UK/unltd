@@ -1,5 +1,4 @@
 ---
-import Icon from "@components/Icon.astro";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 
 interface Props {
@@ -41,7 +40,7 @@ const { href, title, subtitle, meta, metaIcon, icon } = Astro.props;
     {
       meta && (
         <p class="mt-4 flex items-center gap-1.5 text-xs text-violet-400">
-          {metaIcon && <Icon name={metaIcon} style="solid" class="h-3 w-3" />}
+          {metaIcon && <PhosphorIcon name={metaIcon} weight="fill" class="h-3 w-3" />}
           {meta}
         </p>
       )

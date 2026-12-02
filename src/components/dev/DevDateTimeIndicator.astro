@@ -9,7 +9,7 @@
  */
 
 import { isUsingDevDate, getDevDateInfo } from "@config/dev.config.js";
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 
 const devDateTimeInfo = getDevDateInfo();
 const showIndicator = isUsingDevDate() && devDateTimeInfo;
@@ -22,7 +22,7 @@ const showIndicator = isUsingDevDate() && devDateTimeInfo;
                 <div class="flex flex-col gap-3">
                     <div class="flex-1">
                         <p class="font-bold text-[#6bb9f0] uppercase tracking-wider text-xs flex items-center gap-2">
-                            <Icon name="police-box" style="solid" />
+                            <PhosphorIcon name="clock-counter-clockwise" weight="fill" />
                             TARDIS Materialised
                         </p>
                         <p class="text-white text-sm mt-1 font-bold">

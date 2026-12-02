@@ -1,5 +1,5 @@
 ---
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import EmbedLoader from "@components/EmbedLoader";
 import { benefits, checkerUrl } from "@data/eligibilityChecker";
 
@@ -28,9 +28,8 @@ const typeformEmbedUrl = `${checkerUrl}?typeform-embed=embed-widget`;
             {
                 benefits.map((item) => (
                     <div class="flex items-center gap-2 text-sm">
-                        <Icon
+                        <PhosphorIcon
                             name={item.iconName}
-                            style={item.iconStyle}
                             class="h-4 w-4 text-violet-400"
                         />
                         <span class="text-violet-300">{item.text}</span>
@@ -60,9 +59,8 @@ const typeformEmbedUrl = `${checkerUrl}?typeform-embed=embed-widget`;
                 class="inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold text-violet-600 hover:text-violet-900"
             >
                 Open in new tab
-                <Icon
-                    name="arrow-up-right-from-square"
-                    style="regular"
+                <PhosphorIcon
+                    name="arrow-square-out"
                     class="h-3 w-3"
                 />
             </a>

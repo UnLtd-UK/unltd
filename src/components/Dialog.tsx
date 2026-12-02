@@ -2,7 +2,8 @@
 
 import { type MouseEventHandler, useRef, useState } from 'react'
 import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from '@headlessui/react'
-import DynamicIcon from './ui/DynamicIcon'
+import { ArrowSquareOut } from '@phosphor-icons/react/dist/ssr/ArrowSquareOut'
+import PhosphorIcon from './ui/PhosphorIcon'
 
 type DialogButton = {
   text: string
@@ -64,14 +65,14 @@ export default function DialogComponent({ title, description, content, primaryBu
             <div key={sectionIndex} className={wrapperClasses}>
               {section.title && (
                 <p className={`font-semibold text-left mb-3 flex items-center gap-2 ${isWarning ? 'text-red-700' : 'text-violet-900'}`}>
-                  {section.titleIcon && <DynamicIcon icon={section.titleIcon} />}
+                  {section.titleIcon && <PhosphorIcon name={section.titleIcon} aria-hidden="true" />}
                   {section.title}
                 </p>
               )}
               <ul className={`text-left space-y-3 ${isWarning ? 'text-red-600' : 'text-violet-700'}`}>
                 {section.items.map((item, itemIndex) => (
                   <li key={itemIndex} className="flex items-start gap-3 text-sm">
-                    <DynamicIcon icon={item.icon} className={`mt-0.5 ${item.iconColor || (isWarning ? 'text-red-600' : 'text-violet-600')}`} />
+                    <PhosphorIcon name={item.icon} aria-hidden="true" className={`mt-0.5 ${item.iconColor || (isWarning ? 'text-red-600' : 'text-violet-600')}`} />
                     <span>{item.text}</span>
                   </li>
                 ))}
@@ -115,7 +116,7 @@ export default function DialogComponent({ title, description, content, primaryBu
           ref={button.autoFocus ? (node) => { initialFocusRef.current = node } : undefined}
         >
           <span>{button.text}</span>
-          {variant === 'primary' && isExternal && <DynamicIcon icon="fa-solid fa-arrow-up-right-from-square" className="text-xs" />}
+          {variant === 'primary' && isExternal && <ArrowSquareOut weight="bold" aria-hidden="true" className="text-xs" />}
         </a>
       )
     }
@@ -180,7 +181,7 @@ export default function DialogComponent({ title, description, content, primaryBu
           >
             <div>
               <div className="flex size-12 items-center justify-center rounded-full bg-violet-100">
-                <DynamicIcon icon={icon} className="text-lg text-violet-600" aria-hidden="true" />
+                <PhosphorIcon name={icon} weight="fill" className="text-lg text-violet-600" aria-hidden="true" />
               </div>
               <div className="mt-3 sm:mt-5">
                 <DialogTitle as="h3" className="text-base font-semibold text-violet-900" dangerouslySetInnerHTML={{ __html: title }} />
