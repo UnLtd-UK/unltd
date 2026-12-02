@@ -1,5 +1,5 @@
 ---
-import DynamicIcon from "@components/DynamicIcon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { Home } from "@data/home";
 
 const { data } = Astro.props as { data: Home["mission"] };
@@ -30,8 +30,8 @@ const { data } = Astro.props as { data: Home["mission"] };
                     {
                         data.statistics.map((stat) => (
                             <div class="flex flex-col items-center bg-violet-950 gap-4 p-8">
-                                <DynamicIcon
-                                    icon={stat.icon}
+                                <PhosphorIcon
+                                    name={stat.icon}
                                     class="shrink-0 text-6xl text-violet-200"
                                 />
                                 <dt class="text-lg font-semibold tracking-tight text-violet-100">

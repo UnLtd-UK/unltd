@@ -1,14 +1,9 @@
 ---
 import "../styles/global.css";
 import { Font } from "astro:assets";
-import "@fortawesome/fontawesome-svg-core/styles.css";
-import { config } from "@fortawesome/fontawesome-svg-core";
-// Import the centralized icon registry (registers icons with library)
-import "@lib/icons";
-config.autoAddCss = false;
 
 import { palette } from "@data/palette.js";
-import { loadSiteShell } from "@lib/site-shell";
+import { loadSiteShell, withNavigationIcons } from "@lib/site-shell";
 
 const {
     name = "UnLtd",
@@ -26,7 +21,9 @@ import DevDateTimeIndicator from "@components/dev/DevDateTimeIndicator.astro";
 import FloatingAtBottomCentered from "@components/FloatingAtBottomCentered.astro";
 import PostHog from "@components/posthog.astro";
 
-const { navigation, footerLinks, rounds } = await loadSiteShell(Astro);
+const shell = await loadSiteShell(Astro);
+const { footerLinks, rounds } = shell;
+const navigation = await withNavigationIcons(Astro, shell.navigation);
 ---
 
 <!doctype html>

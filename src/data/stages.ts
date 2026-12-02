@@ -15,14 +15,14 @@ export interface StageStep {
 }
 
 export interface StageOutcome {
-    /** FontAwesome icon name */
+    /** Phosphor icon name */
     icon?: string;
     title?: string;
     subtitle?: string;
 }
 
 export interface Stage {
-    /** FontAwesome icon name */
+    /** Phosphor icon name */
     icon: string;
     /** Tailwind colour key for theming */
     colour: "purple" | "yellow" | "blue";
@@ -44,19 +44,19 @@ export interface Stage {
 
 export const stages: Stage[] = [
     {
-        icon: "button-pointer",
+        icon: "cursor-click",
         colour: "purple",
         title: "Apply",
         subtitle: "Prepare your application",
         steps: [
             {
-                icon: "pen-to-square",
+                icon: "pencil-simple-line",
                 title: "Submit your application",
                 subtitle:
                     "Complete all sections of the application form through our portal.",
             },
             {
-                icon: "hourglass-half",
+                icon: "hourglass-medium",
                 title: "Submit before deadline",
                 subtitle:
                     "We assess applications in rounds. Submit before the round closes or capacity is full to be considered.",
@@ -74,7 +74,7 @@ export const stages: Stage[] = [
         subtitle: "We review your application",
         steps: [
             {
-                icon: "clipboard-list",
+                icon: "clipboard-text",
                 title: "Suitability check",
                 subtitle:
                     "Your application is reviewed against our eligibility criteria and our three key assessment areas: social impact, inclusion and financial sustainability.",
@@ -90,20 +90,20 @@ export const stages: Stage[] = [
         stage: 2,
         successful: {},
         unsuccessful: {
-            icon: "envelope-open-text",
+            icon: "envelope-open",
             title: "If unsuccessful",
             subtitle:
                 "Receive feedback on the main reason your application was unsuccessful and links to other funding and support available.",
         },
     },
     {
-        icon: "comments",
+        icon: "chats",
         colour: "purple",
         title: "Panel & recommendation",
         subtitle: "Meet with our panel",
         steps: [
             {
-                icon: "people-group",
+                icon: "users-three",
                 title: "Panel meeting",
                 subtitle:
                     "Discuss your venture with staff and experienced social entrepreneurs in a supportive setting.",
@@ -119,14 +119,14 @@ export const stages: Stage[] = [
         stage: 3,
         successful: {},
         unsuccessful: {
-            icon: "envelope-open-text",
+            icon: "envelope-open",
             title: "If unsuccessful",
             subtitle:
                 "Receive feedback on your venture highlighting strengths, suggestions for improvement and links to other funding and support available.",
         },
     },
     {
-        icon: "award",
+        icon: "medal",
         colour: "purple",
         title: "Result",
         subtitle: "Receive your decision",

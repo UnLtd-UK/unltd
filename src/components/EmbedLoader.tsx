@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faUpRightFromSquare } from '@awesome.me/kit-0ff725f684/icons/classic/solid';
+import { ArrowSquareOut } from '@phosphor-icons/react/dist/ssr/ArrowSquareOut'
 import '../types/zaraz.d';
 import {
     PLATFORMS,
@@ -294,7 +293,7 @@ export default function EmbedLoader({
                             rel="noopener noreferrer"
                             className={EMBED_STYLES.fallback.button}
                         >
-                            Open on {platformConfig.name} <FontAwesomeIcon icon={faUpRightFromSquare} className="ml-1" />
+                            Open on {platformConfig.name} <ArrowSquareOut weight="bold" aria-hidden="true" className="ml-1 inline align-[-0.125em]" />
                         </a>
                     </div>
                 )}
@@ -324,7 +323,7 @@ export default function EmbedLoader({
                     rel="noopener noreferrer"
                     className={EMBED_STYLES.consent.buttonSecondary}
                 >
-                    Open on {platformConfig.name} <FontAwesomeIcon icon={faUpRightFromSquare} className="ml-1" />
+                    Open on {platformConfig.name} <ArrowSquareOut weight="bold" aria-hidden="true" className="ml-1 inline align-[-0.125em]" />
                 </a>
             </div>
 

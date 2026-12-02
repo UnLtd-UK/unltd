@@ -1,6 +1,6 @@
 ---
 import { Image } from "astro:assets";
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import IconBig from "@components/awards/cards/IconBig.astro";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 
@@ -61,9 +61,8 @@ const paragraphs = programme.subtitle
               <div
                 class={`flex flex-inline items-center gap-3 pr-3 border-r ${styles.border2} ${styles.text}`}
               >
-                <Icon
-                  name="award"
-                  style="solid"
+                <PhosphorIcon
+                  name="medal" weight="fill"
                   class={`text-base ${styles.text2}`}
                 /><span
                   class={`text-xs tracking-widest uppercase font-bold ${styles.text2}`}

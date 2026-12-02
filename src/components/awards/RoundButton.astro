@@ -11,7 +11,7 @@
  * - Closing:  active with urgency colours + countdown
  */
 import { resolveRounds, getRoundData, getRoundStatus } from "./round";
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import RoundCapacity from "@components/awards/RoundCapacity.astro";
 import { APPLICATION_PORTAL_URL } from "@config/links";
 
@@ -92,7 +92,7 @@ const isRoundFull = state === "closed" && closedReason === "capacity";
     state === "closed" && !isRoundFull && (
         <div>
             <div class="inline-flex items-center gap-2 px-6 py-3 bg-slate-500/20 text-slate-300 font-semibold rounded-xl text-lg ring-1 ring-slate-500/30 cursor-not-allowed">
-                <Icon name="calendar-xmark" style="solid" />
+                <PhosphorIcon name="calendar-x" weight="fill" />
                 <span class="flex flex-col items-start">
                     <span>No rounds scheduled</span>
                     <span class="text-xs font-normal text-slate-400">
@@ -109,7 +109,7 @@ const isRoundFull = state === "closed" && closedReason === "capacity";
     isRoundFull && (
         <div>
             <div class="inline-flex items-center gap-2 px-6 py-3 bg-red-500/10 text-red-300 font-semibold rounded-xl text-lg ring-1 ring-red-500/30 cursor-not-allowed">
-                <Icon name="circle-xmark" style="solid" class="text-red-400" />
+                <PhosphorIcon name="x-circle" weight="fill" class="text-red-400" />
                 <span class="flex flex-col items-start">
                     <span>Round Full</span>
                     <span class="text-xs font-normal text-red-400">
@@ -132,7 +132,7 @@ const isRoundFull = state === "closed" && closedReason === "capacity";
     state === "opening" && displayRound && (
         <div>
             <div class="inline-flex items-center gap-2 px-6 py-3 bg-indigo-500/20 text-white font-semibold rounded-xl text-lg ring-1 ring-indigo-500/30 cursor-not-allowed">
-                <Icon name="clock" style="solid" class="text-indigo-400" />
+                <PhosphorIcon name="clock" weight="fill" class="text-indigo-400" />
                 <span>
                     Applications open{" "}
                     <span class="text-indigo-300">
@@ -168,9 +168,8 @@ const isRoundFull = state === "closed" && closedReason === "capacity";
                 <span class="flex flex-col items-start">
                     <span class="flex items-center gap-2 text-left">
                         <span>Create account or sign in to apply</span>
-                        <Icon
-                            name="arrow-up-right-from-square"
-                            style="solid"
+                        <PhosphorIcon
+                            name="arrow-square-out" weight="bold"
                             class="shrink-0"
                         />
                     </span>

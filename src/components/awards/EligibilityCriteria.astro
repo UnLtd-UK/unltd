@@ -1,5 +1,5 @@
 ---
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import {
     awardCodes,
     awardKeys,
@@ -34,15 +34,13 @@ import {
                 <div class="bg-white rounded-2xl border border-violet-200 overflow-hidden shadow-sm">
                     <div class="bg-violet-50 border-b border-violet-200 px-6 py-4 flex items-center gap-3">
                         {category.name === "Social entrepreneur" ? (
-                            <Icon
-                                name="user"
-                                style="solid"
+                            <PhosphorIcon
+                                name="user" weight="fill"
                                 class="h-5 w-5 text-violet-600"
                             />
                         ) : (
-                            <Icon
-                                name="building"
-                                style="solid"
+                            <PhosphorIcon
+                                name="buildings" weight="fill"
                                 class="h-5 w-5 text-violet-600"
                             />
                         )}
@@ -99,9 +97,8 @@ import {
                                                                     aria-label={`Learn more about: ${criterion.name}`}
                                                                     title="Learn more"
                                                                 >
-                                                                    <Icon
-                                                                        name="circle-question"
-                                                                        style="regular"
+                                                                    <PhosphorIcon
+                                                                        name="question"
                                                                         class="h-3.5 w-3.5"
                                                                     />
                                                                 </a>
@@ -127,9 +124,8 @@ import {
                                                                 {rendered.type ===
                                                                 "null" ? (
                                                                     <span class="inline-flex items-center gap-1.5 text-slate-600">
-                                                                        <Icon
-                                                                            name="minus"
-                                                                            style="solid"
+                                                                        <PhosphorIcon
+                                                                            name="minus" weight="bold"
                                                                             class="h-4 w-4"
                                                                         />
                                                                         <span class="text-xs">
@@ -139,9 +135,8 @@ import {
                                                                 ) : rendered.type ===
                                                                   "true" ? (
                                                                     <span class="inline-flex items-center gap-1.5 text-emerald-700">
-                                                                        <Icon
-                                                                            name="check"
-                                                                            style="solid"
+                                                                        <PhosphorIcon
+                                                                            name="check" weight="bold"
                                                                             class="h-4 w-4"
                                                                         />
                                                                         <span class="text-xs font-medium">
@@ -151,9 +146,8 @@ import {
                                                                 ) : rendered.type ===
                                                                   "false" ? (
                                                                     <span class="inline-flex items-center gap-1.5 text-red-600">
-                                                                        <Icon
-                                                                            name="xmark"
-                                                                            style="solid"
+                                                                        <PhosphorIcon
+                                                                            name="x" weight="bold"
                                                                             class="h-4 w-4"
                                                                         />
                                                                         <span class="text-xs font-medium">

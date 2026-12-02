@@ -1,6 +1,6 @@
 import React from 'react'
 import { Disclosure } from '@headlessui/react';
-import DynamicIcon from './DynamicIcon.jsx';
+import { CaretDown } from '@phosphor-icons/react/dist/ssr/CaretDown';
 
 function classNames(...classes) {
     return classes.filter(Boolean).join(' ')
@@ -12,8 +12,8 @@ export default function DisclosureComp({ item }) {
             <>
                 <Disclosure.Button className="flex w-full items-center justify-between rounded-lg py-2 pl-3 pr-3.5 text-base font-semibold leading-7 text-violet-100 hover:bg-violet-900">
                     {item.name}
-                    <DynamicIcon
-                        icon="fa-solid fa-chevron-down"
+                    <CaretDown
+                        weight="bold"
                         className={classNames(open ? 'rotate-180' : '', 'h-5 w-5 flex-none text-violet-100')}
                         aria-hidden="true"
                     />

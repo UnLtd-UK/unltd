@@ -141,7 +141,7 @@ export const getPhaseInfo = (phase, round) => {
             description: `Applications open ${formatDate(round.opensDate)}`,
             badgeClass: 'bg-violet-100 text-violet-700 border-violet-200',
             indicatorClass: 'bg-violet-400',
-            icon: 'fa-solid fa-calendar-clock'
+            icon: 'ph-fill ph-calendar-dots'
         },
         [RoundPhase.OPEN]: {
             label: 'Open for Applications',
@@ -149,7 +149,7 @@ export const getPhaseInfo = (phase, round) => {
             description: `Submit before ${formatDate(round.closesDate)}`,
             badgeClass: 'bg-emerald-100 text-emerald-700 border-emerald-200',
             indicatorClass: 'bg-emerald-500',
-            icon: 'fa-solid fa-door-open'
+            icon: 'ph-fill ph-door-open'
         },
         [RoundPhase.CLOSED]: {
             label: 'Applications Closed',
@@ -157,7 +157,7 @@ export const getPhaseInfo = (phase, round) => {
             description: `Assessment begins ${formatDate(round.assessmentStart)}`,
             badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
             indicatorClass: 'bg-slate-400',
-            icon: 'fa-solid fa-door-closed'
+            icon: 'ph-fill ph-door'
         },
         [RoundPhase.ASSESSMENT]: {
             label: 'In Assessment',
@@ -167,7 +167,7 @@ export const getPhaseInfo = (phase, round) => {
                 : `Results from ${formatDate(round.resultsStart)}`,
             badgeClass: 'bg-amber-100 text-amber-700 border-amber-200',
             indicatorClass: 'bg-amber-500',
-            icon: 'fa-solid fa-magnifying-glass-chart'
+            icon: 'ph-fill ph-list-magnifying-glass'
         },
         [RoundPhase.INTERVIEW]: {
             label: 'Interviewing',
@@ -175,7 +175,7 @@ export const getPhaseInfo = (phase, round) => {
             description: `Results from ${formatDate(round.resultsStart)}`,
             badgeClass: 'bg-yellow-100 text-yellow-700 border-yellow-200',
             indicatorClass: 'bg-yellow-500',
-            icon: 'fa-solid fa-comments'
+            icon: 'ph-fill ph-chats'
         },
         [RoundPhase.AWAITING_RESULTS]: {
             label: 'Awaiting Results',
@@ -183,7 +183,7 @@ export const getPhaseInfo = (phase, round) => {
             description: `Results from ${formatDate(round.resultsStart)}`,
             badgeClass: 'bg-blue-100 text-blue-700 border-blue-200',
             indicatorClass: 'bg-blue-500',
-            icon: 'fa-solid fa-hourglass-half'
+            icon: 'ph-fill ph-hourglass-medium'
         },
         [RoundPhase.RESULTS]: {
             label: 'Sending Results',
@@ -191,7 +191,7 @@ export const getPhaseInfo = (phase, round) => {
             description: `Notifications until ${formatDate(round.resultsEnd)}`,
             badgeClass: 'bg-purple-100 text-purple-700 border-purple-200',
             indicatorClass: 'bg-purple-500',
-            icon: 'fa-solid fa-envelope-open-text'
+            icon: 'ph-fill ph-envelope-open'
         },
         [RoundPhase.COMPLETED]: {
             label: 'Completed',
@@ -199,7 +199,7 @@ export const getPhaseInfo = (phase, round) => {
             description: 'This round has finished',
             badgeClass: 'bg-slate-100 text-slate-500 border-slate-200',
             indicatorClass: 'bg-slate-300',
-            icon: 'fa-solid fa-circle-check'
+            icon: 'ph-fill ph-check-circle'
         }
     };
 

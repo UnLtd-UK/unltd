@@ -1,5 +1,5 @@
 ---
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 
 interface Props {
   headings: {
@@ -22,7 +22,7 @@ const filteredHeadings = headings.filter((heading) => heading.level <= 3);
         class="space-y-4 bg-violet-900/40 rounded-2xl backdrop-blur-sm ring-1 ring-violet-700/50 p-5"
       >
         <div class="flex items-center gap-2">
-          <Icon name="list" style="solid" class="h-4 w-4 text-violet-400" />
+          <PhosphorIcon name="list" weight="bold" class="h-4 w-4 text-violet-400" />
           <h2 class="font-semibold text-violet-200">Table of Contents</h2>
         </div>
         <div class="inset-0 flex items-center" aria-hidden="true">
@@ -65,7 +65,7 @@ const filteredHeadings = headings.filter((heading) => heading.level <= 3);
       aria-expanded="false"
       aria-controls="mobileTocDrawer"
     >
-      <Icon name="list" style="solid" class="h-5 w-5" />
+      <PhosphorIcon name="list" weight="bold" class="h-5 w-5" />
       <span class="text-sm font-medium">Contents</span>
     </button>
 
@@ -98,7 +98,7 @@ const filteredHeadings = headings.filter((heading) => heading.level <= 3);
           class="flex items-center justify-between px-6 pb-4 border-b border-violet-800"
         >
           <div class="flex items-center gap-2">
-            <Icon name="list" style="solid" class="h-5 w-5 text-violet-400" />
+            <PhosphorIcon name="list" weight="bold" class="h-5 w-5 text-violet-400" />
             <h2 id="mobileTocTitle" class="font-semibold text-violet-100 text-lg">
               Table of Contents
             </h2>
@@ -108,7 +108,7 @@ const filteredHeadings = headings.filter((heading) => heading.level <= 3);
             class="p-2 rounded-lg bg-violet-800/50 hover:bg-violet-700 text-violet-300 hover:text-white transition-colors"
             aria-label="Close table of contents"
           >
-            <Icon name="xmark" style="solid" class="h-5 w-5" />
+            <PhosphorIcon name="x" weight="bold" class="h-5 w-5" />
           </button>
         </div>
 
@@ -145,7 +145,7 @@ const filteredHeadings = headings.filter((heading) => heading.level <= 3);
       class="fixed bottom-8 right-4 z-30 bg-violet-800 hover:bg-violet-700 text-white p-3 rounded-full shadow-lg transition-all duration-300 opacity-0 pointer-events-none"
       aria-label="Back to top"
     >
-      <Icon name="arrow-up" style="solid" class="h-6 w-6" />
+      <PhosphorIcon name="arrow-up" weight="bold" class="h-6 w-6" />
     </button>
 
     <script>

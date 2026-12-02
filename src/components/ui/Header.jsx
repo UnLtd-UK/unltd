@@ -3,7 +3,7 @@ import React, { useState } from 'react'
 import Logo from "@components/Logo.jsx";
 import PanelComp from './Panel.jsx';
 import DialogComp from './Dialog.jsx';
-import DynamicIcon from './DynamicIcon.jsx';
+import { List } from '@phosphor-icons/react/dist/ssr/List';
 
 export default function HeaderComp({ styles, navigation }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -24,7 +24,7 @@ export default function HeaderComp({ styles, navigation }) {
             onClick={() => setMobileMenuOpen(true)}
           >
             <span className="sr-only">Open main menu</span>
-            <DynamicIcon icon="fa-solid fa-bars" className="h-6 w-6" aria-hidden="true" />
+            <List weight="bold" className="h-6 w-6" aria-hidden="true" />
           </button>
         </div>
         <PanelComp navs={navigations} styles={styles} />
