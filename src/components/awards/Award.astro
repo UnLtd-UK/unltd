@@ -80,9 +80,15 @@ const colourThemes = {
 } as const;
 
 // Determine if this is a Starting Up award (lighter) or Scaling Up award (darker)
-const isStartingUp = name.toLowerCase().includes("starting up");
+const isStartingUp = code.startsWith("st");
 
 // Select the appropriate theme based on programme colour and card background
+// The heading breaks before the programme name, and keeps anything an editor adds after it.
+const programmeName = programme?.name ?? "";
+const programmeAt = programmeName ? name.indexOf(programmeName) : -1;
+const headingFirst = programmeAt === -1 ? name : name.slice(0, programmeAt).trim();
+const headingSecond = programmeAt === -1 ? "" : name.slice(programmeAt).trim();
+
 const themeKey =
     `${programme?.colour ?? "amber"}-${isStartingUp ? "light" : "dark"}` as keyof typeof colourThemes;
 const theme = colourThemes[themeKey] ?? colourThemes["amber-light"];
@@ -137,9 +143,9 @@ const ageLabel =
             <!-- Section 1: Award Name -->
             <div class="p-6 pb-4">
                 <h2 class:list={["text-md font-semibold", headingText]}>
-                    {name.replace(programme?.name ?? "", "").trim()}
-                    <br />
-                    {programme?.name}
+                    {headingFirst}
+                    {headingFirst && headingSecond && <br />}
+                    {headingSecond}
                 </h2>
             </div>
 
