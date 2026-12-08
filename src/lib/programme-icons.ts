@@ -1,12 +1,5 @@
 import { parsePhosphorIcon } from "./phosphor-name.ts";
 
-// The programmes collection has no icon field, so the icon shown next to a
-// programme comes from here, keyed by EmDash slug.
-export const PROGRAMME_ICONS: Record<string, string> = {
-  "funding-futures": "ph-fill ph-rocket-launch",
-  "millennium-awards-trust": "ph-fill ph-wheelchair",
-};
-
 // Service icons are chosen in the EmDash admin using Phosphor icon names, and
 // drawn in Phosphor's light weight.
 export function serviceIcon(name: string): string {

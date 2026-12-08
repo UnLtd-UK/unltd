@@ -21,7 +21,6 @@ export interface ProgrammeService {
 }
 
 export interface Programme {
-    icon: string;
     name: string;
     code: string;
     slug: string;

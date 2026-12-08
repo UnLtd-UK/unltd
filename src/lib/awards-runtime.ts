@@ -2,7 +2,7 @@ import type { CacheHint } from "emdash";
 import type { Award } from "../data/awards.ts";
 import { listAll, referencedIds } from "./emdash-runtime.ts";
 import { sortAwards, toAward, toGrant, type AwardGrant, type AwardProgramme } from "./award-entry.ts";
-import { PROGRAMME_ICONS, programmeSummary, serviceIcon } from "./programme-icons.ts";
+import { programmeSummary, serviceIcon } from "./programme-icons.ts";
 
 // Reads the awards (products, with their grants, programmes and services)
 // straight from EmDash's database in the Worker. Do not import this from a
@@ -36,7 +36,6 @@ export async function getAwards(): Promise<{ awards: Award[]; cacheHints: CacheH
         slug,
         title: String(programme.data.title ?? "").trim(),
         summary: programmeSummary(String(programme.data.subtitle ?? "").trim()),
-        icon: PROGRAMME_ICONS[slug] ?? "",
         services: serviceIds.flatMap((id) => servicesById.get(id) ?? []),
       });
     }),

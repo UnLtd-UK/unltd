@@ -12,7 +12,6 @@ export interface AwardProgramme {
   slug: string;
   title: string;
   summary: string;
-  icon: string;
   services: { title: string; icon: string }[];
 }
 
@@ -92,7 +91,6 @@ export function toAward(
     stage,
     grant: grant?.amount ?? 0,
     programme: {
-      icon: programme?.icon ?? "",
       name: programme?.title ?? "",
       code: code.split("-")[1] ?? "",
       slug: programme?.slug ?? "",

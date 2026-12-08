@@ -40,8 +40,6 @@ export interface ProgrammeEntry {
   /** The first paragraph of the introduction, for cards and meta descriptions. */
   summary: string;
   image: ProgrammeImage | null;
-  /** Phosphor icon (name or class string) for PhosphorIcon, or "" when the programme has none. */
-  icon: string;
   services: ProgrammeService[];
   /** Linked images in the content (thumbnail + YouTube link), shown as videos. */
   videos: ProgrammeVideo[];

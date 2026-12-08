@@ -1,6 +1,6 @@
 import type { PortableTextBlock } from "emdash";
 import type { ProgrammeEntry, ProgrammeImage, ProgrammeService, ProgrammeVideo } from "../data/programmes.ts";
-import { PROGRAMME_ICONS, programmeSummary, serviceIcon } from "./programme-icons.ts";
+import { programmeSummary, serviceIcon } from "./programme-icons.ts";
 
 const YOUTUBE_URL = /^https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be|youtube-nocookie\.com)\//;
 
@@ -72,7 +72,6 @@ export function toProgrammeEntry(
     subtitle,
     summary: programmeSummary(subtitle),
     image: toImage(item.data.featured_image, origin),
-    icon: PROGRAMME_ICONS[slug] ?? "",
     services,
     videos,
     content,

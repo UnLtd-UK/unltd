@@ -3,7 +3,6 @@ import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { EligibilityCriteria } from "@data/awards";
 
 interface Programme {
-    icon: string;
     name: string;
     slug: string;
     colour?: "amber" | "purple" | string;
@@ -208,7 +207,6 @@ const ageLabel =
                         <span
                             class={`inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-xs font-medium ${theme.badgeBg} ${theme.badgeText} ${theme.badgeRing}`}
                         >
-                            <PhosphorIcon name={programme?.icon} />
                             {programme?.name}
                         </span>
                     </div>
