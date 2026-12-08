@@ -126,12 +126,12 @@ const isAwardsPage =
                         {/* Apply stage: round status badge */}
                         {stage.phase === "apply" && (
                             <div>
-                                <RoundBadge />
+                                <RoundBadge rounds={Astro.props.rounds} />
                             </div>
                         )}
                         {stage.phase === "apply" && (
                             <div class="mt-2">
-                                <RoundSubtitle />
+                                <RoundSubtitle rounds={Astro.props.rounds} />
                             </div>
                         )}
 

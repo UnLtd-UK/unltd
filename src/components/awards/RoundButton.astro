@@ -13,20 +13,24 @@
 import { resolveRounds, getRoundData, getRoundStatus } from "./round";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import RoundCapacity from "@components/awards/RoundCapacity.astro";
+import type { RoundEntry } from "@data/rounds.ts";
 import { APPLICATION_PORTAL_URL } from "@config/links";
 
 interface Props {
     applyUrl?: string;
     variant?: "primary" | "hero";
     class?: string;
+    /** Rounds to show; read from EmDash at build time when omitted. */
+    rounds?: RoundEntry[];
 }
 
 const {
     applyUrl = APPLICATION_PORTAL_URL,
     variant = "primary",
+    rounds,
 } = Astro.props;
 
-const { currentRound, nextRound, devDateTime } = getRoundData(await resolveRounds());
+const { currentRound, nextRound, devDateTime } = getRoundData(await resolveRounds(rounds));
 const {
     state,
     round: displayRound,
