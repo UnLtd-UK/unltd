@@ -78,9 +78,9 @@ export function toAward(
   if (!grant) console.warn(`Product "${title}" has no grant in EmDash`);
 
   const stage = code.startsWith("st") ? "starting-up" : "scaling-up";
-  // The cards split the name at the programme, so build it as
-  // "Starting Up Award <programme>" rather than using the product title.
-  const name = `${stage === "starting-up" ? "Starting Up" : "Scaling Up"} Award ${programme?.title ?? ""}`.trim();
+  // The product's title is the award's name; fall back to one built from the stage and programme if it is empty.
+  const name =
+    title || `${stage === "starting-up" ? "Starting Up" : "Scaling Up"} Award ${programme?.title ?? ""}`.trim();
 
   return {
     id: item.id,

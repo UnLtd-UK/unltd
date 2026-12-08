@@ -1,13 +1,15 @@
 ---
 import PhosphorIcon from "@components/PhosphorIcon.astro";
-import {
-    awardCodes,
-    awardKeys,
-    eligibilityData,
-    renderCriterionValue,
-    getAwardInfo,
-    type AwardCode,
-} from "@data/eligibilityCriteria";
+import { buildEligibility, renderCriterionValue } from "@lib/eligibility-criteria";
+import type { Award } from "@data/awards";
+
+interface Props {
+    awards: Award[];
+}
+
+const { awardKeys, eligibilityData, awardInfo } = buildEligibility(
+    Astro.props.awards,
+);
 ---
 
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -57,7 +59,7 @@ import {
                                             Criteria
                                         </th>
                                         {awardKeys.map((code) => {
-                                            const info = getAwardInfo(code);
+                                            const info = awardInfo.get(code);
                                             return (
                                                 <th
                                                     data-award={code}

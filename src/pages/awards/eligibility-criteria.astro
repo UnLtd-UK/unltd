@@ -18,6 +18,21 @@ const breadcrumbs = [
     },
 ];
 
+// DATA
+import { getAwards } from "@lib/awards-runtime";
+import { CMS_PAGE_CACHE } from "@lib/route-cache";
+
+// Rendered on demand so an edited product shows without a rebuild. Route
+// caching keeps it fast: EmDash tags the response with every entry it read,
+// and saving or publishing one purges it.
+export const prerender = false;
+
+const { awards, cacheHints } = await getAwards();
+if (Astro.cache?.enabled) {
+    cacheHints.forEach((hint) => Astro.cache.set(hint));
+    Astro.cache.set(CMS_PAGE_CACHE);
+}
+
 // LAYOUT
 import Template from "@layouts/Template.astro";
 import Container from "@components/Container.astro";
@@ -32,6 +47,6 @@ import EligibilityCriteriaTable from "@components/awards/EligibilityCriteria.ast
         <Breadcrumbs breadcrumbs={breadcrumbs} />
     </Container>
     <Container id="eligibility-criteria" class="bg-violet-950 py-16 mt-8">
-        <EligibilityCriteriaTable />
+        <EligibilityCriteriaTable awards={awards} />
     </Container>
 </Template>
