@@ -1,47 +1,23 @@
 ---
 /**
- * Unified Eligibility Page
+ * Eligibility result page
  *
- * Renders a personalized page for users who pass the eligibility checker.
+ * Renders a personalised page for users who pass the eligibility checker.
  * Typeform redirects users to /awards/{slug} based on their answers.
- *
- * This replaces both [eligible].astro and [application_preview].astro
- * by combining eligibility confirmation with application preview functionality.
  *
  * Not indexable (noindex) - only accessible via eligibility checker redirect.
  */
+import type { RuntimeApplication } from "@lib/applications-runtime";
+import type { AwardsPageData } from "@lib/awards-page";
 
-// TYPES
-import type { GetStaticPaths } from "astro";
-
-// DATA
-import { applications, getApplicationBySlug } from "@data/applications";
-
-// STATIC PATHS
-export const getStaticPaths: GetStaticPaths = () => {
-    return applications.map((app: any) => ({
-        params: { slug: app.slug },
-        props: { applicationData: app },
-    }));
-};
-
-// PAGE DATA
-const { slug } = Astro.params;
-const application = getApplicationBySlug(slug as string);
-
-if (!application) {
-    return Astro.redirect("/404");
+interface Props {
+    application: RuntimeApplication;
+    data: Pick<AwardsPageData, "faqs" | "rounds" | "programmeEvents" | "welshGovernmentLogo">;
 }
 
-const { awards } = application;
-
-// DEBUG: Log awards data
-console.log("DEBUG [slug].astro - slug:", slug);
-console.log("DEBUG [slug].astro - awards count:", awards?.length);
-console.log(
-    "DEBUG [slug].astro - award codes:",
-    awards?.map((a) => a.code),
-);
+const { application, data } = Astro.props;
+const { faqs, rounds, programmeEvents, welshGovernmentLogo } = data;
+const { awards, slug } = application;
 
 // Page metadata (the subtitle's first paragraph; later paragraphs are notes)
 const pageTitle = application.title || "Your Eligibility";
@@ -49,7 +25,6 @@ const pageDescription =
     application.subtitle.split(/\n\s*\n/)[0] ||
     "You're eligible to apply for an UnLtd Award";
 
-// BREADCRUMBS
 const breadcrumbs = [
     { name: "Awards", path: "/awards" },
     { name: pageTitle, path: `/awards/${slug}` },
@@ -67,9 +42,9 @@ import RoundStages from "@components/awards/RoundStage.astro";
 import Sessions from "@components/awards/Sessions.astro";
 ---
 
-<Template name={pageTitle} description={pageDescription} noindex={true}>
+<Template name={pageTitle} description={pageDescription} noindex={true} rounds={rounds}>
 
-<script is:inline define:vars={{ slug, awardsCount: awards?.length ?? 0 }}>
+<script is:inline define:vars={{ slug: application.slug, awardsCount: awards.length }}>
   // Track eligibility confirmation — user successfully completed the Typeform checker
   document.addEventListener('DOMContentLoaded', function () {
     window.posthog?.capture('eligibility_confirmed', {
@@ -91,8 +66,10 @@ import Sessions from "@components/awards/Sessions.astro";
                 tradingDescription:
                     application.stageText || "Your social venture qualifies",
             }}
-            downloadUrl={`/awards/downloads/${slug}.pdf`}
-            application={application}
+            downloadUrl={`/awards/downloads/${application.slug}.pdf`}
+            resources={application.resources}
+            lastUpdated={application.lastUpdated}
+            rounds={rounds}
         />
     </Container>
     <Container id="how-applying-works" class="bg-violet-900 py-16">
@@ -106,11 +83,11 @@ import Sessions from "@components/awards/Sessions.astro";
                     what to expect at every step.
                 </p>
             </div>
-            <RoundStages />
-            <RoundTable />
+            <RoundStages rounds={rounds} />
+            <RoundTable rounds={rounds} />
         </div>
     </Container>
     <Container id="sessions" class="bg-violet-950 py-16 mt-8">
-        <Sessions />
+        <Sessions faqs={faqs} programmeEvents={programmeEvents} welshGovernmentLogo={welshGovernmentLogo} />
     </Container>
 </Template>

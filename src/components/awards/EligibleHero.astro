@@ -13,7 +13,7 @@
  */
 
 import PhosphorIcon from "@components/PhosphorIcon.astro";
-import type { ApplicationEntry } from "@data/applications";
+import type { RoundEntry } from "@data/rounds.ts";
 // import AwardCompact from "@components/awards/AwardCompact.astro";
 import Award from "@components/awards/Award.astro";
 import RoundButton from "@components/awards/RoundButton.astro";
@@ -27,33 +27,26 @@ interface Props {
     };
     /** Path to the generated fillable PDF form */
     downloadUrl?: string;
-    /** The application, including its resources and sections */
-    application?: ApplicationEntry;
+    /** The application's resources */
+    resources?: { slug: string; title: string; subtitle: string }[];
+    /** When the application's sections or fields were last edited (ISO date) */
+    lastUpdated?: string | null;
+    /** Rounds to show; read from EmDash at build time when omitted. */
+    rounds?: RoundEntry[];
 }
 
-const { awards, page, downloadUrl, application } = Astro.props;
+const { awards, page, downloadUrl, resources = [], lastUpdated: lastUpdatedIso, rounds } = Astro.props;
 
 const isMultipleAwards = awards.length > 1;
 const awardText = isMultipleAwards ? "Awards" : "Award";
 
-const resources = application?.resources ?? [];
-
-// Find the most recent update across all sections and fields
-const allDates: number[] = [];
-for (const section of application?.sections ?? []) {
-    allDates.push(new Date(section.updatedAt).getTime());
-    for (const field of section.fields) {
-        allDates.push(new Date(field.updatedAt).getTime());
-    }
-}
-const lastUpdated =
-    allDates.length > 0 ? new Date(Math.max(...allDates)) : null;
+const lastUpdated = lastUpdatedIso ? new Date(lastUpdatedIso) : null;
 const lastUpdatedText = lastUpdated
     ? `${lastUpdated.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })} at ${lastUpdated.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`
     : null;
 
 // Get round capacity data
-const { currentRound, nextRound, devDateTime } = getRoundData(await resolveRounds());
+const { currentRound, nextRound, devDateTime } = getRoundData(await resolveRounds(rounds));
 const { state: roundState, round: displayRound } = getRoundStatus({
     currentRound,
     nextRound,

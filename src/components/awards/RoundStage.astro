@@ -4,15 +4,22 @@
  * RoundStage Grid (Static Astro)
  * Renders the 3 stage cards (Assessment, Interview, Result) in a 3-column grid.
  * Highlights the currently active stage based on the round phase.
- * Rendered at build time — rebuilt every ~2 hours via CI.
+ * Rendered at build time — rebuilt every ~2 hours via CI — unless the page
+ * passes `rounds` in, as the on-demand /awards page does.
  */
+import type { RoundEntry } from "@data/rounds.ts";
 import { resolveRounds, getRoundData, getRoundStatus, formatTime } from "./round";
 import { stages, stageColourClasses } from "@data/stages";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import RoundBadge from "@components/awards/RoundBadge.astro";
 import RoundSubtitle from "@components/awards/RoundSubtitle.astro";
 
-const { currentRound, nextRound, devDateTime } = getRoundData(await resolveRounds());
+interface Props {
+    /** Rounds to show; read from EmDash at build time when omitted. */
+    rounds?: RoundEntry[];
+}
+
+const { currentRound, nextRound, devDateTime } = getRoundData(await resolveRounds(Astro.props.rounds));
 const {
     state,
     urgency,

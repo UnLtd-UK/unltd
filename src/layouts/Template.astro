@@ -11,6 +11,8 @@ const {
     theme = palette["UnLtd"],
     noindex = false,
     hideFloatingBanner = false,
+    // Pages that read the rounds from EmDash themselves pass them in, so the banner matches the page.
+    rounds: providedRounds,
 } = Astro.props.frontmatter || Astro.props;
 
 import Footer from "@components/Footer.astro";
@@ -22,7 +24,8 @@ import FloatingAtBottomCentered from "@components/FloatingAtBottomCentered.astro
 import PostHog from "@components/posthog.astro";
 
 const shell = await loadSiteShell(Astro);
-const { footerLinks, rounds } = shell;
+const { footerLinks } = shell;
+const rounds = providedRounds ?? shell.rounds;
 const navigation = await withNavigationIcons(Astro, shell.navigation);
 ---
 

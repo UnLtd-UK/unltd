@@ -4,8 +4,9 @@ import { getPageSlugs } from "@lib/pages-runtime";
 import { getResourceGroups } from "@lib/resources-runtime";
 import { getAllEmails } from "@lib/emails-runtime";
 import { getAllNewsletters } from "@lib/newsletters-runtime";
+import { getProgrammeSlugs } from "@lib/programmes-runtime";
 
-// The blog, CMS pages, resources, newsletters and contact pages are rendered on demand, so the sitemap integration
+// The blog, CMS pages, resources, programmes, newsletters and contact pages are rendered on demand, so the sitemap integration
 // can't see them at build time. This lists them from EmDash; the integration
 // links to it from sitemap-index.xml (see `customSitemaps` in astro.config.mjs).
 export const prerender = false;
@@ -20,15 +21,17 @@ export const GET: APIRoute = async ({ site, cache }) => {
     { groups, cacheHints: resourceHints },
     { emails, cacheHints: emailHints },
     { newsletters, cacheHints: newsletterHints },
+    { slugs: programmeSlugs, cacheHints: programmeHints },
   ] = await Promise.all([
     getAllPosts(),
     getPageSlugs(),
     getResourceGroups(),
     getAllEmails(),
     getAllNewsletters(),
+    getProgrammeSlugs(),
   ]);
   if (cache?.enabled) {
-    [...postHints, ...pageHints, ...resourceHints, ...emailHints, ...newsletterHints].forEach((hint) => cache.set(hint));
+    [...postHints, ...pageHints, ...resourceHints, ...emailHints, ...newsletterHints, ...programmeHints].forEach((hint) => cache.set(hint));
     cache.set({ maxAge: 3600, swr: 86400 });
   }
 
@@ -38,6 +41,7 @@ export const GET: APIRoute = async ({ site, cache }) => {
     { path: "/resources" },
     // Hidden groups are only reachable by direct link, so they are left out.
     ...groups.filter((group) => !group.hidden).flatMap((group) => group.resources.map((resource) => ({ path: resource.href }))),
+    ...programmeSlugs.map((slug) => ({ path: `/awards/${slug}` })),
     { path: "/contact" },
     ...emails.map((email) => ({ path: `/contact/${email.slug}` })),
     { path: "/newsletters" },

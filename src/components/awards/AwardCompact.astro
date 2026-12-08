@@ -1,10 +1,9 @@
 ---
 import Award from "./Award.astro";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
-import { type EligibilityCriteria } from "@data/awards";
+import type { EligibilityCriteria } from "@data/awards";
 
 interface Programme {
-    icon: string;
     name: string;
     slug: string;
     colour?: "amber" | "purple" | string;
@@ -139,7 +138,6 @@ const triggerId = `award-trigger-${code}`;
                     theme.badgeRing,
                 ]}
             >
-                <PhosphorIcon name={programme?.icon} />
                 {programme?.name}
             </span>
         </div>
