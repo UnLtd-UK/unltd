@@ -18,8 +18,8 @@ export interface CriterionMapping {
  */
 export const socialEntrepreneurCriteria: CriterionMapping[] = [
     { slug: 'age', name: 'Your age', category: 'social_entrepreneur' },
-    { slug: 'living_in_uk', name: 'You are the founder/leader of the social venture', category: 'social_entrepreneur' },
-    { slug: 'founder_or_leader', name: 'You  are currently living in the UK and have the right to work in the UK', category: 'social_entrepreneur' },
+    { slug: 'founder_or_leader', name: 'You are the founder/leader of the social venture', category: 'social_entrepreneur' },
+    { slug: 'living_in_uk', name: 'You are currently living in the UK and have the right to work in the UK', category: 'social_entrepreneur' },
     { slug: 'reason_for_funding', name: 'You are looking for funding to create long-term social impact', category: 'social_entrepreneur' },
     { slug: 'funding_academic_qualifications', name: 'You are applying primarily to fund formal or academic qualifications', category: 'social_entrepreneur' },
     { slug: 'funding_overseas_travel', name: 'You are applying primarily to fund overseas travel', category: 'social_entrepreneur' },
@@ -42,8 +42,8 @@ export const socialVentureCriteria: CriterionMapping[] = [
     { slug: 'incorporation_timeframe', name: "Your social venture's incorporation history", category: 'social_venture' },
     { slug: 'started_trading', name: "Your social venture's trading history", category: 'social_venture' },
     { slug: 'sector_classification', name: "Your social venture's areas of focus", category: 'social_venture' },
-    { slug: 'last_year_turnover', name: "Your social venture's turnover in the last financial year", category: 'social_venture' },
-    { slug: 'earned_18k_traded_income', name: "Your social venture's earnings in the last 12 months", category: 'social_venture' },
+    { slug: 'last_year_turnover', name: "Your social venture's turnover (including grants and donations) in the last financial year", category: 'social_venture' },
+    { slug: 'earned_18k_traded_income', name: "Your social venture's traded income (not including grants or donations) in the last 12 months", category: 'social_venture' },
     { slug: 'social_venture_previously', name: "You have not received the same Award type for the same social venture previously", category: 'social_venture' },
 ];
 
