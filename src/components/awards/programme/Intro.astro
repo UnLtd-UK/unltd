@@ -9,6 +9,11 @@ const { programme, styles } = Astro.props as {
   styles: Record<string, string>;
 };
 
+// The Worker reads root-relative image paths; astro:assets needs an absolute URL to optimise one.
+const imageSrc = programme.image
+  ? new URL(programme.image.src, Astro.url.origin).href
+  : "";
+
 const paragraphs = programme.subtitle
   .split(/\n\s*\n/)
   .map((paragraph) => paragraph.trim())
@@ -19,7 +24,7 @@ const paragraphs = programme.subtitle
   {
     programme.image && (
       <Image
-        src={programme.image.src}
+        src={imageSrc}
         alt=""
         width={1920}
         height={1080}

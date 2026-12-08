@@ -1,14 +1,19 @@
 ---
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import Faq from "@components/Faq.astro";
-import {
-    programmeEvents as fetchedProgrammeEvents,
-    isPastEvent,
-    sortEvents,
-} from "@data/eventCollections";
-import { faq } from "@data/faq.ts";
-import { getMediaItem } from "@lib/emdash";
+import { isPastEvent, sortEvents } from "@lib/event-helpers";
+import type { Event } from "@data/eventCollections";
+import type { FaqEntry } from "@data/faq.ts";
+import type { MediaItem } from "@lib/emdash";
+import { WELSH_GOVERNMENT_LOGO_ID } from "@lib/media-ids";
 import Container from "@components/Container.astro";
+
+interface Props {
+    /** Prerendered pages omit these and get the build-time copy; on-demand pages pass them in. */
+    faqs?: FaqEntry[];
+    programmeEvents?: Event[];
+    welshGovernmentLogo?: MediaItem;
+}
 
 const EVENTBRITE_PROGRAMMES_COLLECTION_URL =
     typeof process !== "undefined" &&
@@ -17,14 +22,17 @@ const EVENTBRITE_PROGRAMMES_COLLECTION_URL =
         : (import.meta.env.EVENTBRITE_PROGRAMMES_COLLECTION_URL ??
           "https://www.eventbrite.com/cc/for-social-entrepreneurs-4794111");
 
-const programmeEvents = sortEvents(fetchedProgrammeEvents).filter(
-    (event) => event.start?.local && !isPastEvent(event),
-);
-
-// The "Supported by" logo is a media library item, so its alt text is the one
-// set in EmDash.
-const WELSH_GOVERNMENT_LOGO_ID = "01M6F9F2WC752KNDMTFVHB2ZS6";
-const welshGovernmentLogo = await getMediaItem(WELSH_GOVERNMENT_LOGO_ID);
+// Imported lazily so the Worker never runs the build-time fetches. The
+// "Supported by" logo is a media library item, so its alt text is the one set
+// in EmDash.
+const faq = Astro.props.faqs ?? (await import("@data/faq.ts")).faq;
+const programmeEvents = sortEvents(
+    Astro.props.programmeEvents ??
+        (await import("@data/eventCollections")).programmeEvents,
+).filter((event) => event.start?.local && !isPastEvent(event));
+const welshGovernmentLogo =
+    Astro.props.welshGovernmentLogo ??
+    (await (await import("@lib/emdash")).getMediaItem(WELSH_GOVERNMENT_LOGO_ID));
 
 ---
 

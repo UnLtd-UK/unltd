@@ -15,28 +15,22 @@ const breadcrumbs = [
 ];
 
 // DATA
-// import { rounds } from "@data/rounds.ts";
-// import { processAllRounds } from "@utils/application-rounds.js";
+import { getAwards } from "@lib/awards-runtime";
+import { loadAwardsPageData } from "@lib/awards-page";
+import { CMS_PAGE_CACHE } from "@lib/route-cache";
 
-// const { currentRound: rawCurrentRound } = processAllRounds(rounds);
+// Rendered on demand so an edited FAQ, product, grant, programme, service or
+// round shows without a rebuild. Route caching keeps it fast: EmDash tags the
+// response with every entry it read, and saving or publishing one purges it.
+// The upcoming events come from the build (Eventbrite), as before.
+export const prerender = false;
 
-// // Prepare round data for the Applying component
-// const currentRound = rawCurrentRound
-//     ? {
-//           type: rawCurrentRound.hasCapacity
-//               ? ("deadline-capacity" as const)
-//               : ("deadline" as const),
-//           opens: new Date(rawCurrentRound.opensDate),
-//           closes: new Date(rawCurrentRound.closesDate),
-//           resultsStart: rawCurrentRound.resultsStart
-//               ? new Date(rawCurrentRound.resultsStart)
-//               : undefined,
-//           resultsEnd: rawCurrentRound.resultsEnd
-//               ? new Date(rawCurrentRound.resultsEnd)
-//               : undefined,
-//           capacityFilled: rawCurrentRound.capacityPercentage ?? undefined,
-//       }
-//     : null;
+const [{ awards, cacheHints: awardHints }, { faqs, rounds, programmeEvents, welshGovernmentLogo, cacheHints }] =
+    await Promise.all([getAwards(), loadAwardsPageData(Astro)]);
+if (Astro.cache?.enabled) {
+    [...awardHints, ...cacheHints].forEach((hint) => Astro.cache.set(hint));
+    Astro.cache.set(CMS_PAGE_CACHE);
+}
 
 // LAYOUT
 import Template from "@layouts/Template.astro";
@@ -53,7 +47,7 @@ import Sessions from "@components/awards/Sessions.astro";
 import VideoShowcase from "@components/awards/VideoShowcase.astro";
 ---
 
-<Template name={props.name} description={props.description}>
+<Template name={props.name} description={props.description} rounds={rounds}>
     <Container>
         <Breadcrumbs breadcrumbs={breadcrumbs} />
     </Container>
@@ -64,7 +58,7 @@ import VideoShowcase from "@components/awards/VideoShowcase.astro";
         <VideoShowcase />
     </Container>
     <Container id="our-awards" class="bg-violet-950 py-16 mt-8">
-        <Awards />
+        <Awards awards={awards} />
     </Container>
     <Container id="how-applying-works" class="bg-violet-900 py-16 mt-8">
         <div class="flex flex-col gap-8">
@@ -77,14 +71,14 @@ import VideoShowcase from "@components/awards/VideoShowcase.astro";
                     what to expect at every step.
                 </p>
             </div>
-            <RoundStages />
-            <RoundTable />
+            <RoundStages rounds={rounds} />
+            <RoundTable rounds={rounds} />
         </div>
     </Container>
     <Container id="apply" class="bg-violet-950 py-16 mt-8 scroll-mt-24">
         <EligibilityChecker />
     </Container>
     <Container id="application-assistance" class="bg-violet-900 py-16 mt-8">
-        <Sessions />
+        <Sessions faqs={faqs} programmeEvents={programmeEvents} welshGovernmentLogo={welshGovernmentLogo} />
     </Container>
 </Template>

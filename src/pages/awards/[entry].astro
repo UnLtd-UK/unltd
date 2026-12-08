@@ -1,0 +1,61 @@
+---
+import EligiblePage from "@components/awards/EligiblePage.astro";
+import PanelPage from "@components/awards/PanelPage.astro";
+import ProgrammePage from "@components/awards/programme/ProgrammePage.astro";
+import { getApplication } from "@lib/applications-runtime";
+import { loadAwardsPageData } from "@lib/awards-page";
+import { getPanel } from "@lib/panels-runtime";
+import { getProgramme } from "@lib/programmes-runtime";
+import { CMS_PAGE_CACHE } from "@lib/route-cache";
+
+// Serves a programme (/awards/funding-futures-programme), an eligibility result
+// (/awards/not-yet-trading) or an award panel (/awards/<panel>): all live at the
+// same URL pattern, so one route tells them apart. Rendered on demand so a new
+// or edited programme, service, application, award, round or panel (or one of
+// the people on it), and an EmDash draft preview, show without a rebuild. Route
+// caching keeps it fast: EmDash tags each response with everything it read, and
+// saving any of it purges the page. (The application PDFs are still built.)
+export const prerender = false;
+
+const slug = Astro.params.entry;
+if (!slug) return Astro.rewrite("/404");
+
+const programmeResult = await getProgramme(slug);
+const applicationResult = programmeResult.programme ? null : await getApplication(slug);
+const panelResult = programmeResult.programme || applicationResult?.application ? null : await getPanel(slug);
+
+const programme = programmeResult.programme;
+const application = applicationResult?.application ?? null;
+const panel = panelResult?.panel ?? null;
+if (!programme && !application && !panel) return Astro.rewrite("/404");
+
+const awardsData = application ? await loadAwardsPageData(Astro) : null;
+
+if (Astro.cache?.enabled) {
+  // A draft preview or an editor's edit-mode view is for one person, not for the shared cache. So is an
+  // eligibility result opened from the checker, whose address carries the applicant's email.
+  const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";
+  const personal = Boolean(application) && Astro.url.search !== "";
+  const preview = programmeResult.isPreview || applicationResult?.isPreview || panelResult?.isPreview;
+  if (preview || editing || personal) Astro.cache.set(false);
+  else {
+    const hints = programme
+      ? [programmeResult.cacheHint]
+      : application
+        ? [...applicationResult!.cacheHints, ...awardsData!.cacheHints]
+        : [panelResult!.cacheHint];
+    hints.forEach((hint) => Astro.cache.set(hint));
+    Astro.cache.set(CMS_PAGE_CACHE);
+  }
+}
+---
+
+{
+  programme ? (
+    <ProgrammePage programme={programme} />
+  ) : application ? (
+    <EligiblePage application={application} data={awardsData!} />
+  ) : (
+    <PanelPage panel={panel!} />
+  )
+}
