@@ -33,8 +33,8 @@ export type EligibilityValue = boolean | string | string[] | null;
 export interface EligibilityCriteria {
     // Social entrepreneur criteria
     age: EligibilityValue;
-    living_in_uk: EligibilityValue;
     founder_or_leader: EligibilityValue;
+    living_in_uk: EligibilityValue;
     reason_for_funding: EligibilityValue;
     funding_academic_qualifications: EligibilityValue;
     funding_overseas_travel: EligibilityValue;

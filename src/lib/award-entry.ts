@@ -21,8 +21,8 @@ export interface AwardProgramme {
  */
 export const ELIGIBILITY_FIELDS: Record<keyof EligibilityCriteria, string> = {
   age: "your_age",
-  living_in_uk: "you_are_the_founder_leader_of_the_social_venture",
-  founder_or_leader: "you_are_currently_living_in_the_uk_and_have_the_right_to_work_i",
+  founder_or_leader: "you_are_the_founder_leader_of_the_social_venture",
+  living_in_uk: "you_are_currently_living_in_the_uk_and_have_the_right_to_work_i",
   reason_for_funding: "you_are_looking_for_funding_to_create_long_term_social_impact",
   funding_academic_qualifications: "you_are_applying_primarily_to_fund_formal_or_academic_qualifica",
   funding_overseas_travel: "you_are_applying_primarily_to_fund_overseas_travel",
