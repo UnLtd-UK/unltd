@@ -22,6 +22,7 @@ import DevDateTimeIndicator from "@components/dev/DevDateTimeIndicator.astro";
 // import ScamAlertBanner from "@components/ScamAlertBanner";
 import FloatingAtBottomCentered from "@components/FloatingAtBottomCentered.astro";
 import PostHog from "@components/posthog.astro";
+import AiSearchChat from "@components/AiSearchChat.astro";
 
 const shell = await loadSiteShell(Astro);
 const { footerLinks } = shell;
@@ -94,5 +95,6 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
             <!-- Dev tools (only renders in development) -->
             <DevDateTimeIndicator />
         </div>
+        <AiSearchChat />
     </body>
 </html>
