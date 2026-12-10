@@ -1,14 +1,9 @@
 ---
 import "../styles/global.css";
 import { Font } from "astro:assets";
-import "@fortawesome/fontawesome-svg-core/styles.css";
-import { config } from "@fortawesome/fontawesome-svg-core";
-// Import the centralized icon registry (registers icons with library)
-import "@lib/icons";
-config.autoAddCss = false;
 
 import { palette } from "@data/palette.js";
-import { loadSiteShell } from "@lib/site-shell";
+import { loadSiteShell, withNavigationIcons } from "@lib/site-shell";
 
 const {
     name = "UnLtd",
@@ -16,6 +11,8 @@ const {
     theme = palette["UnLtd"],
     noindex = false,
     hideFloatingBanner = false,
+    // Pages that read the rounds from EmDash themselves pass them in, so the banner matches the page.
+    rounds: providedRounds,
 } = Astro.props.frontmatter || Astro.props;
 
 import Footer from "@components/Footer.astro";
@@ -27,7 +24,10 @@ import FloatingAtBottomCentered from "@components/FloatingAtBottomCentered.astro
 import PostHog from "@components/posthog.astro";
 import AiSearchChat from "@components/AiSearchChat.astro";
 
-const { navigation, footerLinks, rounds } = await loadSiteShell(Astro);
+const shell = await loadSiteShell(Astro);
+const { footerLinks } = shell;
+const rounds = providedRounds ?? shell.rounds;
+const navigation = await withNavigationIcons(Astro, shell.navigation);
 ---
 
 <!doctype html>

@@ -19,6 +19,14 @@ if (!slug) return Astro.rewrite("/404");
 const { page, isPreview, cacheHint } = await getPage(slug);
 if (!page) return Astro.rewrite("/404");
 
+// The application portal's maintenance mode embeds this page in an iframe.
+// EmDash adds X-Frame-Options: SAMEORIGIN to every response unless a
+// Content-Security-Policy is already set, so setting one here (allowing only
+// the portal to frame this page) is what lets the embed work.
+if (slug === "application-portal-closed") {
+  Astro.response.headers.set("Content-Security-Policy", "frame-ancestors 'self' https://unltd.microsoftcrmportals.com");
+}
+
 if (Astro.cache?.enabled) {
   // A draft preview or an editor's edit-mode view is for one person, not for the shared cache.
   const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";

@@ -10,6 +10,7 @@
 
 import { EMDASH_URL, createEmDashClient, mapWithConcurrency, referenceChildIds } from '../lib/emdash.ts';
 import { awards, type Award } from './awards.ts';
+import { STAGES } from '../lib/application-stages.ts';
 import { resources, type ResourceEntry } from './resources.ts';
 
 export interface ApplicationSelectOption {
@@ -64,22 +65,6 @@ export interface ApplicationEntry {
 }
 
 const CONCURRENCY = 8;
-
-// The application's `stage` value decides which stage the portal question is pre-selected to.
-const STAGES: Record<string, { portalValue: string; stageText: string }> = {
-    'forming-i-have-an-idea': {
-        portalValue: 'forming-i-have-an-idea',
-        stageText: 'is an idea or not yet trading',
-    },
-    'ive-been-trading-for-less-than-1-year': {
-        portalValue: "i've-been-trading-for-less-than-one-year",
-        stageText: 'has been trading for less than 1 year',
-    },
-    'ive-been-trading-for-1-year': {
-        portalValue: "i've-been-trading-for-one-year-or-more",
-        stageText: 'has been trading for 1 to 4 years',
-    },
-};
 
 const text = (value: unknown) => String(value ?? '').trim();
 

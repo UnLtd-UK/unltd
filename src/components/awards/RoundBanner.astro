@@ -11,7 +11,7 @@
  * - Closing: amber/red — "Award Applications Closing Soon"
  */
 import { resolveRounds, getRoundData, getRoundStatus } from "./round";
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import RoundBadge from "@components/awards/RoundBadge.astro";
 import RoundCapacity from "@components/awards/RoundCapacity.astro";
 import RoundSubtitle from "@components/awards/RoundSubtitle.astro";
@@ -38,6 +38,8 @@ const { state, round: displayRound, urgency } =
 
 // Hide only when there's no round data at all
 const hidden = !displayRound;
+const showCapacity =
+    (state === "open" || state === "closing") && displayRound?.hasCapacity === true;
 
 // ─── Styling maps ───────────────────────────────────────────────────────
 const styleMap = {
@@ -93,7 +95,7 @@ const s = styleMap[state] ?? styleMap.open;
                         <span class="hidden sm:inline text-violet-500">|</span>
                         <RoundSubtitle rounds={rounds} />
                     </div>
-                    {displayRound.hasCapacity && (
+                    {showCapacity && displayRound && (
                         <RoundCapacity
                             capacityPercentage={displayRound.capacityPercentage}
                             hasCapacity={displayRound.hasCapacity}
@@ -108,7 +110,7 @@ const s = styleMap[state] ?? styleMap.open;
                         href={eligibilityUrl}
                         class={`inline-flex items-center gap-2 px-4 py-2 font-semibold rounded-lg text-sm transition-all duration-200 shadow-lg hover:shadow-xl hover:scale-105 ${s.cta}`}
                     >
-                        <Icon name="clipboard-check" style="solid" class="text-xs" />
+                        <PhosphorIcon name="clipboard-text" weight="fill" class="text-xs" />
                         Check Eligibility
                     </a>
                     <a
@@ -116,7 +118,7 @@ const s = styleMap[state] ?? styleMap.open;
                         class="hidden lg:inline-flex items-center gap-1.5 text-sm font-medium text-amber-400 hover:text-amber-300 transition-colors"
                     >
                         View Awards
-                        <Icon name="arrow-right" style="solid" class="text-xs" />
+                        <PhosphorIcon name="arrow-right" weight="bold" class="text-xs" />
                     </a>
                 </div>
             </div>

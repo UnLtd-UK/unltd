@@ -3,33 +3,16 @@ import Template from "@layouts/Template.astro";
 import Container from "@components/Container.astro";
 import Breadcrumbs from "@components/Breadcrumbs.astro";
 import PersonCard from "@components/PersonCard.astro";
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import moment from "moment";
 
-import { getPanel, type PanelPerson } from "@lib/panels-runtime";
-import { CMS_PAGE_CACHE } from "@lib/route-cache";
+import type { PanelPerson, RuntimePanel } from "@lib/panels-runtime";
 
-// Rendered on demand so a new or edited panel (or one of the people on it), and
-// an EmDash draft preview, show without a rebuild. Route caching keeps it fast:
-// EmDash tags each response with the panel and everyone it references, and
-// saving any of them purges it.
-export const prerender = false;
-
-const slug = Astro.params.panel;
-if (!slug) return Astro.rewrite("/404");
-
-const { panel, isPreview, cacheHint } = await getPanel(slug);
-if (!panel) return Astro.rewrite("/404");
-
-if (Astro.cache?.enabled) {
-    // A draft preview or an editor's edit-mode view is for one person, not for the shared cache.
-    const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";
-    if (isPreview || editing) Astro.cache.set(false);
-    else {
-        Astro.cache.set(cacheHint);
-        Astro.cache.set(CMS_PAGE_CACHE);
-    }
+interface Props {
+    panel: RuntimePanel;
 }
+
+const { panel } = Astro.props;
 
 const breadcrumbs = [
     { name: "Awards", path: "/awards" },
@@ -91,7 +74,7 @@ const guests = panel.members.map((member) => ({
                     class="inline-flex w-fit items-center gap-2 text-base font-semibold text-amber-400 transition-colors hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-400"
                 >
                     Read the panel meeting guide
-                    <Icon name="arrow-right" style="solid" class="text-sm" />
+                    <PhosphorIcon name="arrow-right" weight="bold" class="text-sm" />
                 </a>
                 <p class="text-xs leading-5 text-violet-300">
                     UnLtd panels reflect our commitment to inclusion, with over

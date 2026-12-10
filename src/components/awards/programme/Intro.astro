@@ -1,13 +1,17 @@
 ---
 import { Image } from "astro:assets";
-import Icon from "@components/Icon.astro";
-import IconBig from "@components/awards/cards/IconBig.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 
 const { programme, styles } = Astro.props as {
   programme: ProgrammeEntry;
   styles: Record<string, string>;
 };
+
+// The Worker reads root-relative image paths; astro:assets needs an absolute URL to optimise one.
+const imageSrc = programme.image
+  ? new URL(programme.image.src, Astro.url.origin).href
+  : "";
 
 const paragraphs = programme.subtitle
   .split(/\n\s*\n/)
@@ -19,7 +23,7 @@ const paragraphs = programme.subtitle
   {
     programme.image && (
       <Image
-        src={programme.image.src}
+        src={imageSrc}
         alt=""
         width={1920}
         height={1080}
@@ -54,16 +58,14 @@ const paragraphs = programme.subtitle
   <div class="mx-auto max-w-7xl px-6 lg:px-8 xl:mb-10">
     <div class="col-span-4 flex flex-col gap-8 lg:flex-row">
       <div class="flex flex-col gap-16">
-        <IconBig name={programme.title} icon={programme.icon} styles={styles} />
         <div class="flex flex-row gap-8 items-center">
           <div class="flex flex-col gap-3">
             <div class="flex flex-row gap-4">
               <div
                 class={`flex flex-inline items-center gap-3 pr-3 border-r ${styles.border2} ${styles.text}`}
               >
-                <Icon
-                  name="award"
-                  style="solid"
+                <PhosphorIcon
+                  name="medal" weight="fill"
                   class={`text-base ${styles.text2}`}
                 /><span
                   class={`text-xs tracking-widest uppercase font-bold ${styles.text2}`}

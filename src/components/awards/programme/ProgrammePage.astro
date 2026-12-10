@@ -6,31 +6,21 @@ import { palette } from "@data/palette.js";
 import Intro from "@components/awards/programme/Intro.astro";
 import Content from "@components/awards/programme/Content.astro";
 import Services from "@components/awards/programme/Services.astro";
-
-import { programmes } from "@data/programmes.ts";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 
-export async function getStaticPaths() {
-  return programmes.map((programme) => ({
-    params: { programme: programme.slug },
-    props: {
-      programme,
-      breadcrumbs: [
-        { name: "Awards", path: "/awards" },
-        { name: programme.title, path: `/awards/${programme.slug}` },
-      ],
-    },
-  }));
+interface Props {
+  programme: ProgrammeEntry;
 }
 
-const { programme, breadcrumbs } = Astro.props as {
-  programme: ProgrammeEntry;
-  breadcrumbs: { name: string; path: string }[];
-};
+const { programme } = Astro.props;
+const breadcrumbs = [
+  { name: "Awards", path: "/awards" },
+  { name: programme.title, path: `/awards/${programme.slug}` },
+];
 
 // Fall back to the default UnLtd theme when a programme doesn't have a
 // dedicated palette entry yet (e.g. newly added programmes awaiting a
-// finalised colour), so the build doesn't crash on missing palette data.
+// finalised colour), so the page doesn't crash on missing palette data.
 const theme = palette[programme.title] ?? palette["UnLtd"];
 
 const description =

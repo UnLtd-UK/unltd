@@ -1,6 +1,5 @@
 ---
-import Icon from "@components/Icon.astro";
-import DynamicIcon from "@components/DynamicIcon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 // NEW FOOTER
 import { navigation } from "@data/navigation.ts";
 import type { FooterLinkGroup } from "@data/menu.ts";
@@ -25,9 +24,8 @@ const styles = {
       <div class="space-y-6">
         <Logo styles={styles} />
         <div class="flex gap-2">
-          <Icon
-            name="location-dot"
-            style="solid"
+          <PhosphorIcon
+            name="map-pin" weight="fill"
             class="text-xs text-slate-400 dark:text-slate-600"
           />
           <a href="https://goo.gl/maps/AL5FhXFppVMmZsob6" target="_blank"
@@ -41,9 +39,8 @@ const styles = {
           </a>
         </div>
         <div class="flex gap-2">
-          <Icon
-            name="phone"
-            style="solid"
+          <PhosphorIcon
+            name="phone" weight="fill"
             class="text-xs text-slate-400 dark:text-slate-600"
           />
           <a
@@ -59,7 +56,7 @@ const styles = {
                 class="text-slate-400 hover:text-slate-500 dark:text-slate-400 dark:hover:text-slate-300"
               >
                 <span class="sr-only">{social.name}</span>
-                <DynamicIcon icon={social.icon} class="h-6 w-6" />
+                <PhosphorIcon name={social.icon} class="h-6 w-6" />
               </a>
             ))
           }
@@ -111,9 +108,8 @@ const styles = {
                             >
                               {item.name}
                               {item.external && (
-                                <Icon
-                                  name="arrow-up-right-from-square"
-                                  style="solid"
+                                <PhosphorIcon
+                                  name="arrow-square-out" weight="bold"
                                   class="text-xs"
                                 />
                               )}
@@ -149,9 +145,8 @@ const styles = {
                             >
                               {item.name}
                               {item.external && (
-                                <Icon
-                                  name="arrow-up-right-from-square"
-                                  style="solid"
+                                <PhosphorIcon
+                                  name="arrow-square-out" weight="bold"
                                   class="text-xs"
                                 />
                               )}

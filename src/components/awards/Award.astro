@@ -1,10 +1,8 @@
 ---
-import DynamicIcon from "@components/DynamicIcon.astro";
-import Icon from "@components/Icon.astro";
-import { type EligibilityCriteria } from "@data/awards";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import type { EligibilityCriteria } from "@data/awards";
 
 interface Programme {
-    icon: string;
     name: string;
     slug: string;
     colour?: "amber" | "purple" | string;
@@ -82,9 +80,15 @@ const colourThemes = {
 } as const;
 
 // Determine if this is a Starting Up award (lighter) or Scaling Up award (darker)
-const isStartingUp = name.toLowerCase().includes("starting up");
+const isStartingUp = code.startsWith("st");
 
 // Select the appropriate theme based on programme colour and card background
+// The heading breaks before the programme name, and keeps anything an editor adds after it.
+const programmeName = programme?.name ?? "";
+const programmeAt = programmeName ? name.indexOf(programmeName) : -1;
+const headingFirst = programmeAt === -1 ? name : name.slice(0, programmeAt).trim();
+const headingSecond = programmeAt === -1 ? "" : name.slice(programmeAt).trim();
+
 const themeKey =
     `${programme?.colour ?? "amber"}-${isStartingUp ? "light" : "dark"}` as keyof typeof colourThemes;
 const theme = colourThemes[themeKey] ?? colourThemes["amber-light"];
@@ -139,9 +143,9 @@ const ageLabel =
             <!-- Section 1: Award Name -->
             <div class="p-6 pb-4">
                 <h2 class:list={["text-md font-semibold", headingText]}>
-                    {name.replace(programme?.name ?? "", "").trim()}
-                    <br />
-                    {programme?.name}
+                    {headingFirst}
+                    {headingFirst && headingSecond && <br />}
+                    {headingSecond}
                 </h2>
             </div>
 
@@ -177,9 +181,8 @@ const ageLabel =
                                             ]}
                                         >
                                             <span class="inline-flex h-6 items-center">
-                                                <Icon
-                                                    name="circle-check"
-                                                    style="solid"
+                                                <PhosphorIcon
+                                                    name="check-circle" weight="fill"
                                                     class="h-3.5 w-3.5 text-green-500"
                                                 />
                                             </span>
@@ -210,7 +213,6 @@ const ageLabel =
                         <span
                             class={`inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-xs font-medium ${theme.badgeBg} ${theme.badgeText} ${theme.badgeRing}`}
                         >
-                            <DynamicIcon icon={programme?.icon} />
                             {programme?.name}
                         </span>
                     </div>
@@ -245,8 +247,8 @@ const ageLabel =
                                     >
                                         <span class="inline-flex h-6 items-center">
                                             {service.icon && (
-                                                <DynamicIcon
-                                                    icon={service.icon}
+                                                <PhosphorIcon
+                                                    name={service.icon}
                                                 />
                                             )}
                                         </span>

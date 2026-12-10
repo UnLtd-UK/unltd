@@ -1,5 +1,5 @@
 ---
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 // The *Attrs props make each field editable on the page for an editor in
 // EmDash's edit mode; they are empty otherwise.
 const { name, description, email, nameAttrs, descriptionAttrs, emailAttrs } = Astro.props;
@@ -27,9 +27,8 @@ const { name, description, email, nameAttrs, descriptionAttrs, emailAttrs } = As
         </p>
 
         <div class="flex items-center gap-3 mt-6">
-          <Icon
+          <PhosphorIcon
             name="envelope"
-            style="regular"
             class="text-violet-600 dark:text-violet-400"
           />
           <a

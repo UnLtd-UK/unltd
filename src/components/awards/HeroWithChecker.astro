@@ -1,5 +1,5 @@
 ---
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import EmbedLoader from "@components/EmbedLoader";
 import { benefits, checkerUrl } from "@data/eligibilityChecker";
 
@@ -16,34 +16,35 @@ const hero = {
 const navCards = [
     {
         href: "#our-award-winners",
-        icon: "award",
+        icon: "medal",
         title: "Our Award Winners",
         description:
             "Meet the inspiring entrepreneurs who have received our Awards.",
     },
     {
         href: "#our-awards",
-        icon: "trophy-star",
+        icon: "trophy",
         title: "Our Awards",
         description: "Explore our Starting Up and Scaling Up Awards.",
     },
     {
         href: "#how-applying-works",
-        icon: "route",
+        icon: "path",
         title: "How applying works",
         description: "Understand each step of the application journey.",
     },
     {
         href: "#apply",
-        icon: "messages-question",
+        icon: "chats-teardrop",
         title: "Apply now",
         description: "First, take our eligibility checker.",
     },
     {
         href: "#application-assistance",
-        icon: "messages-question",
-        title: "Application assistance",
-        description: "Find answers to common questions about Awards.",
+        icon: "chats-teardrop",
+        title: "Help with applying",
+        description:
+            "Information sessions, extra help if you need it, and answers to common questions.",
     },
 ];
 
@@ -57,24 +58,24 @@ const usefulResources = [
     },
     {
         href: "/equity-commitments",
-        icon: "hands-holding-heart",
+        icon: "hand-heart",
         title: "Equity Commitments",
         description:
             "We are committed to supporting underrepresented entrepreneurs.",
     },
     {
-        href: "/resources/award-budget-guidelines",
+        href: "/resources/prepare-your-budget/introduction-to-your-budget",
         icon: "piggy-bank",
         title: "Award Budget Guidelines",
         description:
-            "This guidance covers budget preparation, managing your Award spend, and what to do if things change.",
+            "How much you can apply for, what the funds can be used for and how much detail to include in your budget.",
     },
     {
-        href: "/resources/prepare-your-financial-data",
-        icon: "circle-sterling",
+        href: "/resources/prepare-your-financial-data/introduction-to-your-financial-data",
+        icon: "currency-gbp",
         title: "Prepare Your Financial Data",
         description:
-            "This guidance will take you through the financial data workbook that must be uploaded as part of your application.",
+            "If you're applying for a Scaling Up Award, this guidance will take you through the financial data workbook you need to upload as part of your application.",
     },
 ];
 
@@ -111,17 +112,15 @@ const checker = {
                         class="group block bg-violet-900/50 rounded-xl p-4 border border-violet-800 hover:bg-violet-800/50 hover:border-violet-600 transition-all duration-200"
                     >
                         <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-violet-800/50 mb-3 group-hover:bg-violet-700/50 transition-colors">
-                            <Icon
+                            <PhosphorIcon
                                 name={card.icon}
-                                style="regular"
                                 class="text-lg text-violet-400 group-hover:text-amber-400 transition-colors"
                             />
                         </div>
                         <h3 class="font-semibold text-white text-sm mb-1 flex items-center gap-1.5">
                             {card.title}
-                            <Icon
-                                name="arrow-down"
-                                style="solid"
+                            <PhosphorIcon
+                                name="arrow-down" weight="bold"
                                 class="text-[10px] text-violet-500"
                             />
                         </h3>
@@ -148,17 +147,15 @@ const checker = {
                             class="group block bg-violet-900/50 rounded-xl p-3 border border-violet-800 hover:bg-violet-800/50 hover:border-violet-600 transition-all duration-200"
                         >
                             <div class="flex items-center justify-center w-7 h-7 rounded-lg bg-violet-800/50 mb-2 group-hover:bg-violet-700/50 transition-colors">
-                                <Icon
+                                <PhosphorIcon
                                     name={resource.icon}
-                                    style="regular"
                                     class="text-sm text-violet-400 group-hover:text-amber-400 transition-colors"
                                 />
                             </div>
                             <h3 class="font-semibold text-white text-xs mb-0.5 flex items-center gap-1">
                                 {resource.title}
-                                <Icon
+                                <PhosphorIcon
                                     name="arrow-right"
-                                    style="regular"
                                     class="text-[9px] text-violet-500"
                                 />
                             </h3>
@@ -195,9 +192,8 @@ const checker = {
                     class="inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold text-violet-900 hover:text-violet-800 transition-colors"
                 >
                     {checker.openLabel}
-                    <Icon
-                        name="arrow-up-right-from-square"
-                        style="regular"
+                    <PhosphorIcon
+                        name="arrow-square-out"
                         class="h-3 w-3"
                     />
                 </a>
@@ -217,9 +213,8 @@ const checker = {
             {
                 benefits.map((item) => (
                     <div class="flex items-center gap-2 text-xs">
-                        <Icon
+                        <PhosphorIcon
                             name={item.iconName}
-                            style={item.iconStyle}
                             class="h-3.5 w-3.5 text-violet-400"
                         />
                         <span class="text-violet-300">{item.text}</span>

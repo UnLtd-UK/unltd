@@ -4,7 +4,7 @@ import Container from "@components/Container.astro";
 import Default from "@components/heroes/Default.astro";
 import Post from "@components/Post.astro";
 import Breadcrumbs from "@components/Breadcrumbs.astro";
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { PostEntry } from "@data/posts";
 
 interface Props {
@@ -53,9 +53,8 @@ const breadcrumbs = [
             ))
           }
         </select>
-        <Icon
-          name="chevron-down"
-          style="solid"
+        <PhosphorIcon
+          name="caret-down" weight="bold"
           class="pointer-events-none col-start-1 row-start-1 mr-2 size-5 self-center justify-self-end text-violet-500"
         />
       </div>

@@ -7,13 +7,12 @@
 export interface CheckerBenefit {
     text: string;
     iconName: string;
-    iconStyle: "solid" | "regular" | "brands";
 }
 
 export const benefits: CheckerBenefit[] = [
-    { text: "No account required", iconName: "circle-check", iconStyle: "regular" },
-    { text: "Instant results", iconName: "sparkles", iconStyle: "regular" },
-    { text: "Email confirmation", iconName: "envelope", iconStyle: "regular" },
+    { text: "No account required", iconName: "check-circle" },
+    { text: "Instant results", iconName: "sparkle" },
+    { text: "Email confirmation", iconName: "envelope" },
 ];
 
 export const checkerUrl = "https://unltduk.typeform.com/awards-checker";

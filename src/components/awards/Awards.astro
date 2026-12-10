@@ -1,6 +1,12 @@
 ---
 import Award from "@components/awards/Award.astro";
-import { awards } from "@data/awards";
+import type { Award as AwardEntry } from "@data/awards";
+
+interface Props {
+    awards: AwardEntry[];
+}
+
+const { awards } = Astro.props;
 ---
 
 <div class="relative mx-auto max-w-2xl lg:max-w-7xl">

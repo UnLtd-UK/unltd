@@ -5,8 +5,7 @@ import Posts from "@components/Posts.astro";
 import Mission from "@components/Mission.astro";
 import Things from "@components/Things.astro";
 import Testamonials from "@components/Testamonials.astro";
-import Icon from "@components/Icon.astro";
-import DynamicIcon from "@components/DynamicIcon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import { home } from "@data/home";
 const name = "Home";
 const description = "Home description";
@@ -50,9 +49,8 @@ const description = "Home description";
                   <div
                     class="absolute top-0 left-0 flex size-10 items-center justify-center rounded-lg bg-violet-200"
                   >
-                    <Icon
-                      name="fingerprint"
-                      style="solid"
+                    <PhosphorIcon
+                      name="fingerprint" weight="fill"
                       class="text-violet-900"
                     />
                   </div>
@@ -64,9 +62,8 @@ const description = "Home description";
                   <div
                     class="absolute top-0 left-0 flex size-10 items-center justify-center rounded-lg bg-violet-200"
                   >
-                    <Icon
+                    <PhosphorIcon
                       name="lightbulb"
-                      style="regular"
                       class="text-violet-900"
                     />
                   </div>
@@ -98,8 +95,8 @@ const description = "Home description";
                   <div class="relative pl-16">
                     <dt class="text-base/7 font-semibold text-violet-100">
                       <div class="absolute top-0 left-0 flex size-10 items-center justify-center rounded-lg bg-violet-200">
-                        <DynamicIcon
-                          icon={service.icon}
+                        <PhosphorIcon
+                          name={service.icon}
                           class="text-lg text-violet-600"
                         />
                       </div>

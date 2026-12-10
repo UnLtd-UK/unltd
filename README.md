@@ -18,6 +18,7 @@ The MCP server is for connecting an AI client (such as VS Code) to the CMS. Sign
 | Pages                      | `pages`                              | [src/lib/pages-runtime.ts](src/lib/pages-runtime.ts) (on demand; menus use [src/data/pages.ts](src/data/pages.ts)) |
 | Blog posts                 | `posts` (+ `tag` taxonomy, bylines)  | [src/lib/posts-runtime.ts](src/lib/posts-runtime.ts) (on demand; the home page uses [src/data/posts.ts](src/data/posts.ts)) |
 | Resources                  | `resources`                          | [src/lib/resources-runtime.ts](src/lib/resources-runtime.ts) (on demand; the application PDFs use [src/data/resources.ts](src/data/resources.ts)) |
+| Newsletters                | `newsletters`                        | [src/lib/newsletters-runtime.ts](src/lib/newsletters-runtime.ts) (on demand; the archive is `/newsletters`) |
 | Programmes and services    | `programmes`, `services`             | [src/data/programmes.ts](src/data/programmes.ts)     |
 | Awards                     | `products`, `grants`                 | [src/data/awards.ts](src/data/awards.ts)             |
 | Award rounds               | `rounds`                             | [src/data/rounds.ts](src/data/rounds.ts)             |
@@ -35,7 +36,6 @@ The home page content is not in EmDash; edit [src/data/home.ts](src/data/home.ts
 Add the following to `.dev.vars`:
 
 ```
-FONTAWESOME_NPM_AUTH_TOKEN=your-token-here
 EVENTBRITE_PRIVATE_TOKEN=your-token-here
 EMDASH_TOKEN=your-emdash-api-token
 # EmDash site to read content from (a localhost URL needs no token)
@@ -50,14 +50,7 @@ Because previews and local dev share the production database, they never run EmD
 
 Create `EMDASH_TOKEN` as an API token with content read access in the EmDash admin, and add it as the `EMDASH_TOKEN` GitHub Actions secret.
 
-### 2. Generate .npmrc
-Run the setup script to generate the `.npmrc` file from the template (it needs `FONTAWESOME_NPM_AUTH_TOKEN` in `.dev.vars` or the environment):
-
-```bash
-bash scripts/setup-npmrc.sh
-```
-
-### 3. Install dependencies
+### 2. Install dependencies
 This project uses [pnpm](https://pnpm.io) (the version is pinned in `package.json`'s `packageManager`; enable it with `corepack enable` or install pnpm directly).
 
 ```bash

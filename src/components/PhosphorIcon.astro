@@ -4,22 +4,29 @@
  *
  * Usage: <PhosphorIcon name="file-text" class="h-4 w-4 text-violet-400" />
  *        <PhosphorIcon name="lifebuoy" weight="fill" class="h-5 w-5" />
+ *        <PhosphorIcon name="ph-duotone ph-lightbulb" />
  *
- * `name` is the icon's name on phosphoricons.com. An empty or unknown name
+ * `name` is the icon's name on phosphoricons.com. Phosphor's class form
+ * ("ph-bold ph-arrow-right") also works and sets the weight. With no size
+ * class the icon is 1em, so it follows the text size. An empty or unknown name
  * renders nothing, so a typo in the CMS never breaks a page.
+ *
+ * Without a `title` the icon is hidden from assistive technology.
  */
-import { loadPhosphorIcon, type PhosphorWeight } from "@lib/phosphor";
+import { decoratePhosphorSvg, loadPhosphorIcon } from "@lib/phosphor";
+import type { PhosphorWeight } from "@lib/phosphor-name";
 
 interface Props {
   name?: string | null;
   weight?: PhosphorWeight;
   class?: string;
+  title?: string;
 }
 
-const { name, weight = "regular", class: className = "" } = Astro.props;
+const { name, weight = "regular", class: className = "", title } = Astro.props;
 
 const icon = name ? await loadPhosphorIcon(Astro, name, weight) : "";
-const svg = icon.replace("<svg ", `<svg aria-hidden="true" class="${className}" `);
+const svg = decoratePhosphorSvg(icon, className, title);
 ---
 
 {icon && <Fragment set:html={svg} />}

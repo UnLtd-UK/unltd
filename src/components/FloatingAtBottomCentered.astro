@@ -1,5 +1,5 @@
 ---
-import Icon from "./Icon.astro";
+import PhosphorIcon from "./PhosphorIcon.astro";
 
 const LINK_HREF = "/community-climate-action";
 const DISMISSED_KEY = "community-climate-action-banner-dismissed";
@@ -61,9 +61,8 @@ const isForceVisiblePage = FORCE_VISIBLE_PATHS.some(
                         @click={`show = false; localStorage.setItem('${DISMISSED_KEY}', '1')`}
                     >
                         <span class="sr-only">Dismiss</span>
-                        <Icon
-                            name="xmark"
-                            style="solid"
+                        <PhosphorIcon
+                            name="x" weight="bold"
                             class="size-5 text-amber-950"
                         />
                     </button>

@@ -1,11 +1,9 @@
 ---
 import Award from "./Award.astro";
-import DynamicIcon from "@components/DynamicIcon.astro";
-import Icon from "@components/Icon.astro";
-import { type EligibilityCriteria } from "@data/awards";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import type { EligibilityCriteria } from "@data/awards";
 
 interface Programme {
-    icon: string;
     name: string;
     slug: string;
     colour?: "amber" | "purple" | string;
@@ -140,7 +138,6 @@ const triggerId = `award-trigger-${code}`;
                     theme.badgeRing,
                 ]}
             >
-                <DynamicIcon icon={programme?.icon} />
                 {programme?.name}
             </span>
         </div>
@@ -153,9 +150,8 @@ const triggerId = `award-trigger-${code}`;
             ]}
         >
             View details
-            <Icon
-                name="arrow-right"
-                style="solid"
+            <PhosphorIcon
+                name="arrow-right" weight="bold"
                 class="h-2.5 w-2.5 transition-transform duration-200 group-hover:translate-x-0.5"
             />
         </p>
@@ -173,7 +169,7 @@ const triggerId = `award-trigger-${code}`;
                 class="award-compact-close absolute right-6 top-6 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/10 text-gray-500 transition-colors hover:bg-black/20 hover:text-gray-700 dark:bg-white/10 dark:text-gray-400 dark:hover:bg-white/20 dark:hover:text-gray-200"
                 aria-label="Close"
             >
-                <Icon name="xmark" style="solid" class="h-4 w-4" />
+                <PhosphorIcon name="x" weight="bold" class="h-4 w-4" />
             </button>
 
             <!-- Full Award Card -->

@@ -3,13 +3,20 @@
  * RoundTable (Static Astro)
  * Full-width table showing all application round dates and statuses.
  * Highlights the current/active round row.
- * Rendered at build time — rebuilt every ~2 hours via CI.
+ * Rendered at build time — rebuilt every ~2 hours via CI — unless the page
+ * passes `rounds` in, as the on-demand /awards page does.
  */
+import type { RoundEntry } from "@data/rounds.ts";
 import { resolveRounds, getRoundData, getRoundStatus, type ProcessedRound } from "./round";
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import RoundCapacity from "@components/awards/RoundCapacity.astro";
 
-const { allRounds, currentRound, nextRound, devDateTime } = getRoundData(await resolveRounds());
+interface Props {
+    /** Rounds to show; read from EmDash at build time when omitted. */
+    rounds?: RoundEntry[];
+}
+
+const { allRounds, currentRound, nextRound, devDateTime } = getRoundData(await resolveRounds(Astro.props.rounds));
 const { round: displayRound } = getRoundStatus({
     currentRound,
     nextRound,
@@ -80,9 +87,8 @@ const hasRounds = allRounds && allRounds.length > 0;
     hasRounds && (
         <div class="bg-violet-950 text-white rounded-2xl p-6 md:p-8">
             <h3 class="text-xl font-bold mb-6 text-violet-100 flex items-center gap-2">
-                <Icon
-                    name="calendar-days"
-                    style="solid"
+                <PhosphorIcon
+                    name="calendar-dots" weight="fill"
                     class="text-violet-300"
                 />
                 Application Rounds

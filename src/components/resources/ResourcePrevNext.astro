@@ -1,5 +1,5 @@
 ---
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 
 interface Link {
   title: string;
@@ -25,7 +25,7 @@ const { previous, next } = Astro.props;
             class="mt-1 flex flex-row-reverse items-center gap-x-1 text-base font-semibold text-violet-300 transition-colors hover:text-violet-100"
           >
             {previous.title}
-            <Icon name="arrow-right" style="solid" class="h-3 w-3 -scale-x-100" />
+            <PhosphorIcon name="arrow-right" weight="bold" class="h-3 w-3 -scale-x-100" />
           </a>
         </div>
       )}
@@ -37,7 +37,7 @@ const { previous, next } = Astro.props;
             class="mt-1 flex items-center gap-x-1 text-base font-semibold text-violet-300 transition-colors hover:text-violet-100"
           >
             {next.title}
-            <Icon name="arrow-right" style="solid" class="h-3 w-3" />
+            <PhosphorIcon name="arrow-right" weight="bold" class="h-3 w-3" />
           </a>
         </div>
       )}

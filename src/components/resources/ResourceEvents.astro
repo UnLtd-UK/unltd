@@ -1,5 +1,5 @@
 ---
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { Event } from "@data/eventCollections";
 
 interface Props {
@@ -41,9 +41,8 @@ const when = (event: Event) => {
                 </p>
                 <span class="mt-0.5 block">
                   {event.name.text}
-                  <Icon
-                    name="arrow-up-right-from-square"
-                    style="solid"
+                  <PhosphorIcon
+                    name="arrow-square-out" weight="bold"
                     class="ml-1 inline h-2.5 w-2.5 align-baseline"
                   />
                   <span class="sr-only"> (opens in a new tab)</span>
@@ -61,7 +60,7 @@ const when = (event: Event) => {
           class="mt-4 inline-flex items-center gap-1.5 text-xs text-violet-300 underline-offset-4 transition-colors hover:text-violet-100 hover:underline"
         >
           All {events.length} events
-          <Icon name="arrow-up-right-from-square" style="solid" class="h-2.5 w-2.5" />
+          <PhosphorIcon name="arrow-square-out" weight="bold" class="h-2.5 w-2.5" />
         </a>
       )}
     </section>

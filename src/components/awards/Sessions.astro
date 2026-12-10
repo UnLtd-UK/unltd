@@ -1,14 +1,19 @@
 ---
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import Faq from "@components/Faq.astro";
-import {
-    programmeEvents as fetchedProgrammeEvents,
-    isPastEvent,
-    sortEvents,
-} from "@data/eventCollections";
-import { faq } from "@data/faq.ts";
-import { getMediaItem } from "@lib/emdash";
+import { isPastEvent, sortEvents } from "@lib/event-helpers";
+import type { Event } from "@data/eventCollections";
+import type { FaqEntry } from "@data/faq.ts";
+import type { MediaItem } from "@lib/emdash";
+import { WELSH_GOVERNMENT_LOGO_ID } from "@lib/media-ids";
 import Container from "@components/Container.astro";
+
+interface Props {
+    /** Prerendered pages omit these and get the build-time copy; on-demand pages pass them in. */
+    faqs?: FaqEntry[];
+    programmeEvents?: Event[];
+    welshGovernmentLogo?: MediaItem;
+}
 
 const EVENTBRITE_PROGRAMMES_COLLECTION_URL =
     typeof process !== "undefined" &&
@@ -17,17 +22,18 @@ const EVENTBRITE_PROGRAMMES_COLLECTION_URL =
         : (import.meta.env.EVENTBRITE_PROGRAMMES_COLLECTION_URL ??
           "https://www.eventbrite.com/cc/for-social-entrepreneurs-4794111");
 
-const programmeEvents = sortEvents(fetchedProgrammeEvents).filter(
-    (event) => event.start?.local && !isPastEvent(event),
-);
+// Imported lazily so the Worker never runs the build-time fetches. The
+// "Supported by" logo is a media library item, so its alt text is the one set
+// in EmDash.
+const faq = Astro.props.faqs ?? (await import("@data/faq.ts")).faq;
+const programmeEvents = sortEvents(
+    Astro.props.programmeEvents ??
+        (await import("@data/eventCollections")).programmeEvents,
+).filter((event) => event.start?.local && !isPastEvent(event));
+const welshGovernmentLogo =
+    Astro.props.welshGovernmentLogo ??
+    (await (await import("@lib/emdash")).getMediaItem(WELSH_GOVERNMENT_LOGO_ID));
 
-// The "Supported by" logo is a media library item, so its alt text is the one
-// set in EmDash.
-const WELSH_GOVERNMENT_LOGO_ID = "01M6F9F2WC752KNDMTFVHB2ZS6";
-const welshGovernmentLogo = await getMediaItem(WELSH_GOVERNMENT_LOGO_ID);
-
-const ONE_TO_ONE_BOOKING_URL =
-    "https://outlook.office.com/book/G42610266167744e1ae64a423288c9b38@unltd.org.uk/s/S0ldiSpGkEC1Dt2OXAgVXw2?ismsaljsauthenabled";
 ---
 
 <div class="flex flex-col gap-16">
@@ -36,13 +42,14 @@ const ONE_TO_ONE_BOOKING_URL =
         <h2
             class="text-3xl md:text-4xl font-bold text-violet-900 dark:text-violet-100 mb-4"
         >
-            Need application assistance?
+            Need help applying?
         </h2>
         <p
             class="text-lg text-violet-700 dark:text-violet-300 max-w-3xl mx-auto"
         >
             Attend an open information session to find out more about our
-            Awards, or find out more about booking one-to-one assistance.
+            Awards, or find out more about booking a
+            One to One Pre-Application Assistance Session.
         </p>
     </div>
 
@@ -60,7 +67,7 @@ const ONE_TO_ONE_BOOKING_URL =
                     <p class="text-base text-violet-700 dark:text-violet-300 max-w-2xl mx-auto">
                         Attend an open information session to find out more
                         about our Awards, or find out more about booking
-                        one-to-one assistance.
+                        a One to One Pre-Application Assistance Session.
                     </p>
                 </div>
                 <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -110,11 +117,11 @@ const ONE_TO_ONE_BOOKING_URL =
                             ? ` ${event.start.timezone}`
                             : "";
                         const locationIcon = event.online_event
-                            ? "video"
-                            : "location-dot";
+                            ? "video-camera"
+                            : "map-pin";
                         const attendanceIcon = event.online_event
                             ? "laptop"
-                            : "people-group";
+                            : "users-three";
                         const attendanceLabel = event.online_event
                             ? "Virtual session"
                             : "In-person session";
@@ -170,17 +177,15 @@ const ONE_TO_ONE_BOOKING_URL =
                                     )}
                                     <div class="grid gap-3 text-sm text-violet-700 dark:text-violet-200">
                                         <div class="flex items-center gap-2">
-                                            <Icon
-                                                name="calendar-days"
-                                                style="regular"
+                                            <PhosphorIcon
+                                                name="calendar-dots"
                                                 class="text-violet-500"
                                             />
                                             <span>{dateLabel}</span>
                                         </div>
                                         <div class="flex items-center gap-2">
-                                            <Icon
+                                            <PhosphorIcon
                                                 name="clock"
-                                                style="regular"
                                                 class="text-violet-500"
                                             />
                                             <span>
@@ -189,9 +194,9 @@ const ONE_TO_ONE_BOOKING_URL =
                                             </span>
                                         </div>
                                         <div class="flex items-center gap-2">
-                                            <Icon
+                                            <PhosphorIcon
                                                 name={locationIcon}
-                                                style="solid"
+                                                weight="fill"
                                                 class="text-violet-500"
                                             />
                                             <span>{locationLabel}</span>
@@ -199,9 +204,9 @@ const ONE_TO_ONE_BOOKING_URL =
                                     </div>
                                     <div class="mt-auto flex items-center justify-between gap-3 border-t border-violet-100 pt-4 text-xs font-semibold uppercase tracking-[0.24em] text-violet-600 dark:border-violet-900/60 dark:text-violet-300">
                                         <span class="flex items-center gap-2">
-                                            <Icon
+                                            <PhosphorIcon
                                                 name={attendanceIcon}
-                                                style="solid"
+                                                weight="fill"
                                                 class="text-violet-500"
                                             />
                                             {attendanceLabel}
@@ -213,9 +218,8 @@ const ONE_TO_ONE_BOOKING_URL =
                                             class="inline-flex items-center gap-2 rounded-full bg-violet-900 px-4 py-2 text-xs text-violet-50 transition duration-300 hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 dark:bg-violet-700 dark:hover:bg-violet-500 whitespace-nowrap tracking-normal normal-case"
                                         >
                                             Reserve spot
-                                            <Icon
-                                                name="arrow-up-right-from-square"
-                                                style="solid"
+                                            <PhosphorIcon
+                                                name="arrow-square-out" weight="bold"
                                                 class="text-xs"
                                             />
                                         </a>
@@ -230,9 +234,8 @@ const ONE_TO_ONE_BOOKING_URL =
                     }).map((_, i) => (
                         <div class="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-violet-300 bg-violet-50 p-6 min-h-70 dark:border-violet-700 dark:bg-violet-950/30">
                             <div class="w-12 h-12 rounded-full bg-violet-100 dark:bg-violet-900/50 flex items-center justify-center mb-4">
-                                <Icon
-                                    name="calendar-plus"
-                                    style="solid"
+                                <PhosphorIcon
+                                    name="calendar-plus" weight="fill"
                                     class="text-xl text-violet-400 dark:text-violet-600"
                                 />
                             </div>
@@ -250,7 +253,7 @@ const ONE_TO_ONE_BOOKING_URL =
     }
 
     <div class="flex flex-row gap-10">
-        <!-- 1-to-1 Application Assistance Section -->
+        <!-- One to One Pre-Application Assistance Session section -->
         <div class="flex-1 flex flex-col gap-6">
             <div>
                 <span
@@ -261,13 +264,14 @@ const ONE_TO_ONE_BOOKING_URL =
                 <h3
                     class="text-xl font-bold text-violet-900 dark:text-violet-100 mb-3"
                 >
-                    One-to-one application assistance
+                    One to One Pre-Application Assistance Session
                 </h3>
                 <p
                     class="text-base text-violet-700 dark:text-violet-300 max-w-2xl mx-auto"
                 >
-                    Book a one-to-one session with our team to get personalised
-                    support with your application.
+                    A one-hour session on Microsoft Teams, by video or non-video
+                    call, to talk through the guidance already published on our
+                    website.
                 </p>
             </div>
 
@@ -276,15 +280,15 @@ const ONE_TO_ONE_BOOKING_URL =
                     class="rounded-2xl border border-violet-200 bg-white/90 p-8 dark:border-violet-900/60 dark:bg-violet-950/80"
                 >
                     <p class="text-violet-800 dark:text-violet-200 mb-6">
-                        Our one-to-one sessions can help you with:
+                        Our One to One Pre-Application Assistance Sessions can help
+                        you with:
                     </p>
                     <ul class="space-y-3 mb-8">
                         <li
                             class="flex items-start gap-3 text-violet-700 dark:text-violet-300"
                         >
-                            <Icon
-                                name="check-circle"
-                                style="solid"
+                            <PhosphorIcon
+                                name="check-circle" weight="fill"
                                 class="text-violet-500 mt-0.5 shrink-0"
                             />
                             <span>Understanding the application process</span>
@@ -292,9 +296,8 @@ const ONE_TO_ONE_BOOKING_URL =
                         <li
                             class="flex items-start gap-3 text-violet-700 dark:text-violet-300"
                         >
-                            <Icon
-                                name="check-circle"
-                                style="solid"
+                            <PhosphorIcon
+                                name="check-circle" weight="fill"
                                 class="text-violet-500 mt-0.5 shrink-0"
                             />
                             <span>Talking through the application form</span>
@@ -302,9 +305,8 @@ const ONE_TO_ONE_BOOKING_URL =
                         <li
                             class="flex items-start gap-3 text-violet-700 dark:text-violet-300"
                         >
-                            <Icon
-                                name="check-circle"
-                                style="solid"
+                            <PhosphorIcon
+                                name="check-circle" weight="fill"
                                 class="text-violet-500 mt-0.5 shrink-0"
                             />
                             <span>Discussing our current programmes</span>
@@ -312,9 +314,8 @@ const ONE_TO_ONE_BOOKING_URL =
                         <li
                             class="flex items-start gap-3 text-violet-700 dark:text-violet-300"
                         >
-                            <Icon
-                                name="check-circle"
-                                style="solid"
+                            <PhosphorIcon
+                                name="check-circle" weight="fill"
                                 class="text-violet-500 mt-0.5 shrink-0"
                             />
                             <span
@@ -324,15 +325,21 @@ const ONE_TO_ONE_BOOKING_URL =
                         </li>
                     </ul>
 
+                    <p class="text-sm text-violet-700 dark:text-violet-300 mb-8">
+                        These sessions are not designed to provide personalised
+                        advice, coaching, feedback on ideas or application
+                        reviews, and we do not provide recordings, transcripts
+                        or follow-up notes. Slots are limited.
+                    </p>
+
                     <div
                         class="bg-violet-50 dark:bg-violet-900/30 rounded-xl p-4 mb-8"
                     >
                         <p
                             class="text-sm text-violet-700 dark:text-violet-300 inline-flex items-start gap-2"
                         >
-                            <Icon
-                                name="lightbulb"
-                                style="solid"
+                            <PhosphorIcon
+                                name="lightbulb" weight="fill"
                                 class="text-amber-500 mt-0.5 shrink-0"
                             />
                             <span
@@ -354,9 +361,8 @@ const ONE_TO_ONE_BOOKING_URL =
                         <div
                             class="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center shrink-0"
                         >
-                            <Icon
-                                name="eye"
-                                style="solid"
+                            <PhosphorIcon
+                                name="eye" weight="fill"
                                 class="text-blue-600 dark:text-blue-400"
                             />
                         </div>
@@ -370,12 +376,11 @@ const ONE_TO_ONE_BOOKING_URL =
                                 class="text-sm text-slate-600 dark:text-slate-400"
                             >
                                 If you have a visual impairment and need
-                                assistance, please contact our User Journey
-                                Support Team directly for tailored help.
+                                assistance, please
                                 <a
                                     href="/contact/awards-enquiries"
                                     class="underline text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
-                                    >contact our awards support team</a
+                                    >contact our User Journey Support Team</a
                                 >
                                 directly for tailored help.
                             </p>
@@ -386,18 +391,11 @@ const ONE_TO_ONE_BOOKING_URL =
                         class="flex flex-col sm:flex-row items-center justify-center gap-4"
                     >
                         <a
-                            href={ONE_TO_ONE_BOOKING_URL}
-                            target="_blank"
-                            rel="noopener noreferrer"
+                            href="/resources/additional-support/assistance-for-those-with-additional-support-needs"
                             class="inline-flex items-center gap-2 rounded-full bg-violet-600 px-6 py-3 text-sm font-semibold text-white transition duration-300 hover:bg-violet-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500"
                         >
-                            <Icon name="calendar-check" style="solid" />
-                            Book a session
-                            <Icon
-                                name="arrow-up-right-from-square"
-                                style="solid"
-                                class="text-xs"
-                            />
+                            <PhosphorIcon name="arrow-right" weight="bold" />
+                            Learn more and book a session
                         </a>
                     </div>
                 </div>
@@ -437,9 +435,8 @@ const ONE_TO_ONE_BOOKING_URL =
                         <li
                             class="flex items-start gap-3 text-violet-700 dark:text-violet-300"
                         >
-                            <Icon
-                                name="check-circle"
-                                style="solid"
+                            <PhosphorIcon
+                                name="check-circle" weight="fill"
                                 class="text-violet-500 mt-0.5 shrink-0"
                             />
                             <span
@@ -449,9 +446,8 @@ const ONE_TO_ONE_BOOKING_URL =
                         <li
                             class="flex items-start gap-3 text-violet-700 dark:text-violet-300"
                         >
-                            <Icon
-                                name="check-circle"
-                                style="solid"
+                            <PhosphorIcon
+                                name="check-circle" weight="fill"
                                 class="text-violet-500 mt-0.5 shrink-0"
                             />
                             <span
@@ -461,9 +457,8 @@ const ONE_TO_ONE_BOOKING_URL =
                         <li
                             class="flex items-start gap-3 text-violet-700 dark:text-violet-300"
                         >
-                            <Icon
-                                name="check-circle"
-                                style="solid"
+                            <PhosphorIcon
+                                name="check-circle" weight="fill"
                                 class="text-violet-500 mt-0.5 shrink-0"
                             />
                             <span
@@ -477,10 +472,10 @@ const ONE_TO_ONE_BOOKING_URL =
                         class="flex flex-col sm:flex-row items-center justify-center gap-4"
                     >
                         <a
-                            href="/resources/assistance-for-those-living-in-wales"
+                            href="/resources/additional-support/assistance-for-those-living-in-wales"
                             class="inline-flex items-center gap-2 rounded-full bg-violet-600 px-6 py-3 text-sm font-semibold text-white transition duration-300 hover:bg-violet-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500"
                         >
-                            <Icon name="arrow-right" style="solid" />
+                            <PhosphorIcon name="arrow-right" weight="bold" />
                             Learn more about this support
                         </a>
                     </div>
@@ -527,9 +522,8 @@ const ONE_TO_ONE_BOOKING_URL =
             <div
                 class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-violet-100 dark:bg-violet-900/50"
             >
-                <Icon
-                    name="messages"
-                    style="solid"
+                <PhosphorIcon
+                    name="chats" weight="fill"
                     class="h-5 w-5 text-violet-600 dark:text-violet-400"
                 />
             </div>
@@ -544,9 +538,8 @@ const ONE_TO_ONE_BOOKING_URL =
                     class="group mt-1 inline-flex items-center text-sm font-semibold text-violet-700 hover:text-violet-800 dark:text-violet-300 dark:hover:text-violet-200"
                 >
                     Make an Award enquiry
-                    <Icon
-                        name="arrow-right"
-                        style="solid"
+                    <PhosphorIcon
+                        name="arrow-right" weight="bold"
                         class="ml-2 h-3 w-3 transition-transform group-hover:translate-x-1"
                     />
                 </a>
