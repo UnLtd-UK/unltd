@@ -219,6 +219,25 @@ export interface Programme {
   terms?: Record<string, TaxonomyTerm[]>;
 }
 
+export interface Accelerator {
+  id: string;
+  slug: string | null;
+  status: string;
+  title: string;
+  subtitle: string;
+  content?: PortableTextBlock[];
+  show_in_notice?: boolean;
+  notice_funder?: string;
+  notice_summary?: string;
+  notice_colour?: "emerald" | "orange" | "sky" | "rose" | "amber" | "violet";
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
 export interface Service {
   id: string;
   slug: string | null;
@@ -410,6 +429,7 @@ declare module "emdash" {
     products: Product;
     grants: Grant;
     programmes: Programme;
+    accelerators: Accelerator;
     services: Service;
     rounds: Round;
     faqs: Faq;

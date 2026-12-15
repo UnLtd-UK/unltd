@@ -21,6 +21,7 @@ import RoundBanner from "@components/awards/RoundBanner.astro";
 import DevDateTimeIndicator from "@components/dev/DevDateTimeIndicator.astro";
 // import ScamAlertBanner from "@components/ScamAlertBanner";
 import AcceleratorNotice from "@components/AcceleratorNotice.astro";
+import AwardTypesDialog from "@components/awards/AwardTypesDialog.astro";
 import PostHog from "@components/posthog.astro";
 
 const shell = await loadSiteShell(Astro);
@@ -90,6 +91,7 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
             </main>
             <Footer footerLinks={footerLinks} />
             {!hideFloatingBanner && <AcceleratorNotice />}
+            <AwardTypesDialog />
 
             <!-- Dev tools (only renders in development) -->
             <DevDateTimeIndicator />

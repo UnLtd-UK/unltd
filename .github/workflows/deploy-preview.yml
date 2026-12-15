@@ -34,9 +34,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build site
-        run: pnpm run build
-
       - name: Generate worker name from branch
         id: worker-name
         run: |
@@ -47,13 +44,11 @@ jobs:
           echo "name=${WORKER_NAME}" >> $GITHUB_OUTPUT
           echo "Worker name: ${WORKER_NAME}"
 
-      - name: Deploy preview worker
-        run: |
-          pnpm exec wrangler deploy \
-            --config wrangler.jsonc \
-            --name ${{ steps.worker-name.outputs.name }} \
-            --domain ${{ steps.worker-name.outputs.name }}.unltd.org.uk \
-            --compatibility-date 2025-11-17
+      - name: Build and deploy preview worker
+        env:
+          # cloudflare.config.ts names the Worker and its <name>.unltd.org.uk domain from this
+          WORKER_NAME: ${{ steps.worker-name.outputs.name }}
+        run: pnpm exec cf deploy --mode preview
 
       - name: Comment preview URL
         uses: actions/github-script@v9

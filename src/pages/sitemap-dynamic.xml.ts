@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { getAllPosts, postYears } from "@lib/posts-runtime";
 import { getPageSlugs } from "@lib/pages-runtime";
+import { getAcceleratorSlugs } from "@lib/accelerators-runtime";
 import { getResourceGroups } from "@lib/resources-runtime";
 import { getAllEmails } from "@lib/emails-runtime";
 import { getAllNewsletters } from "@lib/newsletters-runtime";
@@ -18,6 +19,7 @@ export const GET: APIRoute = async ({ site, cache }) => {
   const [
     { posts, cacheHints: postHints },
     { pages, cacheHints: pageHints },
+    { slugs: acceleratorSlugs, cacheHints: acceleratorHints },
     { groups, cacheHints: resourceHints },
     { emails, cacheHints: emailHints },
     { newsletters, cacheHints: newsletterHints },
@@ -25,19 +27,23 @@ export const GET: APIRoute = async ({ site, cache }) => {
   ] = await Promise.all([
     getAllPosts(),
     getPageSlugs(),
+    getAcceleratorSlugs(),
     getResourceGroups(),
     getAllEmails(),
     getAllNewsletters(),
     getProgrammeSlugs(),
   ]);
   if (cache?.enabled) {
-    [...postHints, ...pageHints, ...resourceHints, ...emailHints, ...newsletterHints, ...programmeHints].forEach((hint) => cache.set(hint));
+    [...postHints, ...pageHints, ...acceleratorHints, ...resourceHints, ...emailHints, ...newsletterHints, ...programmeHints].forEach((hint) => cache.set(hint));
     cache.set({ maxAge: 3600, swr: 86400 });
   }
 
   const origin = String(site).replace(/\/$/, "");
   const urls: { path: string; lastmod?: string | null }[] = [
-    ...pages.map((page) => ({ path: `/${page.slug}`, lastmod: page.updatedAt })),
+    ...pages
+      .filter((page) => !acceleratorSlugs.includes(page.slug))
+      .map((page) => ({ path: `/${page.slug}`, lastmod: page.updatedAt })),
+    ...acceleratorSlugs.map((slug) => ({ path: `/${slug}` })),
     { path: "/resources" },
     // Hidden groups are only reachable by direct link, so they are left out.
     ...groups.filter((group) => !group.hidden).flatMap((group) => group.resources.map((resource) => ({ path: resource.href }))),

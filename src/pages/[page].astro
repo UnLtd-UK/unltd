@@ -5,6 +5,7 @@ import Breadcrumbs from "@components/Breadcrumbs.astro";
 import Default from "@components/heroes/Default.astro";
 import PortableContent from "@components/emdash/PortableContent.astro";
 import { getPage } from "@lib/pages-runtime";
+import { getAccelerator } from "@lib/accelerators-runtime";
 import { CMS_PAGE_CACHE } from "@lib/route-cache";
 
 // Rendered on demand so a new or edited page, and an EmDash draft preview,
@@ -16,7 +17,9 @@ export const prerender = false;
 const slug = Astro.params.page;
 if (!slug) return Astro.rewrite("/404");
 
-const { page, isPreview, cacheHint } = await getPage(slug);
+// An accelerator is shown at /<slug> like a page, and wins if a page has the same slug.
+const accelerator = await getAccelerator(slug);
+const { page, isPreview, cacheHint } = accelerator.page ? accelerator : await getPage(slug);
 if (!page) return Astro.rewrite("/404");
 
 // The application portal's maintenance mode embeds this page in an iframe.

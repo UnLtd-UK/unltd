@@ -91,9 +91,9 @@ export default defineConfig({
     database: d1({ binding: "DB" }),
     storage: r2({ binding: "MEDIA" }),
     // Runs registry plugins in isolated Worker Loader sandboxes. Needs the
-    // LOADER worker_loaders binding (Workers paid plan) in wrangler.jsonc.
+    // LOADER binding (Workers paid plan) in cloudflare.config.ts.
     sandboxRunner: sandbox(),
-    // Uses the `EMAIL` send_email binding in wrangler.jsonc. The sender domain
+    // Uses the `EMAIL` send_email binding in cloudflare.config.ts. The sender domain
     // must be onboarded for Cloudflare Email Sending.
     plugins: [
       cloudflareEmail({
@@ -113,13 +113,14 @@ export default defineConfig({
     // only on uncached responses, so behind the cache it comes and goes.
     toolbar: "client",
     // Several editors can work on the same entry at once. Needs the
-    // EMDASH_ROOMS Durable Object binding (production only, in wrangler.jsonc);
+    // EMDASH_ROOMS Durable Object binding (development and production, in
+    // cloudflare.config.ts);
     // without it the editor uses single-editor mode with edit locks.
     coEditing: true,
     // Previews and local dev share the production database, so they must not
     // migrate it: "check" serves a 503 instead of running migrations when the
     // database is behind the code. Production applies them ("auto"). The deployed
-    // Workers get their mode from EMDASH_MIGRATIONS_MODE in wrangler.jsonc.
+    // Workers get their mode from EMDASH_MIGRATIONS_MODE in cloudflare.config.ts.
     migrations: { runtime: "auto", dev: "check" },
   })],
   site: 'https://unltd.org.uk',
@@ -127,16 +128,12 @@ export default defineConfig({
   // Output stays fully static by default; @astrojs/cloudflare only adds
   // on-demand rendering capability for routes that opt in via
   // `export const prerender = false` (EmDash's own routes do).
-  // Uses a dedicated local-only Wrangler config (see wrangler.astro.jsonc) so
-  // it doesn't conflict with wrangler.jsonc's `main`, which is owned by the
-  // separate `wrangler pages functions build` step for functions/*.ts.
+  // The Worker (bindings, domains, cron) is configured in cloudflare.config.ts.
   // prerenderEnvironment stays "node" (not the adapter's default "workerd")
   // because existing build-time code (src/lib/generate-application-pdf.ts)
   // uses Node's fs/path APIs, which the workerd sandbox doesn't support.
-  // wrangler.astro.jsonc and wrangler.jsonc both enable nodejs_compat, which
-  // EmDash needs.
+  // cloudflare.config.ts enables nodejs_compat, which EmDash needs.
   adapter: cloudflare({
-    configPath: "./wrangler.astro.jsonc",
     prerenderEnvironment: "node",
   }),
   // Route caching for on-demand pages (the blog and CMS pages). Cloudflare's

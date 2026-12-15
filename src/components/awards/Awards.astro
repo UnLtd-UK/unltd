@@ -1,5 +1,6 @@
 ---
 import Award from "@components/awards/Award.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { Award as AwardEntry } from "@data/awards";
 
 interface Props {
@@ -25,6 +26,14 @@ const { awards } = Astro.props;
             location or your area of focus. The eligibility checker helps by
             matching you to the most suitable Award and programme.
         </p>
+        <button
+            type="button"
+            data-award-types-trigger
+            class="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-amber-300 ring-1 ring-inset ring-amber-300/40 transition-colors hover:bg-amber-300/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+        >
+            <PhosphorIcon name="question" weight="bold" />
+            What's the difference between a programme and an accelerator?
+        </button>
     </div>
 
     <div class="grid grid-cols-1 gap-10 lg:grid-cols-4">
