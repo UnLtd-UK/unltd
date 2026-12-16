@@ -44,9 +44,9 @@ EMDASH_TOKEN=your-emdash-api-token
 
 `EMDASH_URL` is required for builds (`astro dev` defaults to the local server). There is a single EmDash instance: CI reads it from the `EMDASH_URL` GitHub repository variable (Settings > Secrets and variables > Actions > Variables), shared by production and every feature/fix preview, so changing instance means changing one variable. Draft content is previewed in EmDash itself.
 
-`astro dev` has no local database: [wrangler.astro.jsonc](wrangler.astro.jsonc) binds the real D1 database and R2 bucket with `"remote": true`, so the dev server (including the blog, which is rendered on demand) shows live content, and edits made in the dev admin change live data. This needs `wrangler login`.
+`astro dev` has no local database: the `development` mode in [cloudflare.config.ts](cloudflare.config.ts) binds the real D1 database and R2 bucket with `dev: { remote: true }`, so the dev server (including the blog, which is rendered on demand) shows live content, and edits made in the dev admin change live data. This needs `pnpm exec cf auth login` once (Wrangler's login isn't shared with `cf`).
 
-Because previews and local dev share the production database, they never run EmDash database migrations: `migrations` in [astro.config.mjs](astro.config.mjs) is `check` in dev, and `EMDASH_MIGRATIONS_MODE` in [wrangler.jsonc](wrangler.jsonc) is `check` for preview Workers and `auto` for production. If a branch upgrades EmDash and the database needs a migration, the preview (or dev server) answers 503 "Database migrations are required" until production is deployed with that EmDash version, which applies it.
+Because previews and local dev share the production database, they never run EmDash database migrations: `migrations` in [astro.config.mjs](astro.config.mjs) is `check` in dev, and `EMDASH_MIGRATIONS_MODE` in [cloudflare.config.ts](cloudflare.config.ts) is `check` for preview Workers and `auto` for production. If a branch upgrades EmDash and the database needs a migration, the preview (or dev server) answers 503 "Database migrations are required" until production is deployed with that EmDash version, which applies it.
 
 Create `EMDASH_TOKEN` as an API token with content read access in the EmDash admin, and add it as the `EMDASH_TOKEN` GitHub Actions secret.
 
@@ -83,7 +83,7 @@ Redirects within the site are managed in the EmDash admin (`/_emdash/admin`, **R
 
 Redirects to other sites can't be managed there (EmDash only accepts site-relative destinations), so those stay in [public/_redirects](public/_redirects).
 
-This relies on `not_found_handling: "none"` in [wrangler.jsonc](wrangler.jsonc) and the catch-all route [src/pages/[...path].astro](src/pages/[...path].astro): together they send paths with no page to the Worker, where EmDash applies the redirect or serves the 404 page.
+This relies on `notFoundHandling: "none"` in [cloudflare.config.ts](cloudflare.config.ts) and the catch-all route [src/pages/[...path].astro](src/pages/[...path].astro): together they send paths with no page to the Worker, where EmDash applies the redirect or serves the 404 page.
 
 ## Pages
 
@@ -110,16 +110,17 @@ Blog posts are managed in the EmDash admin (`/_emdash/admin`), in the **Posts** 
 
 ## Wrangler
 
-### Run with Wrangler (local development with worker)
+### Local development with the Worker runtime
 ```bash
 pnpm dev
 ```
-This runs the Astro dev server with Wrangler integration for local worker development.
+This runs the Astro dev server in Cloudflare's `workerd` runtime, configured by [cloudflare.config.ts](cloudflare.config.ts).
 
 ### Deploy production environment
 ```bash
 pnpm deploy:prod
 ```
+This runs `cf deploy --mode prod`, which builds the site and deploys it. Sign in first with `pnpm exec cf auth login`, or set `CLOUDFLARE_API_TOKEN`.
 
 ## Git Workflow
 

@@ -1,7 +1,9 @@
 ---
 import PhosphorIcon from "./PhosphorIcon.astro";
-import { accelerators } from "@data/accelerators";
 
+// The accelerators come from the Accelerators collection in EmDash (those ticked
+// "Show in site notice"). They are loaded in the browser from /accelerator-notice.json
+// so a change shows on every page without a rebuild.
 const STORAGE_KEY = "accelerator-notice-dismissed";
 // Set by the single-accelerator banner this notice replaced
 const LEGACY_KEYS: Record<string, string> = {
@@ -17,15 +19,10 @@ const isForceVisiblePage = FORCE_VISIBLE_PATHS.some(
     (path) => currentPath === path || currentPath.startsWith(`${path}/`),
 );
 
-// Don't promote an accelerator on its own page
-const listed = accelerators.filter((a) => a.href !== currentPath);
-const ids = listed.map((a) => a.id);
-
 const state = `{
-    ids: ${JSON.stringify(ids)},
+    items: [],
     force: ${isForceVisiblePage},
     legacy: ${JSON.stringify(LEGACY_KEYS)},
-    pending: [],
     seen() {
         let seen = [];
         try {
@@ -37,13 +34,22 @@ const state = `{
         }
         return seen;
     },
-    init() {
-        const seen = this.seen();
-        this.pending = this.force ? this.ids : this.ids.filter((id) => !seen.includes(id));
+    async init() {
+        try {
+            const response = await fetch('/accelerator-notice.json');
+            if (!response.ok) return;
+            const all = await response.json();
+            // Don't promote an accelerator on its own page
+            const path = location.pathname.replace(/\\/$/, '') || '/';
+            const listed = all.filter((a) => a.href !== path);
+            const seen = this.seen();
+            this.items = this.force ? listed : listed.filter((a) => !seen.includes(a.id));
+        } catch (e) {}
     },
     dismiss() {
-        localStorage.setItem('${STORAGE_KEY}', JSON.stringify([...new Set([...this.seen(), ...this.ids])]));
-        this.pending = [];
+        const ids = this.items.map((a) => a.id);
+        localStorage.setItem('${STORAGE_KEY}', JSON.stringify([...new Set([...this.seen(), ...ids])]));
+        this.items = [];
     },
 }`;
 ---
@@ -51,78 +57,58 @@ const state = `{
 <!--
   Make sure you add some bottom padding to pages that include a sticky notice like this to prevent
   your content from being obscured when the user scrolls to the bottom of the page.
--->{
-    listed.length > 0 && (
-        <aside
-            x-data={state}
-            x-show="pending.length > 0"
-            x-transition:leave="transition duration-200 ease-in"
-            x-transition:leave-end="opacity-0 translate-y-4"
-            style="display: none"
-            aria-labelledby="accelerator-notice-title"
-            class="accelerator-notice fixed inset-x-0 bottom-0 z-40 sm:inset-x-auto sm:bottom-5 sm:left-5 sm:w-104 lg:left-8"
-        >
-            <div class="overflow-hidden bg-violet-50 text-violet-950 shadow-2xl shadow-violet-950/50 ring-1 ring-violet-950/10 rounded-t-2xl sm:rounded-2xl">
-                <div class="flex items-center justify-between gap-4 py-2 pl-5 pr-2.5">
-                    <h2
-                        id="accelerator-notice-title"
-                        class="text-sm font-bold"
+-->
+
+<aside
+    x-data={state}
+    x-show="items.length > 0"
+    x-transition:leave="transition duration-200 ease-in"
+    x-transition:leave-end="opacity-0 translate-y-4"
+    style="display: none"
+    aria-labelledby="accelerator-notice-title"
+    class="accelerator-notice fixed inset-x-0 bottom-0 z-40 sm:inset-x-auto sm:bottom-5 sm:left-5 sm:w-104 lg:left-8"
+>
+    <div class="overflow-hidden bg-violet-50 text-violet-950 shadow-2xl shadow-violet-950/50 ring-1 ring-violet-950/10 rounded-t-2xl sm:rounded-2xl">
+        <div class="flex items-center justify-between gap-4 py-2 pl-5 pr-2.5">
+            <h2 id="accelerator-notice-title" class="text-sm font-bold">
+                New accelerators from UnLtd
+            </h2>
+            {!isForceVisiblePage && (
+                <button
+                    type="button"
+                    class="-my-0.5 flex-none cursor-pointer rounded-full p-1.5 text-violet-800 transition-colors hover:bg-violet-950/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+                    @click="dismiss()"
+                >
+                    <span class="sr-only">Dismiss accelerator notice</span>
+                    <PhosphorIcon name="x" weight="bold" class="size-4" />
+                </button>
+            )}
+        </div>
+        <ul class="divide-y divide-violet-200 border-t border-violet-200">
+            <template x-for="a in items" :key="a.id">
+                <li class="relative">
+                    <span aria-hidden="true" class="absolute inset-y-0 left-0 w-1.5" :class="a.stripe"></span>
+                    <a
+                        href="/awards"
+                        :href="a.href"
+                        class="group flex items-start gap-3.5 py-3.5 pl-6 pr-4 transition-colors hover:bg-violet-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-violet-700"
                     >
-                        New accelerators from UnLtd
-                    </h2>
-                    {!isForceVisiblePage && (
-                        <button
-                            type="button"
-                            class="-my-0.5 flex-none cursor-pointer rounded-full p-1.5 text-violet-800 transition-colors hover:bg-violet-950/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
-                            @click="dismiss()"
-                        >
-                            <span class="sr-only">Dismiss accelerator notice</span>
-                            <PhosphorIcon name="x" weight="bold" class="size-4" />
-                        </button>
-                    )}
-                </div>
-                <ul class="divide-y divide-violet-200 border-t border-violet-200">
-                    {listed.map((a) => (
-                        <li x-show={`pending.includes('${a.id}')`} class="relative">
-                            <span
-                                aria-hidden="true"
-                                class={`absolute inset-y-0 left-0 w-1.5 ${a.stripe}`}
-                            />
-                            <a
-                                href={a.href}
-                                class="group flex items-start gap-3.5 py-3.5 pl-6 pr-4 transition-colors hover:bg-violet-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-violet-700"
-                            >
-                                <span
-                                    class={`mt-0.5 flex size-9 flex-none items-center justify-center rounded-full text-lg ${a.badge}`}
-                                >
-                                    <PhosphorIcon name={a.icon} weight="fill" />
-                                </span>
-                                <span class="min-w-0 flex-auto">
-                                    <span class="block text-sm/5 font-bold text-violet-950 group-hover:underline">
-                                        {a.name}
-                                    </span>
-                                    {a.funder && (
-                                        <span class="block text-xs/5 font-semibold text-violet-700">
-                                            {a.funder}
-                                        </span>
-                                    )}
-                                    <span class="mt-1 hidden text-sm/5 text-violet-900 sm:block">
-                                        {a.summary}
-                                    </span>
-                                </span>
-                                <PhosphorIcon
-                                    name="arrow-right"
-                                    weight="bold"
-                                    class="mt-2.5 text-violet-600 transition-transform group-hover:translate-x-0.5"
-                                />
-                            </a>
-                        </li>
-                    ))}
-                </ul>
-            </div>
-        </aside>
-    )
-}
+                        <span class="min-w-0 flex-auto">
+                            <span class="block text-sm/5 font-bold text-violet-950 group-hover:underline" x-text="a.name"></span>
+                            <span x-show="a.funder" class="block text-xs/5 font-semibold text-violet-700" x-text="a.funder"></span>
+                            <span x-show="a.summary" class="mt-1 hidden text-sm/5 text-violet-900 sm:block" x-text="a.summary"></span>
+                        </span>
+                        <PhosphorIcon
+                            name="arrow-right"
+                            weight="bold"
+                            class="mt-0.5 text-violet-600 transition-transform group-hover:translate-x-0.5"
+                        />
+                    </a>
+                </li>
+            </template>
+        </ul>
+    </div>
+</aside>
 
 <style>
     /* One entrance, once the visitor has had a moment to look at the page */
