@@ -42,7 +42,7 @@ export default function DisclosureComp({ item }) {
                                     />
                                     <span>
                                         {nested.name}
-                                        {nested.kind && <span className="block text-xs text-violet-400">{nested.kind === 'accelerator' ? 'Award accelerator' : 'Award programme'}</span>}
+                                        {nested.kind && <span className="block text-xs text-violet-400">Award programme</span>}
                                     </span>
                                 </Disclosure.Button>
                             ))}
