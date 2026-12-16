@@ -38,4 +38,4 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build and deploy worker
-        run: pnpm exec cf deploy --mode prod
+        run: pnpm exec cf deploy

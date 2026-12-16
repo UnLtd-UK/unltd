@@ -48,7 +48,7 @@ jobs:
         env:
           # cloudflare.config.ts names the Worker from this
           WORKER_NAME: ${{ steps.worker-name.outputs.name }}
-        run: pnpm exec cf deploy --mode preview
+        run: pnpm exec cf deploy
 
       - name: Comment preview URL
         uses: actions/github-script@v9
