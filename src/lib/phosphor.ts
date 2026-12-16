@@ -17,7 +17,10 @@ export function decoratePhosphorSvg(svg: string, className = "", title?: string)
 }
 
 // An icon never changes, so each is kept for as long as the Worker instance lives.
-const cache = new Map<string, Promise<string>>();
+// Only the finished SVG is kept, never the pending promise: a Worker request that
+// has ended can no longer settle a promise it started, so a later request waiting
+// on that promise would fail, and the failure would stick for the whole instance.
+const cache = new Map<string, string>();
 
 /**
  * The SVG for a Phosphor icon, or "" if there is no such icon. Prerendered
@@ -31,19 +34,17 @@ export function loadPhosphorIcon(context: Context, icon: string, defaultWeight: 
   const { name, weight } = parsed;
 
   const key = `${weight}/${name}`;
-  let svg = cache.get(key);
-  if (!svg) {
-    svg = (async () => {
-      const result =
-        (context.isPrerendered ? await readFromPackage(weight, name) : "") ||
-        (await fetchIcon(new URL(`/ph/${key}.svg`, context.url)));
-      // Don't remember a failure: a missing file today may exist after the next deploy.
-      if (!result) cache.delete(key);
-      return result;
-    })();
-    cache.set(key, svg);
-  }
-  return svg;
+  const cached = cache.get(key);
+  if (cached !== undefined) return Promise.resolve(cached);
+
+  return (async () => {
+    const result =
+      (context.isPrerendered ? await readFromPackage(weight, name) : "") ||
+      (await fetchIcon(new URL(`/ph/${key}.svg`, context.url)));
+    // Don't remember a failure: a missing file today may exist after the next deploy.
+    if (result) cache.set(key, result);
+    return result;
+  })();
 }
 
 /** Phosphor names the files <name>.svg for regular and <name>-<weight>.svg for the rest. */

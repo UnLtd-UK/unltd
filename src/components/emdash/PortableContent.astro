@@ -7,7 +7,9 @@ import Link from "./Link.astro";
 import ImageBlock from "./ImageBlock.astro";
 import { withHeadingIds } from "@data/functions/portableHeadings";
 
-const { value = [] } = Astro.props;
+// "compact" is for narrow columns, such as a sidebar: it keeps the text at the base size.
+const { value = [], compact = false } = Astro.props;
+const classes = compact ? proseClasses.replace("lg:prose-lg", "prose-sm") : proseClasses;
 
 // In EmDash's edit mode the value carries the metadata that turns it into an
 // inline editor; copying it (to add heading ids) would drop that, so it is
@@ -38,6 +40,6 @@ const components = {
 };
 ---
 
-<div class={proseClasses} style={tableTheme}>
+<div class={classes} style={tableTheme}>
   <PortableText value={withIds} components={components} />
 </div>

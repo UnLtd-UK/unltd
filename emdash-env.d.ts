@@ -152,6 +152,44 @@ export interface Organisation {
   terms?: Record<string, TaxonomyTerm[]>;
 }
 
+export interface Round {
+  id: string;
+  slug: string | null;
+  status: string;
+  title: string;
+  apply_open: string;
+  apply_close: string;
+  application_review_open: string;
+  application_review_close: string;
+  panel_recommendation_open: string;
+  panel_recommendation_close: string;
+  result_open: string;
+  result_close: string;
+  capacity: number;
+  applications: number;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
+export interface Service {
+  id: string;
+  slug: string | null;
+  status: string;
+  icon: string;
+  title: string;
+  subtitle: string;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
 export interface Product {
   id: string;
   slug: string | null;
@@ -225,49 +263,14 @@ export interface Accelerator {
   status: string;
   title: string;
   subtitle: string;
+  funders: string;
+  open: string;
+  close: string;
   content?: PortableTextBlock[];
+  eligibility_criteria: PortableTextBlock[];
+  apply: PortableTextBlock[];
+  colour: "Red" | "Orange" | "Amber" | "Yellow" | "Lime" | "Green" | "Emerald" | "Teal" | "Cyan" | "Sky" | "Blue" | "Indigo" | "Violet" | "Purple" | "Fuchsia" | "Pink" | "Rose" | "Slate" | "Gray" | "Zinc" | "Neutral" | "Stone" | "Taupe" | "Mauve" | "Mist" | "Olive";
   show_in_notice?: boolean;
-  notice_funder?: string;
-  notice_summary?: string;
-  notice_colour?: "emerald" | "orange" | "sky" | "rose" | "amber" | "violet";
-  createdAt: Date;
-  updatedAt: Date;
-  publishedAt: Date | null;
-  byline?: BylineSummary | null;
-  bylines?: ContentBylineCredit[];
-  terms?: Record<string, TaxonomyTerm[]>;
-}
-
-export interface Service {
-  id: string;
-  slug: string | null;
-  status: string;
-  icon: string;
-  title: string;
-  subtitle: string;
-  createdAt: Date;
-  updatedAt: Date;
-  publishedAt: Date | null;
-  byline?: BylineSummary | null;
-  bylines?: ContentBylineCredit[];
-  terms?: Record<string, TaxonomyTerm[]>;
-}
-
-export interface Round {
-  id: string;
-  slug: string | null;
-  status: string;
-  title: string;
-  apply_open: string;
-  apply_close: string;
-  application_review_open: string;
-  application_review_close: string;
-  panel_recommendation_open: string;
-  panel_recommendation_close: string;
-  result_open: string;
-  result_close: string;
-  capacity: number;
-  applications: number;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -395,6 +398,10 @@ export interface ProgrammeReferences {
   services: ReferencePage<Service>;
 }
 
+export interface AcceleratorReferences {
+  organisations: ReferencePage<Organisation>;
+}
+
 export interface ApplicationReferences {
   resources: ReferencePage<Resource>;
   products: ReferencePage<Product>;
@@ -426,12 +433,12 @@ declare module "emdash" {
     people: People;
     teams: Team;
     organisations: Organisation;
+    rounds: Round;
+    services: Service;
     products: Product;
     grants: Grant;
     programmes: Programme;
     accelerators: Accelerator;
-    services: Service;
-    rounds: Round;
     faqs: Faq;
     applications: Application;
     sections: Section;
@@ -444,6 +451,7 @@ declare module "emdash" {
     teams: TeamReferences;
     products: ProductReferences;
     programmes: ProgrammeReferences;
+    accelerators: AcceleratorReferences;
     applications: ApplicationReferences;
     sections: SectionReferences;
     fields: FieldReferences;
