@@ -120,7 +120,7 @@ This runs the Astro dev server in Cloudflare's `workerd` runtime, configured by 
 ```bash
 pnpm deploy:prod
 ```
-This runs `cf deploy --mode prod`, which builds the site and deploys it. Sign in first with `pnpm exec cf auth login`, or set `CLOUDFLARE_API_TOKEN`.
+This runs `cf deploy`, which builds the site and deploys it. Sign in first with `pnpm exec cf auth login`, or set `CLOUDFLARE_API_TOKEN`.
 
 ## Git Workflow
 

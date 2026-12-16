@@ -1,14 +1,17 @@
 import { bindings, defineConfig, exports, triggers } from "cf/config";
 
-// Replaces wrangler.jsonc and wrangler.astro.jsonc. Pick a mode with --mode:
-//   development  `astro dev` (the default there): the real D1 database and R2
-//                bucket, so local dev shows live content. Edits made in the dev
-//                admin change live data.
-//   prod         `cf deploy --mode prod`: the production Worker on unltd.org.uk.
-//   preview      `cf deploy --mode preview` with WORKER_NAME set: one Worker per
-//                branch, on its workers.dev URL only (see .github/workflows/deploy-preview.yml).
-//                Only production gets a custom domain.
-// "production" is avoided as a mode name because Vite selects it implicitly.
+// Replaces wrangler.jsonc and wrangler.astro.jsonc.
+// Do NOT declare a variable called DEV (or anything else read as import.meta.env.*)
+// in `env`: Astro replaces import.meta.env.DEV with it at build time, and a text
+// variable is a truthy string even when it says "false". That made the production
+// build take its dev-only branches and every on-demand page returned a 522. The mode is "development"
+// for `astro dev` (the real D1 database and R2 bucket, so local dev shows live
+// content; edits made in the dev admin change live data) and "production" for
+// every build and deploy.
+// Deploys choose between two Workers with WORKER_NAME instead:
+//   unset  the production Worker on unltd.org.uk: `cf deploy`
+//   set    a preview Worker for a branch, on its workers.dev URL only (the
+//          preview workflow). Only production gets a custom domain.
 
 // The adapter needs 2026-08-04 or later
 const compatibilityDate = "2026-08-04";
@@ -49,86 +52,77 @@ const coEditing = (worker: string) => ({
 });
 
 export default defineConfig((ctx) => {
-	switch (ctx.mode) {
-		case "prod": {
-			const name = "unltd-production";
-			const { exports: roomExports, rooms } = coEditing(name);
-			return {
-				worker: {
-					...common,
-					name,
-					domains: ["unltd.org.uk"],
-					// Runs the scheduled() handler in src/worker.ts every minute, which
-					// publishes scheduled content and runs EmDash's maintenance. Only
-					// production has it: preview Workers share this database, so a schedule
-					// on each would just repeat the same work.
-					triggers: [triggers.scheduled({ schedule: "* * * * *" })],
-					exports: roomExports,
-					env: {
-						DEV: bindings.text("false"),
-						EMDASH_MIGRATIONS_MODE: bindings.text("auto"),
-						DB: bindings.d1(database),
-						MEDIA: bindings.r2(mediaBucket),
-						// Pinned to the existing "unltd-production-session" namespace: leaving
-						// it for auto-provisioning fails on repeat deploys ("a namespace with
-						// this title already exists").
-						SESSION: bindings.kv({ id: "059745ad29db4bb88e2e3d2daf83a752" }),
-						IMAGES: bindings.images({}),
-						// EmDash's sandboxed (registry) plugins; needs a Workers paid plan
-						LOADER: bindings.workerLoader(),
-						// Cloudflare Email Service, used by EmDash to send email
-						EMAIL: bindings.sendEmail({}),
-						EMDASH_ROOMS: rooms,
-					},
+	if (ctx.mode === "development") {
+		const name = "unltd";
+		const { exports: roomExports, rooms } = coEditing(name);
+		return {
+			worker: {
+				...common,
+				name,
+				exports: roomExports,
+				env: {
+					// Local dev shares the production database, so it only checks that it
+					// is migrated and never runs migrations.
+					EMDASH_MIGRATIONS_MODE: bindings.text("check"),
+					DB: bindings.d1({ ...database, dev: { remote: true } }),
+					MEDIA: bindings.r2({ ...mediaBucket, dev: { remote: true } }),
+					LOADER: bindings.workerLoader(),
+					EMDASH_ROOMS: rooms,
 				},
-			};
-		}
-
-		case "development": {
-			const name = "unltd";
-			const { exports: roomExports, rooms } = coEditing(name);
-			return {
-				worker: {
-					...common,
-					name,
-					exports: roomExports,
-					env: {
-						DEV: bindings.text("true"),
-						// Local dev shares the production database, so it only checks that it
-						// is migrated and never runs migrations.
-						EMDASH_MIGRATIONS_MODE: bindings.text("check"),
-						DB: bindings.d1({ ...database, dev: { remote: true } }),
-						MEDIA: bindings.r2({ ...mediaBucket, dev: { remote: true } }),
-						LOADER: bindings.workerLoader(),
-						EMDASH_ROOMS: rooms,
-					},
-				},
-			};
-		}
-
-		// "preview", and any other mode, such as the "production" that a plain
-		// `astro build` selects
-		default: {
-			const name = process.env.WORKER_NAME || "unltd";
-			return {
-				worker: {
-					...common,
-					name,
-					env: {
-						DEV: bindings.text("true"),
-						EMDASH_MIGRATIONS_MODE: bindings.text("check"),
-						DB: bindings.d1(database),
-						MEDIA: bindings.r2(mediaBucket),
-						// Shared by every preview Worker: sessions aren't sensitive enough to
-						// need per-branch isolation, and auto-provisioning one per branch fails
-						// on repeat deploys.
-						SESSION: bindings.kv({ id: "de01c0c8d4a945c68572f2e3bb2a68c5" }),
-						IMAGES: bindings.images({}),
-						LOADER: bindings.workerLoader(),
-						EMAIL: bindings.sendEmail({}),
-					},
-				},
-			};
-		}
+			},
+		};
 	}
+
+	if (process.env.WORKER_NAME) {
+		const name = process.env.WORKER_NAME;
+		return {
+			worker: {
+				...common,
+				name,
+				env: {
+					EMDASH_MIGRATIONS_MODE: bindings.text("check"),
+					DB: bindings.d1(database),
+					MEDIA: bindings.r2(mediaBucket),
+					// Shared by every preview Worker: sessions aren't sensitive enough to
+					// need per-branch isolation, and auto-provisioning one per branch fails
+					// on repeat deploys.
+					SESSION: bindings.kv({ id: "de01c0c8d4a945c68572f2e3bb2a68c5" }),
+					IMAGES: bindings.images({}),
+					LOADER: bindings.workerLoader(),
+					EMAIL: bindings.sendEmail({}),
+				},
+			},
+		};
+	}
+
+	const name = "unltd-production";
+	const { exports: roomExports, rooms } = coEditing(name);
+	return {
+		worker: {
+			...common,
+			name,
+			domains: ["unltd.org.uk"],
+			// Runs the scheduled() handler in src/worker.ts every minute, which
+			// publishes scheduled content and runs EmDash's maintenance. Only
+			// production has it: preview Workers share this database, so a schedule
+			// on each would just repeat the same work.
+			triggers: [triggers.scheduled({ schedule: "* * * * *" })],
+			exports: roomExports,
+			env: {
+				EMDASH_MIGRATIONS_MODE: bindings.text("auto"),
+				DB: bindings.d1(database),
+				MEDIA: bindings.r2(mediaBucket),
+				// Pinned to the existing "unltd-production-session" namespace: leaving
+				// it for auto-provisioning fails on repeat deploys ("a namespace with
+				// this title already exists").
+				SESSION: bindings.kv({ id: "059745ad29db4bb88e2e3d2daf83a752" }),
+				IMAGES: bindings.images({}),
+				// EmDash's sandboxed (registry) plugins; needs a Workers paid plan
+				LOADER: bindings.workerLoader(),
+				// Cloudflare Email Service, used by EmDash to send email
+				EMAIL: bindings.sendEmail({}),
+				EMDASH_ROOMS: rooms,
+			},
+		},
+	};
 });
