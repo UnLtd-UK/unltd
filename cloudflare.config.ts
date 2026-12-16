@@ -6,7 +6,8 @@ import { bindings, defineConfig, exports, triggers } from "cf/config";
 //                admin change live data.
 //   prod         `cf deploy --mode prod`: the production Worker on unltd.org.uk.
 //   preview      `cf deploy --mode preview` with WORKER_NAME set: one Worker per
-//                branch on <name>.unltd.org.uk (see .github/workflows/deploy-preview.yml).
+//                branch, on its workers.dev URL only (see .github/workflows/deploy-preview.yml).
+//                Only production gets a custom domain.
 // "production" is avoided as a mode name because Vite selects it implicitly.
 
 // The adapter needs 2026-08-04 or later
@@ -113,8 +114,6 @@ export default defineConfig((ctx) => {
 				worker: {
 					...common,
 					name,
-					// Only a deploy with WORKER_NAME set gets its own domain
-					domains: process.env.WORKER_NAME ? [`${name}.unltd.org.uk`] : [],
 					env: {
 						DEV: bindings.text("true"),
 						EMDASH_MIGRATIONS_MODE: bindings.text("check"),

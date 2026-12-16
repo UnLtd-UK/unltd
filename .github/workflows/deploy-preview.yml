@@ -46,7 +46,7 @@ jobs:
 
       - name: Build and deploy preview worker
         env:
-          # cloudflare.config.ts names the Worker and its <name>.unltd.org.uk domain from this
+          # cloudflare.config.ts names the Worker from this
           WORKER_NAME: ${{ steps.worker-name.outputs.name }}
         run: pnpm exec cf deploy --mode preview
 
@@ -55,7 +55,7 @@ jobs:
         with:
           script: |
             const workerName = '${{ steps.worker-name.outputs.name }}';
-            const previewUrl = `https://${workerName}.unltd.org.uk`;
+            const previewUrl = `https://${workerName}.unltd.workers.dev`;
 
             // Find associated PR
             const { data: prs } = await github.rest.pulls.list({
