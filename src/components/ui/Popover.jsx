@@ -3,27 +3,27 @@ import { Popover, Transition } from '@headlessui/react'
 import { CaretDown } from '@phosphor-icons/react/dist/ssr/CaretDown'
 import { ArrowSquareOut } from '@phosphor-icons/react/dist/ssr/ArrowSquareOut'
 
-// What each kind of nested link is called in the dropdown. A link with no kind
-// is listed last, under no heading.
+// What each kind of nested link is called in the dropdown. Accelerators are
+// advertised as programmes, so both share one heading. A link with no kind is
+// listed last, under no heading.
 const GROUPS = [
-    { kind: 'accelerator', title: 'Award accelerators' },
-    { kind: 'programme', title: 'Award programmes' },
-    { kind: undefined, title: '' },
+    { id: 'programmes', kinds: ['accelerator', 'programme'], title: 'Award programmes' },
+    { id: 'other', kinds: [undefined], title: '' },
 ]
 
-// Links nested under another, such as the accelerators and programmes under
+// Links nested under another, such as the programmes under
 // Awards. Each group is labelled, and an accelerator carries a bar in its own
 // colour (from its "Colour" field in EmDash).
 function NestedLinks({ links, indented }) {
     const groups = GROUPS
-        .map((group) => ({ ...group, links: links.filter((link) => link.kind === group.kind) }))
+        .map((group) => ({ ...group, links: links.filter((link) => group.kinds.includes(link.kind)) }))
         .filter((group) => group.links.length > 0)
 
     return <div className={`relative mb-2 pb-1 pl-4 pt-3 ${indented ? 'ml-9.5' : 'ml-6'}`}>
         {/* The line runs up under the parent's icon so the nested links read as part of it */}
         <span aria-hidden="true" className={`absolute bottom-2 left-0 w-px bg-violet-300 dark:bg-violet-700 ${indented ? '-top-3' : 'top-0'}`} />
         {groups.map((group) => (
-            <div key={group.kind ?? 'other'} className="mt-2 first:mt-0">
+            <div key={group.id} className="mt-2 first:mt-0">
                 {group.title && <p className="px-3 pb-1 text-xs font-semibold text-violet-600 dark:text-violet-300">{group.title}</p>}
                 <ul>
                     {group.links.map((link) => (
