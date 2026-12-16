@@ -87,7 +87,7 @@ const state = `{
         <ul class="divide-y divide-violet-200 border-t border-violet-200">
             <template x-for="a in items" :key="a.id">
                 <li class="relative">
-                    <span aria-hidden="true" class="absolute inset-y-0 left-0 w-1.5" :class="a.stripe"></span>
+                    <span aria-hidden="true" class="absolute inset-y-0 left-0 w-1.5" :style="{ backgroundColor: a.accent }"></span>
                     <a
                         href="/awards"
                         :href="a.href"
@@ -95,7 +95,7 @@ const state = `{
                     >
                         <span class="min-w-0 flex-auto">
                             <span class="block text-sm/5 font-bold text-violet-950 group-hover:underline" x-text="a.name"></span>
-                            <span x-show="a.funder" class="block text-xs/5 font-semibold text-violet-700" x-text="a.funder"></span>
+                            <span x-show="a.funders" class="block text-xs/5 font-semibold text-violet-700" x-text="'Funded by ' + a.funders"></span>
                             <span x-show="a.summary" class="mt-1 hidden text-sm/5 text-violet-900 sm:block" x-text="a.summary"></span>
                         </span>
                         <PhosphorIcon

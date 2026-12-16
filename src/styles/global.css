@@ -79,3 +79,7 @@
 .maplibregl-popup-tip {
     border-top-color: white !important;
 }
+/* Hides what Alpine will show or hide until it has started, so nothing flashes */
+[x-cloak] {
+    display: none !important;
+}

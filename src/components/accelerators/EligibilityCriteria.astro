@@ -1,0 +1,131 @@
+---
+// The accelerator's "Eligibility criteria" field. Each heading followed by a
+// table (such as "Social Entrepreneur" and "Social Venture") becomes a card
+// with one row per criterion, and a Yes or No answer is shown as a badge.
+// Anything else in the field, such as an introduction, is shown as written.
+// Colours come from the --a-* variables that the accelerator page sets from
+// the entry's "Colour" field.
+import { getEditMeta, type PortableTextBlock } from "emdash";
+import PortableContent from "@components/emdash/PortableContent.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+
+interface Props {
+    blocks: PortableTextBlock[];
+}
+
+const { blocks } = Astro.props;
+
+interface Cell {
+    isHeader?: boolean;
+    content?: { text?: string }[];
+}
+interface Row {
+    cells?: Cell[];
+}
+interface Group {
+    heading: string;
+    rows: { criterion: string; answer: string }[];
+    notes: PortableTextBlock[];
+}
+
+const cellText = (cell?: Cell) =>
+    (cell?.content ?? [])
+        .map((span) => span.text ?? "")
+        .join("")
+        .trim();
+const blockText = (block: PortableTextBlock) =>
+    ((block.children as { text?: string }[] | undefined) ?? [])
+        .map((child) => child.text ?? "")
+        .join("")
+        .trim();
+
+// In EmDash's edit mode the value carries the metadata that makes it an inline
+// editor, so it is shown as it is rather than rearranged into cards.
+const editing = Boolean(getEditMeta(blocks));
+
+const intro: PortableTextBlock[] = [];
+const groups: Group[] = [];
+let current: Group | undefined;
+
+for (const block of blocks) {
+    if (block._type === "block" && /^h[1-6]$/.test(String(block.style))) {
+        current = { heading: blockText(block), rows: [], notes: [] };
+        groups.push(current);
+    } else if (block._type === "table") {
+        current ??= groups[groups.push({ heading: "", rows: [], notes: [] }) - 1];
+        const rows = ((block.rows as Row[] | undefined) ?? []).filter(
+            (row) => !(row.cells ?? []).every((cell) => cell.isHeader),
+        );
+        for (const row of rows) {
+            const [criterion, ...answers] = (row.cells ?? []).map(cellText);
+            if (criterion) current.rows.push({ criterion, answer: answers.join(" ") });
+        }
+    } else if (current) {
+        current.notes.push(block);
+    } else {
+        intro.push(block);
+    }
+}
+
+const cards = groups.filter((group) => group.rows.length > 0 || group.notes.length > 0);
+const answerKind = (answer: string) => (/^yes$/i.test(answer) ? "yes" : /^no$/i.test(answer) ? "no" : "text");
+---
+
+{
+    editing || cards.length === 0 ? (
+        <PortableContent value={blocks} />
+    ) : (
+        <div class="flex flex-col gap-6">
+            {intro.length > 0 && <PortableContent value={intro} />}
+            {cards.map((card, index) => (
+                <article
+                    aria-labelledby={`eligibility-${index}`}
+                    class="overflow-hidden rounded-2xl bg-violet-900/30 ring-1 ring-white/10"
+                >
+                    {card.heading && (
+                        <h3
+                            id={`eligibility-${index}`}
+                            class="border-b border-white/10 border-t-4 border-t-(--a-400) px-6 py-4 text-xl font-bold text-violet-50"
+                        >
+                            {card.heading}
+                        </h3>
+                    )}
+                    {card.rows.length > 0 && (
+                        <dl class="divide-y divide-white/10">
+                            {card.rows.map(({ criterion, answer }) => {
+                                const kind = answerKind(answer);
+                                return (
+                                    <div class="grid gap-2 px-6 py-3.5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-8">
+                                        <dt class="text-base/6 text-violet-100">{criterion}</dt>
+                                        <dd class="sm:max-w-56 sm:text-right">
+                                            {kind === "yes" && (
+                                                <span class="inline-flex items-center gap-1.5 rounded-full bg-(--a-400)/15 px-3 py-1 text-sm font-bold text-(--a-300)">
+                                                    <PhosphorIcon name="check" weight="bold" />
+                                                    Yes
+                                                </span>
+                                            )}
+                                            {kind === "no" && (
+                                                <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-sm font-bold text-violet-200">
+                                                    <PhosphorIcon name="x" weight="bold" />
+                                                    No
+                                                </span>
+                                            )}
+                                            {kind === "text" && (
+                                                <span class="text-sm/6 font-semibold text-(--a-300)">{answer}</span>
+                                            )}
+                                        </dd>
+                                    </div>
+                                );
+                            })}
+                        </dl>
+                    )}
+                    {card.notes.length > 0 && (
+                        <div class="border-t border-white/10 px-6 py-5">
+                            <PortableContent value={card.notes} />
+                        </div>
+                    )}
+                </article>
+            ))}
+        </div>
+    )
+}

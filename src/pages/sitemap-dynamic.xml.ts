@@ -40,10 +40,8 @@ export const GET: APIRoute = async ({ site, cache }) => {
 
   const origin = String(site).replace(/\/$/, "");
   const urls: { path: string; lastmod?: string | null }[] = [
-    ...pages
-      .filter((page) => !acceleratorSlugs.includes(page.slug))
-      .map((page) => ({ path: `/${page.slug}`, lastmod: page.updatedAt })),
-    ...acceleratorSlugs.map((slug) => ({ path: `/${slug}` })),
+    ...pages.map((page) => ({ path: `/${page.slug}`, lastmod: page.updatedAt })),
+    ...acceleratorSlugs.map((slug) => ({ path: `/accelerators/${slug}` })),
     { path: "/resources" },
     // Hidden groups are only reachable by direct link, so they are left out.
     ...groups.filter((group) => !group.hidden).flatMap((group) => group.resources.map((resource) => ({ path: resource.href }))),
