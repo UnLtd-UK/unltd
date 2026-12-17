@@ -1,11 +1,13 @@
 ---
 import PhosphorIcon from "@components/PhosphorIcon.astro";
+import { accentFor } from "@lib/accent";
 import type { EligibilityCriteria } from "@data/awards";
 
 interface Programme {
     name: string;
     slug: string;
-    colour?: "amber" | "purple" | string;
+    /** The name picked in the programme's "Colour" field, such as "Amber". */
+    colour?: string;
     description?: string;
 }
 
@@ -39,59 +41,38 @@ const {
     eligibility,
 } = Astro.props as AwardProps;
 
-// Theme tokens for programme colours on different card backgrounds
-const colourThemes = {
-    // Amber on light background (Starting Up cards)
-    "amber-light": {
-        badgeBg: "bg-amber-100 dark:bg-amber-100",
-        badgeText: "text-amber-800 dark:text-amber-800",
-        badgeRing: "ring-1 ring-amber-600/20 dark:ring-amber-600/20",
-        serviceItemText: "text-amber-700 dark:text-amber-700",
-        descriptionText: "text-amber-700 dark:text-amber-700",
-        hoverBg: "hover:bg-amber-50 dark:hover:bg-amber-50",
-    },
-    // Amber on dark background (Scaling Up cards)
-    "amber-dark": {
-        badgeBg: "bg-amber-500/20 dark:bg-amber-500/20",
-        badgeText: "text-amber-400 dark:text-amber-400",
-        badgeRing: "ring-1 ring-amber-400/30 dark:ring-amber-400/30",
-        serviceItemText: "text-amber-400 dark:text-amber-400",
-        descriptionText: "text-amber-400 dark:text-amber-400",
-        hoverBg: "hover:bg-amber-500/10 dark:hover:bg-amber-500/10",
-    },
-    // Purple on light background (Starting Up cards)
-    "purple-light": {
-        badgeBg: "bg-purple-100 dark:bg-purple-100",
-        badgeText: "text-purple-800 dark:text-purple-800",
-        badgeRing: "ring-1 ring-purple-600/20 dark:ring-purple-600/20",
-        serviceItemText: "text-purple-700 dark:text-purple-700",
-        descriptionText: "text-purple-700 dark:text-purple-700",
-        hoverBg: "hover:bg-purple-50 dark:hover:bg-purple-50",
-    },
-    // Purple on dark background (Scaling Up cards)
-    "purple-dark": {
-        badgeBg: "bg-purple-500/20 dark:bg-purple-500/20",
-        badgeText: "text-purple-300 dark:text-purple-300",
-        badgeRing: "ring-1 ring-purple-400/30 dark:ring-purple-400/30",
-        serviceItemText: "text-purple-300 dark:text-purple-300",
-        descriptionText: "text-purple-300 dark:text-purple-300",
-        hoverBg: "hover:bg-purple-500/10 dark:hover:bg-purple-500/10",
-    },
-} as const;
-
 // Determine if this is a Starting Up award (lighter) or Scaling Up award (darker)
 const isStartingUp = code.startsWith("st");
 
-// Select the appropriate theme based on programme colour and card background
 // The heading breaks before the programme name, and keeps anything an editor adds after it.
 const programmeName = programme?.name ?? "";
 const programmeAt = programmeName ? name.indexOf(programmeName) : -1;
 const headingFirst = programmeAt === -1 ? name : name.slice(0, programmeAt).trim();
 const headingSecond = programmeAt === -1 ? "" : name.slice(programmeAt).trim();
 
-const themeKey =
-    `${programme?.colour ?? "amber"}-${isStartingUp ? "light" : "dark"}` as keyof typeof colourThemes;
-const theme = colourThemes[themeKey] ?? colourThemes["amber-light"];
+// The programme's "Colour" field, as the --a-* shades that the classes below read
+const accentStyle = Object.entries(accentFor(programme?.colour))
+    .map(([shade, color]) => `--a-${shade}: ${color}`)
+    .join("; ");
+
+// Programme colours on the light (Starting Up) and dark (Scaling Up) cards
+const theme = isStartingUp
+    ? {
+          badgeBg: "bg-(--a-100)",
+          badgeText: "text-(--a-800)",
+          badgeRing: "ring-1 ring-(--a-600)/20",
+          serviceItemText: "text-(--a-700)",
+          descriptionText: "text-(--a-700)",
+          hoverBg: "hover:bg-(--a-50)",
+      }
+    : {
+          badgeBg: "bg-(--a-500)/20",
+          badgeText: "text-(--a-300)",
+          badgeRing: "ring-1 ring-(--a-400)/30",
+          serviceItemText: "text-(--a-300)",
+          descriptionText: "text-(--a-300)",
+          hoverBg: "hover:bg-(--a-500)/10",
+      };
 
 const grantFormatted = new Intl.NumberFormat("en-GB", {
     style: "currency",
@@ -139,7 +120,7 @@ const ageLabel =
     <div
         class="grid grid-cols-1 rounded-4xl p-2 py-2 shadow-md shadow-black/5 dark:shadow-none"
     >
-        <div class:list={["rounded-3xl py-3", cardBg, cardShadow, cardRing]}>
+        <div class:list={["rounded-3xl py-3", cardBg, cardShadow, cardRing]} style={accentStyle}>
             <!-- Section 1: Award Name -->
             <div class="p-6 pb-4">
                 <h2 class:list={["text-md font-semibold", headingText]}>
@@ -206,7 +187,8 @@ const ageLabel =
                 <p class:list={["text-xs uppercase", labelText]}>Programme</p>
 
                 <a
-                    href={`/awards/${programme.slug}`}
+                    href={`/awards/programmes/${programme.slug}`}
+                    data-programme-sheet={programme.slug}
                     class={`group block mb-4 -mx-2 px-5 py-2 rounded-xl transition-colors ${theme.hoverBg}`}
                 >
                     <div class="flex items-center gap-2 mt-2">
@@ -237,7 +219,7 @@ const ageLabel =
                                 headingText,
                             ]}
                         >
-                            Award includes:
+                            Support:
                         </h3>
                         <ul class="space-y-2">
                             {

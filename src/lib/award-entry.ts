@@ -12,6 +12,8 @@ export interface AwardProgramme {
   slug: string;
   title: string;
   summary: string;
+  /** The name picked in the programme's "Colour" field, or "" when none is. */
+  colour: string;
   services: { title: string; icon: string }[];
 }
 
@@ -94,7 +96,7 @@ export function toAward(
       name: programme?.title ?? "",
       code: code.split("-")[1] ?? "",
       slug: programme?.slug ?? "",
-      colour: programme?.slug === "millennium-awards-trust" ? "amber" : "purple",
+      colour: programme?.colour ?? "",
       description: programme?.summary ?? "",
     },
     grantUsability: Object.fromEntries((grant?.usage ?? []).map((usage) => [usage, true])),

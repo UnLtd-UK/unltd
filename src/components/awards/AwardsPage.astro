@@ -1,0 +1,79 @@
+---
+// The awards page. It is also what /awards/<programme> renders behind the
+// programme's expanded sheet, so a programme always reads as part of this page.
+import type { Award } from "@data/awards";
+import type { ProgrammeEntry } from "@data/programmes.ts";
+import type { AwardsPageData } from "@lib/awards-page";
+import { sessionsForProgramme } from "@lib/event-helpers";
+
+interface Props {
+    awards: Award[];
+    data: AwardsPageData;
+    /** Opens this programme's sheet, expanded. */
+    programme?: ProgrammeEntry;
+}
+
+const { awards, data, programme } = Astro.props;
+const { faqs, rounds, programmeEvents, welshGovernmentLogo } = data;
+
+const description =
+    "You have an idea, or you are already creating positive social impact with your venture and are looking to develop. We combine funding and support specifically tailored to you.";
+
+const breadcrumbs = [{ name: "Awards", path: "/awards" }];
+
+// LAYOUT
+import Template from "@layouts/Template.astro";
+import Container from "@components/Container.astro";
+import Breadcrumbs from "@components/Breadcrumbs.astro";
+
+// COMPONENTS
+import HeroWithChecker from "@components/awards/HeroWithChecker.astro";
+import Awards from "@components/awards/Awards.astro";
+import RoundTable from "@components/awards/RoundTable.astro";
+import RoundStages from "@components/awards/RoundStage.astro";
+import EligibilityChecker from "@components/awards/EligibilityChecker.astro";
+import Sessions from "@components/awards/Sessions.astro";
+import VideoShowcase from "@components/awards/VideoShowcase.astro";
+import ProgrammeSheet from "@components/awards/programme/ProgrammeSheet.astro";
+---
+
+<Template
+    name={programme?.title ?? "Awards"}
+    description={programme?.summary || description}
+    rounds={rounds}
+>
+    <Container>
+        <Breadcrumbs breadcrumbs={breadcrumbs} />
+    </Container>
+    <Container id="hero" class="bg-violet-950 py-16 mt-8">
+        <HeroWithChecker />
+    </Container>
+    <Container id="our-award-winners" class="bg-violet-900 py-16 mt-8">
+        <VideoShowcase />
+    </Container>
+    <Container id="our-awards" class="bg-violet-950 py-16 mt-8">
+        <Awards awards={awards} />
+    </Container>
+    <Container id="how-applying-works" class="bg-violet-900 py-16 mt-8">
+        <div class="flex flex-col gap-8">
+            <div class="text-center">
+                <h2 class="text-3xl md:text-4xl font-bold text-violet-100 mb-4">
+                    How applying works
+                </h2>
+                <p class="text-lg text-violet-300 max-w-2xl mx-auto">
+                    Our application process has clear stages so you know exactly
+                    what to expect at every step.
+                </p>
+            </div>
+            <RoundStages rounds={rounds} />
+            <RoundTable rounds={rounds} />
+        </div>
+    </Container>
+    <Container id="apply" class="bg-violet-950 py-16 mt-8 scroll-mt-24">
+        <EligibilityChecker />
+    </Container>
+    <Container id="application-assistance" class="bg-violet-900 py-16 mt-8">
+        <Sessions faqs={faqs} programmeEvents={programmeEvents} welshGovernmentLogo={welshGovernmentLogo} />
+    </Container>
+    <ProgrammeSheet programme={programme} sessions={programme ? sessionsForProgramme(programme.title, programmeEvents) : []} awards={awards} />
+</Template>

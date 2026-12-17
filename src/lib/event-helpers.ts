@@ -15,3 +15,18 @@ export function sortEvents(events: Event[]): Event[] {
     return aStart - bStart;
   });
 }
+
+const normalise = (value: string) => value.toLowerCase().replace(/\s+/g, " ").trim();
+
+/**
+ * The upcoming sessions for one programme, soonest first: the events whose name
+ * includes the programme's name (such as "Community Climate Action Programme
+ * Information Session").
+ */
+export function sessionsForProgramme(programmeTitle: string, events: Event[]): Event[] {
+  const title = normalise(programmeTitle);
+  if (!title) return [];
+  return sortEvents(events).filter(
+    (event) => event.start?.local && !isPastEvent(event) && normalise(event.name?.text ?? "").includes(title),
+  );
+}
