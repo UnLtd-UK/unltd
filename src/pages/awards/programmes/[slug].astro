@@ -1,0 +1,33 @@
+---
+import AwardsPage from "@components/awards/AwardsPage.astro";
+import { getAwards } from "@lib/awards-runtime";
+import { loadAwardsPageData } from "@lib/awards-page";
+import { getProgramme } from "@lib/programmes-runtime";
+import { CMS_PAGE_CACHE } from "@lib/route-cache";
+
+// A programme's own address: the awards page with the programme's sheet already
+// open and expanded, so it reads as part of the awards page and closing it
+// leaves the visitor on /awards. Rendered on demand so a new or edited programme
+// (and an EmDash draft preview) shows without a rebuild.
+export const prerender = false;
+
+const slug = Astro.params.slug;
+if (!slug) return Astro.rewrite("/404");
+
+const programmeResult = await getProgramme(slug);
+const { programme } = programmeResult;
+if (!programme) return Astro.rewrite("/404");
+
+const [{ awards, cacheHints: awardHints }, data] = await Promise.all([getAwards(), loadAwardsPageData(Astro)]);
+
+if (Astro.cache?.enabled) {
+  const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";
+  if (programmeResult.isPreview || editing) Astro.cache.set(false);
+  else {
+    [programmeResult.cacheHint, ...awardHints, ...data.cacheHints].forEach((hint) => Astro.cache.set(hint));
+    Astro.cache.set(CMS_PAGE_CACHE);
+  }
+}
+---
+
+<AwardsPage awards={awards} data={data} programme={programme} />

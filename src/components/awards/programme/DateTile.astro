@@ -1,0 +1,23 @@
+---
+// A calendar tile for a session: the month on a band of the programme's colour (from the
+// --a-* variables the programme sets), then the day, and the weekday when there is room.
+interface Props {
+    day: number;
+    month: string;
+    weekday?: string;
+}
+
+const { day, month, weekday } = Astro.props;
+---
+
+<div
+    aria-hidden="true"
+    class:list={[
+        "flex shrink-0 flex-col self-start overflow-hidden rounded-xl bg-white/5 text-center ring-1 ring-white/15",
+        weekday ? "w-16" : "w-13",
+    ]}
+>
+    <span class="bg-(--a-400) py-1 text-xs/4 font-bold text-violet-950">{month}</span>
+    <span class:list={["text-2xl/7 font-extrabold text-violet-50", weekday ? "pt-2" : "py-2"]}>{day}</span>
+    {weekday && <span class="pb-2.5 text-xs/4 text-violet-300">{weekday}</span>}
+</div>

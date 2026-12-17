@@ -20,7 +20,7 @@ import Header from "@components/ui/Header.jsx";
 import RoundBanner from "@components/awards/RoundBanner.astro";
 import DevDateTimeIndicator from "@components/dev/DevDateTimeIndicator.astro";
 // import ScamAlertBanner from "@components/ScamAlertBanner";
-import AcceleratorNotice from "@components/AcceleratorNotice.astro";
+import SiteNotice from "@components/SiteNotice.astro";
 import PostHog from "@components/posthog.astro";
 
 const shell = await loadSiteShell(Astro);
@@ -89,7 +89,7 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
                 <slot />
             </main>
             <Footer footerLinks={footerLinks} />
-            {!hideFloatingBanner && <AcceleratorNotice />}
+            {!hideFloatingBanner && <SiteNotice />}
 
             <!-- Dev tools (only renders in development) -->
             <DevDateTimeIndicator />

@@ -36,6 +36,7 @@ export async function getAwards(): Promise<{ awards: Award[]; cacheHints: CacheH
         slug,
         title: String(programme.data.title ?? "").trim(),
         summary: programmeSummary(String(programme.data.subtitle ?? "").trim()),
+        colour: String(programme.data.colour ?? "").trim(),
         services: serviceIds.flatMap((id) => servicesById.get(id) ?? []),
       });
     }),
