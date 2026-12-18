@@ -10,7 +10,6 @@ import EligibilityCompare from "@components/awards/sheet/EligibilityCompare.astr
 import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import DateTile from "@components/awards/programme/DateTile.astro";
 import type { Award } from "@data/awards";
-import { awardAge } from "@lib/award-entry";
 import type { Event } from "@data/eventCollections";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 import type { CompareColumn } from "@lib/criteria-compare";
@@ -50,7 +49,6 @@ const awards = allAwards
     .filter((award) => award.programme.slug === programme.slug)
     .map((award) => {
         const at = award.name.indexOf(programme.title);
-        const age = awardAge(award.eligibility);
         return {
             code: award.code,
             // The award's name without the programme's on the end: "Starting Up Award"
@@ -61,7 +59,6 @@ const awards = allAwards
             uses: Object.entries(award.grantUsability ?? {})
                 .filter(([, included]) => included)
                 .map(([label]) => label),
-            age,
         };
     });
 
@@ -311,11 +308,6 @@ const comingSoon = {
                                     </>
                                 )}
                                 <p class:list={["text-sm/6 text-violet-300", award.uses.length > 0 && "mt-4"]}>
-                                    {award.age && (
-                                        <>
-                                            You must be <span class="font-semibold text-violet-100">{award.age}</span>.{" "}
-                                        </>
-                                    )}
                                     <a
                                         href={`/awards/eligibility-criteria#${award.code}`}
                                         class="underline decoration-(--a-400) underline-offset-4 hover:text-violet-100"

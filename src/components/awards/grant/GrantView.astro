@@ -10,7 +10,7 @@ import EligibilityCompare from "@components/awards/sheet/EligibilityCompare.astr
 import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import type { Award } from "@data/awards";
 import { accentFor } from "@lib/accent";
-import { awardAge, type AwardGrant } from "@lib/award-entry";
+import type { AwardGrant } from "@lib/award-entry";
 import type { CompareColumn } from "@lib/criteria-compare";
 
 interface Props {
@@ -35,7 +35,7 @@ const maximum = new Intl.NumberFormat("en-GB", { style: "currency", currency: "G
 // Starting Up before Scaling Up, as the awards come in
 const awards = allAwards
     .filter((award) => award.grantSlug === grant.slug)
-    .map((award) => ({ code: award.code, name: award.name, age: awardAge(award.eligibility) }));
+    .map((award) => ({ code: award.code, name: award.name }));
 
 const criteria = [
     { heading: "Social entrepreneur", rows: grant.entrepreneurCriteria },
@@ -112,11 +112,6 @@ const empty = "rounded-2xl border border-dashed border-white/20 px-6 py-10 text-
                         <li class="py-5">
                             <h3 class="text-base/5 font-bold text-violet-50">{award.name}</h3>
                             <p class="mt-2 text-sm/6 text-violet-300">
-                                {award.age && (
-                                    <>
-                                        You must be <span class="font-semibold text-violet-100">{award.age}</span>.{" "}
-                                    </>
-                                )}
                                 <a
                                     href={`/awards/eligibility-criteria#${award.code}`}
                                     class="underline decoration-(--a-400) underline-offset-4 hover:text-violet-100"
