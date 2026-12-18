@@ -1,10 +1,11 @@
 // What the site-wide status bar shows: the application rounds taking applications or about to, and
-// the programmes, grants and awards being promoted. The server sends the raw facts (see
-// site-status-runtime.ts); the visitor's browser works out the countdowns with these functions, so
-// a cached response never says "closes tomorrow" a day late.
+// the programmes, grants and awards being promoted. The facts are gathered when the site is built
+// (see data/siteStatus.ts) and sent with every page; the visitor's browser works out the countdowns
+// with these functions, so a page built yesterday never says "closes tomorrow" a day late.
 
 export interface StatusRound {
   id: string;
+  /** Named from when it opens and its awards (see roundName), not from the round's title in EmDash. */
   title: string;
   /** ISO instants. */
   opens: string;
@@ -82,10 +83,22 @@ export function dateParts(value: Date | string): { weekday: string; day: string;
 
 export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-/** "Jan - Mar" becomes "Jan – Mar round"; a title that already says round is left alone. */
-export function roundTitle(title: string): string {
-  const tidy = title.trim().replace(/\s+-\s+/g, " – ");
-  return /round/i.test(tidy) ? tidy : `${tidy} round`;
+const STAGE_NAMES: Record<string, string> = { "starting-up": "Starting Up", "scaling-up": "Scaling Up" };
+const SEASONS = ["Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer", "Autumn", "Autumn", "Autumn", "Winter"];
+const londonMonthYear = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", month: "numeric", year: "numeric" });
+
+/**
+ * A round is named from when it opens and the awards in it, for example "Starting Up | Winter 2027 round".
+ * It is named for the stages its awards are at ("Starting Up & Scaling Up" when it has both), and just
+ * "Winter 2027 round" when it has no awards yet.
+ */
+export function roundName(opens: Date | string, stages: string[]): string {
+  const parts = Object.fromEntries(londonMonthYear.formatToParts(new Date(opens)).map((part) => [part.type, part.value]));
+  const season = `${SEASONS[Number(parts.month) - 1]} ${parts.year} round`;
+  const names = Object.keys(STAGE_NAMES)
+    .filter((stage) => stages.includes(stage))
+    .map((stage) => STAGE_NAMES[stage]);
+  return names.length > 0 ? `${names.join(" & ")} | ${season}` : season;
 }
 
 function whenText(state: "open" | "upcoming", days: number, date: string) {
@@ -132,7 +145,7 @@ export function roundStatusItems(rounds: StatusRound[], now: Date = new Date()):
 
     items.push({
       round,
-      title: roundTitle(round.title),
+      title: round.title,
       state,
       days,
       left,

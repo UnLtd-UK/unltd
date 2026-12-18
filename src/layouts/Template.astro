@@ -77,7 +77,7 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
     <body class={`dark ${palette["UnLtd"].bg}`}>
         <div class="flex flex-col justify-between h-full">
             <!-- <ScamAlertBanner client:load /> -->
-            <SiteStatus showcase={!hideFloatingBanner} />
+            <SiteStatus status={shell.status} showcase={!hideFloatingBanner} />
 
             {navigation && (
                 <Header

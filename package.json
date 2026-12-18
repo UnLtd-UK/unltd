@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "dev:draft": "EMDASH_DRAFTS=1 astro dev",
     "start": "astro dev",
     "build": "cf deploy --dry-run",
     "build:test": "pnpm run build && pnpm run test",

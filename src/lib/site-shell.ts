@@ -2,13 +2,15 @@ import type { AstroGlobal } from "astro";
 import type { headerNavigation, FooterLinkGroup } from "@data/menu.ts";
 import type { RoundEntry } from "@data/rounds.ts";
 import type { Event } from "@data/eventCollections.ts";
+import type { SiteStatus } from "@lib/site-status";
 import { decoratePhosphorSvg, loadPhosphorIcon } from "@lib/phosphor";
 
-/** The content shared by every page's header and footer, and the rounds the awards pages read. */
+/** The content shared by every page's header, footer and status bar, and the rounds the awards pages read. */
 export interface SiteShell {
   navigation: typeof headerNavigation;
   footerLinks: FooterLinkGroup[];
   rounds: RoundEntry[];
+  status: SiteStatus;
 }
 
 type BuildContext = Pick<AstroGlobal, "isPrerendered" | "url" | "request">;
@@ -42,11 +44,12 @@ function loadBuildJson<T>(context: BuildContext, path: string, fromBuild: () => 
 
 export function loadSiteShell(context: BuildContext): Promise<SiteShell> {
   return loadBuildJson(context, SHELL_PATH, async () => {
-    const [{ headerNavigation, footerLinks }, { rounds }] = await Promise.all([
+    const [{ headerNavigation, footerLinks }, { rounds }, { siteStatus }] = await Promise.all([
       import("@data/menu.ts"),
       import("@data/rounds.ts"),
+      import("@data/siteStatus.ts"),
     ]);
-    return { navigation: headerNavigation, footerLinks, rounds };
+    return { navigation: headerNavigation, footerLinks, rounds, status: siteStatus };
   });
 }
 

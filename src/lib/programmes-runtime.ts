@@ -1,6 +1,7 @@
-import { getEmDashCollection, getEmDashEntry, type CacheHint } from "emdash";
+import type { CacheHint } from "emdash";
+import { getEmDashCollection, getEmDashEntry } from "./drafts.ts";
 import type { ProgrammeEntry } from "../data/programmes.ts";
-import { toPartner, type Partner } from "./partners.ts";
+import { toPartner } from "./partners.ts";
 import type { ProgrammeCriteria } from "./criteria-compare.ts";
 import { programmeBody, toCriteria, toProgrammeEntry, toService } from "./programme-entry.ts";
 
@@ -65,49 +66,4 @@ export async function getProgrammeSlugs(): Promise<{ slugs: string[]; cacheHints
   if (result.error) throw result.error;
   const slugs = result.entries.map((entry) => String(entry.data.slug ?? "").trim()).filter(Boolean);
   return { slugs, cacheHints: [result.cacheHint] };
-}
-
-export interface NoticeProgramme {
-  /** Remembered in the visitor's browser once they dismiss the notice, so it is the slug and never changes. */
-  id: string;
-  name: string;
-  href: string;
-  summary: string;
-  /** CSS colours of the programme: the colour itself, and a light and a dark shade of it. */
-  accent: string;
-  accentLight: string;
-  accentDark: string;
-  partners: Partner[];
-}
-
-/** The published programmes ticked "Show in site notice", newest first. */
-export async function getNoticeProgrammes(): Promise<{ items: NoticeProgramme[]; cacheHints: CacheHint[] }> {
-  const result = await getEmDashCollection("programmes", { status: "published", limit: 100 });
-  if (result.error) throw result.error;
-  const cacheHints = [result.cacheHint];
-
-  const promoted = (result.entries as unknown as Entry[])
-    .filter((entry) => Boolean(entry.data.show_in_notice) && entry.data.slug && entry.data.title)
-    .sort((a, b) => String(b.data.publishedAt ?? "").localeCompare(String(a.data.publishedAt ?? "")));
-
-  const items = await Promise.all(
-    promoted.map(async (entry) => {
-      const { programme, cacheHint } = await getProgramme(String(entry.data.slug));
-      cacheHints.push(cacheHint);
-      if (!programme) return [];
-      return [
-        {
-          id: programme.slug,
-          name: programme.title,
-          href: `/awards/programmes/${programme.slug}`,
-          summary: programme.summary,
-          accent: programme.accent[500],
-          accentLight: programme.accent[300],
-          accentDark: programme.accent[800],
-          partners: programme.partners,
-        },
-      ];
-    }),
-  );
-  return { items: items.flat(), cacheHints };
 }

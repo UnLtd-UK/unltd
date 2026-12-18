@@ -56,6 +56,8 @@ export interface ProgrammeEntry {
   /** The organisations behind the programme, in the order chosen in EmDash. */
   partners: Partner[];
   accent: Accent;
+  /** Ticked "Show in site notice": promoted in the status bar on every page. */
+  inNotice: boolean;
   /** When the programme runs. Dates are ISO (only the month and year matter), or null when not set. */
   runs: { start: string | null; end: string | null; indefinitely: boolean };
   entrepreneurCriteria: ProgrammeCriterion[];

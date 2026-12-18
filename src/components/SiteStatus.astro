@@ -4,10 +4,10 @@
 // most pressing thing in a line, and opens into a panel with every round on a shared timeline (so
 // rounds running at the same time can be seen overlapping) beside what is new.
 //
-// What it shows is loaded in the browser from /site-status.json, so a change in EmDash shows
-// everywhere without a rebuild. The links are in the page already, so the bar still works without
-// scripts; it just has no status to report. Programmes, grants and awards are promoted by ticking
-// "Show in site notice" on them in EmDash.
+// What it shows is read from EmDash when the site is built (see data/siteStatus.ts) and sent with every
+// page, so showing it costs no request; a change in EmDash shows after the next daily build. Only the
+// countdowns are worked out in the browser, so they are right on the day. Programmes, grants and awards
+// are promoted by ticking "Show in site notice" on them in EmDash.
 //
 // It is built from the same pieces as the programme, grant and award sheets on the awards page (see
 // sheet/SheetLayout.astro and programme/DateTile.astro): the violet surface with its softly glowing
@@ -16,14 +16,19 @@
 // the bar itself is violet, as a grant is, and each promoted programme or award brings its own.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import { accentFor } from "@lib/accent";
+import type { SiteStatus } from "@lib/site-status";
 
 interface Props {
+    status: SiteStatus;
     awardsUrl?: string;
     /** Whether to promote programmes, grants and awards; the rounds are always shown. */
     showcase?: boolean;
 }
 
-const { awardsUrl = "/awards", showcase = true } = Astro.props;
+const { status, awardsUrl = "/awards", showcase = true } = Astro.props;
+
+// Escaped so that nothing in the data can end the script tag it sits in
+const data = JSON.stringify(status).replace(/</g, "\\u003c");
 
 const accentStyle = Object.entries(accentFor("violet"))
     .map(([shade, color]) => `--a-${shade}: ${color}`)
@@ -38,8 +43,10 @@ const pill =
     data-awards-url={awardsUrl}
     data-showcase={showcase ? "" : undefined}
     style={accentStyle}
-    class="site-status relative isolate block border-b border-white/10 bg-violet-975 text-violet-50"
+    class="site-status group/status relative isolate block border-b border-white/10 bg-violet-975 text-violet-50"
 >
+    <script is:inline type="application/json" data-status set:html={data} />
+
     <!-- The sheet's glow: the colour at the top right, a deeper shade at the bottom left, fading out downwards -->
     <div
         aria-hidden="true"
@@ -51,9 +58,9 @@ const pill =
     <!-- Icons the script can't draw itself, rendered here as SVG -->
     <template data-arrow><PhosphorIcon name="arrow-right" weight="bold" /></template>
     <section aria-label="Applications and news">
-        <div class="mx-auto flex min-h-14 max-w-7xl items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
+        <div class="mx-auto flex min-h-14 max-w-7xl items-center gap-x-3 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
             <!-- Filled in by the script; before then it says what the bar is for -->
-            <div data-lead class="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+            <div data-lead class="mr-1 flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1 text-sm">
                 <span class="font-semibold text-violet-50">Award applications</span>
             </div>
 
@@ -71,18 +78,28 @@ const pill =
                     class="inline-flex min-w-5 items-center justify-center rounded-full bg-(--a-400)/20 px-1.5 text-xs/5 font-bold text-(--a-300)"
                 >
                 </span>
-                <span class="max-sm:sr-only">
-                    <span class="group-aria-expanded/toggle:hidden">Details</span>
-                    <span class="hidden group-aria-expanded/toggle:inline">Close</span>
-                </span>
-                <PhosphorIcon name="caret-down" weight="bold" class="group-aria-expanded/toggle:hidden" />
-                <PhosphorIcon name="x" weight="bold" class="hidden group-aria-expanded/toggle:block" />
+                <span class="max-sm:sr-only">Details</span>
+                <PhosphorIcon
+                    name="caret-down"
+                    weight="bold"
+                    class="transition-transform duration-300 group-aria-expanded/toggle:rotate-180"
+                />
             </button>
 
             <a href={awardsUrl} class:list={["shrink-0 max-lg:hidden", pill]}>
                 View awards
                 <PhosphorIcon name="arrow-right" weight="bold" />
             </a>
+
+            <!-- Always takes its place (and is only hidden, not removed) so Details doesn't move when the panel opens -->
+            <button
+                type="button"
+                data-close
+                aria-label="Close details"
+                class:list={["invisible shrink-0 group-data-open/status:visible", pill, "px-2"]}
+            >
+                <PhosphorIcon name="x" weight="bold" class="text-sm" />
+            </button>
         </div>
 
         <!-- Opens by growing from nothing to the height its content needs (see the styles below) -->
@@ -228,6 +245,11 @@ const pill =
             this.#inner = this.querySelector("[data-inner]")!;
 
             this.#toggle.addEventListener("click", () => this.#setOpen(!this.hasAttribute("data-open")));
+            this.querySelector("[data-close]")!.addEventListener("click", () => {
+                this.#setOpen(false);
+                // The close button is hidden once the panel is closed, so focus goes back to Details
+                this.#toggle.focus();
+            });
             // A programme, grant or award opens in its sheet, which would otherwise sit over an open panel
             this.addEventListener("click", (event) => {
                 if ((event.target as Element).closest("[data-programme-sheet], [data-grant-sheet], [data-award-sheet]")) this.#setOpen(false);
@@ -238,15 +260,13 @@ const pill =
                     this.#toggle.focus();
                 }
             });
-            void this.#load();
+            this.#load();
         }
 
-        async #load() {
+        #load() {
             let status: SiteStatus;
             try {
-                const response = await fetch("/site-status.json");
-                if (!response.ok) return;
-                status = await response.json();
+                status = JSON.parse(this.querySelector("[data-status]")!.textContent ?? "");
             } catch {
                 return;
             }
@@ -368,26 +388,26 @@ const pill =
                 const partners = item.partners
                     .filter((partner) => partner.logo)
                     .slice(0, 3)
-                    .map((partner) => `<img src="${escapeHtml(partner.logo!.src)}" alt="${escapeHtml(partner.name)}" loading="lazy" class="h-7 w-auto max-w-32 object-contain opacity-90" />`)
+                    .map((partner) => `<img src="${escapeHtml(partner.logo!.src)}" alt="${escapeHtml(partner.name)}" loading="lazy" class="h-5 w-auto max-w-28 object-contain opacity-90" />`)
                     .join("");
-                return `<li class="relative isolate overflow-hidden rounded-2xl bg-violet-900/30 ring-1 ring-white/10" style="--a-300:${item.accentLight};--a-400:${item.accent};--a-500:${item.accent};--a-800:${item.accentDark}">
-                    <span aria-hidden="true" class="absolute inset-0 -z-10" style="background: radial-gradient(20rem 10rem at 100% 0%, color-mix(in oklab, var(--a-500) 24%, transparent), transparent 70%), radial-gradient(14rem 8rem at 0% 100%, color-mix(in oklab, var(--a-800) 40%, transparent), transparent 70%)"></span>
-                    <a href="${escapeHtml(item.href)}" ${SHEET_ATTRIBUTE[item.kind]}="${escapeHtml(item.id)}" class="group block border-t-4 border-t-(--a-400) px-6 py-5 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--a-300)">
-                        <span class="flex items-start justify-between gap-4">
-                            <span class="block text-sm font-semibold text-(--a-300)">${escapeHtml(KIND_LABEL[item.kind])}</span>
-                            <span aria-hidden="true" class="text-lg text-(--a-300) transition-transform group-hover:translate-x-0.5">${arrow}</span>
+                return `<li class="relative isolate overflow-hidden rounded-xl bg-violet-900/30 ring-1 ring-white/10" style="--a-300:${item.accentLight};--a-400:${item.accent};--a-500:${item.accent};--a-800:${item.accentDark}">
+                    <span aria-hidden="true" class="absolute inset-0 -z-10" style="background: radial-gradient(16rem 8rem at 100% 0%, color-mix(in oklab, var(--a-500) 24%, transparent), transparent 70%), radial-gradient(12rem 6rem at 0% 100%, color-mix(in oklab, var(--a-800) 40%, transparent), transparent 70%)"></span>
+                    <a href="${escapeHtml(item.href)}" ${SHEET_ATTRIBUTE[item.kind]}="${escapeHtml(item.id)}" class="group block border-t-2 border-t-(--a-400) px-4 py-3 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--a-300)">
+                        <span class="flex items-start justify-between gap-3">
+                            <span class="block text-xs/5 font-semibold text-(--a-300)">${escapeHtml(KIND_LABEL[item.kind])}</span>
+                            <span aria-hidden="true" class="text-base text-(--a-300) transition-transform group-hover:translate-x-0.5">${arrow}</span>
                         </span>
-                        <span class="mt-2 block text-xl font-bold text-balance text-violet-50">${escapeHtml(item.name)}</span>
-                        ${item.summary ? `<span class="mt-3 line-clamp-3 block text-base/7 text-violet-200">${escapeHtml(item.summary)}</span>` : ""}
-                        ${item.amount ? `<span class="mt-5 block"><span class="block text-sm/4 text-violet-300">Up to</span><span class="text-4xl/tight font-extrabold text-(--a-300)">${escapeHtml(item.amount)}</span></span>` : ""}
-                        ${partners ? `<span class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">${partners}</span>` : ""}
+                        <span class="block text-base/6 font-bold text-balance text-violet-50">${escapeHtml(item.name)}</span>
+                        ${item.summary ? `<span class="mt-1 line-clamp-2 block text-sm/5 text-violet-200">${escapeHtml(item.summary)}</span>` : ""}
+                        ${item.amount ? `<span class="mt-2 flex items-baseline gap-1.5"><span class="text-xs text-violet-300">Up to</span><span class="text-lg/6 font-extrabold text-(--a-300)">${escapeHtml(item.amount)}</span></span>` : ""}
+                        ${partners ? `<span class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">${partners}</span>` : ""}
                     </a>
                 </li>`;
             });
 
             host.innerHTML = `
                 <h2 class="${SECTION_HEADING}">New from UnLtd</h2>
-                <ul class="mt-6 flex flex-col gap-4">${cards.join("")}</ul>`;
+                <ul class="mt-6 flex flex-col gap-3">${cards.join("")}</ul>`;
             host.hidden = false;
         }
 
