@@ -21,16 +21,11 @@ import type { SiteStatus } from "@lib/site-status";
 
 interface Props {
     status: SiteStatus;
-    awardsUrl?: string;
     /** Whether to promote programmes, grants and awards; the rounds are always shown. */
     showcase?: boolean;
 }
 
-const { status, awardsUrl = "/awards", showcase = true } = Astro.props;
-
-// On the awards pages a link to the awards page has nowhere to go
-const path = Astro.url.pathname.replace(/\/$/, "");
-const onAwards = path === awardsUrl || path.startsWith(`${awardsUrl}/`);
+const { status, showcase = true } = Astro.props;
 
 // Escaped so that nothing in the data can end the script tag it sits in
 const data = JSON.stringify(status).replace(/</g, "\\u003c");
@@ -96,20 +91,10 @@ const pill =
         <div data-panel id="site-status-panel" class="site-status-panel grid">
             <div class="min-h-0 overflow-hidden" data-inner inert>
                 <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-                    <div data-grid class="grid gap-x-12 gap-y-12 pt-8 pb-8">
+                    <div data-grid class="grid gap-x-12 gap-y-12 pt-8 pb-10">
                         <div data-rounds hidden></div>
                         <div data-showcase hidden></div>
                     </div>
-                    {
-                        !onAwards && (
-                            <div class="border-t border-white/10 py-4">
-                                <a href={awardsUrl} class:list={["inline-flex", pill]}>
-                                    View all awards
-                                    <PhosphorIcon name="arrow-right" weight="bold" />
-                                </a>
-                            </div>
-                        )
-                    }
                 </div>
             </div>
         </div>
@@ -262,8 +247,11 @@ const pill =
                 ? sortShowcase((status.bar ?? []).filter((item) => item.href !== path), now)[0] ?? this.#showcase[0]
                 : undefined;
             this.#renderBar(items, barItem, now);
-            // The panel opens up what the bar shows, so the thing in the bar leads its list
-            if (barItem) this.#showcase = [barItem, ...this.#showcase.filter((item) => !(item.kind === barItem.kind && item.id === barItem.id))];
+            // The panel opens up what the bar shows, so the thing in the bar leads its list (in its full form, with its partners, when it is promoted there)
+            if (barItem) {
+                const same = (item: ShowcaseItem) => item.kind === barItem.kind && item.id === barItem.id;
+                this.#showcase = [this.#showcase.find(same) ?? barItem, ...this.#showcase.filter((item) => !same(item))];
+            }
 
             if (items.length === 0 && this.#showcase.length === 0) {
                 this.#openLinksInSheet();
