@@ -2,7 +2,7 @@
 // it is, in lower case.
 //
 //   Winter 2027 round                          (see round-name.ts)
-//   Starting Up Community Climate Action award
+//   Community Climate Action Starting Up award
 //   Starting Up grant
 //   Community Climate Action programme
 //
@@ -19,9 +19,9 @@ export function withKind(name: string, kind: Kind): string {
   return bare ? `${bare} ${kind}` : "";
 }
 
-/** "Starting Up Community Climate Action award": the grant's name, the programme's, then award. */
+/** "Community Climate Action Starting Up award": the programme's name, the grant's, then award. */
 export const awardName = (grantTitle: string, programmeTitle: string) =>
-  withKind(`${grantTitle} ${programmeTitle}`, "award");
+  withKind(`${programmeTitle} ${grantTitle}`, "award");
 
 export const grantName = (title: string) => withKind(title, "grant");
 export const programmeName = (title: string) => withKind(title, "programme");

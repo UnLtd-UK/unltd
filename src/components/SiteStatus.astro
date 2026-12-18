@@ -81,13 +81,8 @@ const pill =
                 hidden
                 class:list={["group/toggle shrink-0", pill]}
             >
-                <span
-                    data-new
-                    hidden
-                    class="inline-flex min-w-5 items-center justify-center rounded-full bg-(--a-400)/20 px-1.5 text-xs/5 font-bold text-(--a-300)"
-                >
-                </span>
-                <span class="max-sm:sr-only group-aria-expanded/toggle:hidden">Details</span>
+                <!-- Says how many more there is to see than the bar shows, or "Details" when it is the same things in full -->
+                <span data-label class="max-sm:sr-only group-aria-expanded/toggle:hidden">Details</span>
                 <span class="max-sm:sr-only hidden group-aria-expanded/toggle:inline">Hide</span>
                 <PhosphorIcon
                     name="caret-down"
@@ -173,8 +168,6 @@ const pill =
         type Urgency,
     } from "../lib/site-status";
 
-    // Remembers which promoted things the visitor has seen, so "new" only counts what they have not
-    const SEEN_KEY = "site-status-seen";
     // The panel's timeline runs from today to this many days ahead
     const WINDOW_DAYS = LOOKAHEAD_DAYS + 30;
 
@@ -219,22 +212,10 @@ const pill =
         award: "data-award-sheet",
     };
 
-    function readSeen(): string[] {
-        try {
-            const seen = JSON.parse(localStorage.getItem(SEEN_KEY) || "[]");
-            return Array.isArray(seen) ? seen.map(String) : [];
-        } catch {
-            return [];
-        }
-    }
-
-    // The ids are only unique within a kind
-    const seenKey = (item: ShowcaseItem) => `${item.kind}/${item.id}`;
-
     class SiteStatusBar extends HTMLElement {
         #lead!: HTMLElement;
         #toggle!: HTMLButtonElement;
-        #newBadge!: HTMLElement;
+        #label!: HTMLElement;
         #inner!: HTMLElement;
         #bar!: HTMLElement;
         #showcase: ShowcaseItem[] = [];
@@ -242,7 +223,7 @@ const pill =
         connectedCallback() {
             this.#lead = this.querySelector("[data-lead]")!;
             this.#toggle = this.querySelector("[data-toggle]")!;
-            this.#newBadge = this.querySelector("[data-new]")!;
+            this.#label = this.querySelector("[data-label]")!;
             this.#inner = this.querySelector("[data-inner]")!;
             this.#bar = this.querySelector("[data-bar]")!;
 
@@ -281,6 +262,8 @@ const pill =
                 ? sortShowcase((status.bar ?? []).filter((item) => item.href !== path), now)[0] ?? this.#showcase[0]
                 : undefined;
             this.#renderBar(items, barItem, now);
+            // The panel opens up what the bar shows, so the thing in the bar leads its list
+            if (barItem) this.#showcase = [barItem, ...this.#showcase.filter((item) => !(item.kind === barItem.kind && item.id === barItem.id))];
 
             if (items.length === 0 && this.#showcase.length === 0) {
                 this.#openLinksInSheet();
@@ -293,7 +276,7 @@ const pill =
             const both = items.length > 0 && this.#showcase.length > 0;
             this.querySelector("[data-grid]")!.classList.add(...(both ? ["lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"] : ["lg:grid-cols-[minmax(0,48rem)]"]));
             this.#toggle.hidden = false;
-            this.#updateBadge();
+            this.#renderLabel(items.length, Boolean(barItem));
             this.#openLinksInSheet();
         }
 
@@ -312,13 +295,11 @@ const pill =
                 const urgent = first.urgency === "urgent" && first.state === "open";
                 const date = dateParts(first.state === "open" ? first.round.closes : first.round.opens);
                 const places = first.urgency !== "normal" && first.left !== null ? `, ${first.left.toLocaleString("en-GB")} places left` : "";
-                const more = items.length - 1;
                 this.#lead.innerHTML = `${this.#tile(first.state === "upcoming" ? "bg-(--a-400)" : DOT[first.urgency], date.month, escapeHtml(date.day))}
                     <span class="min-w-0">
                         <span class="block text-xs/4 text-violet-300">${first.state === "open" ? "Applications open" : "Applications opening"}</span>
-                        <span class="flex items-baseline gap-2 text-sm/5">
-                            <span class="min-w-0 truncate"><strong class="font-semibold">${escapeHtml(first.title)}</strong> <span class="${WHEN[first.urgency]} ${urgent ? "font-semibold" : ""}">${escapeHtml(first.relative)}${escapeHtml(places)}</span></span>
-                            ${more > 0 ? `<span class="shrink-0 text-xs text-violet-300">+${more} more</span>` : ""}
+                        <span class="block truncate text-sm/5">
+                            <span><strong class="font-semibold">${escapeHtml(first.title)}</strong> <span class="${WHEN[first.urgency]} ${urgent ? "font-semibold" : ""}">${escapeHtml(first.relative)}${escapeHtml(places)}</span></span>
                         </span>
                     </span>`;
             } else {
@@ -449,22 +430,17 @@ const pill =
             }
         }
 
-        #updateBadge() {
-            const seen = readSeen();
-            const unseen = this.#showcase.filter((item) => !seen.includes(seenKey(item))).length;
-            this.#newBadge.textContent = `${unseen} new`;
-            this.#newBadge.hidden = unseen === 0;
+        // What the panel has beyond what the bar shows: the rounds after the first, and the new things but the one in the bar
+        #renderLabel(rounds: number, inBar: boolean) {
+            const more = Math.max(0, rounds - 1) + this.#showcase.length - (inBar ? 1 : 0);
+            this.#label.textContent = more > 0 ? `${more} more` : "Details";
+            this.#label.classList.toggle("max-sm:sr-only", more === 0);
         }
 
         #setOpen(open: boolean) {
             this.toggleAttribute("data-open", open);
             this.#toggle.setAttribute("aria-expanded", String(open));
             this.#inner.toggleAttribute("inert", !open);
-            if (!open) return;
-            try {
-                localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...readSeen(), ...this.#showcase.map(seenKey)])]));
-            } catch {}
-            this.#updateBadge();
         }
     }
 
