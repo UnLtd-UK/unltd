@@ -4,7 +4,7 @@ import type { RoundEntry } from "@data/rounds.ts";
 import type { Event } from "@data/eventCollections.ts";
 import { decoratePhosphorSvg, loadPhosphorIcon } from "@lib/phosphor";
 
-/** The content shared by every page's header, footer and round banner. */
+/** The content shared by every page's header and footer, and the rounds the awards pages read. */
 export interface SiteShell {
   navigation: typeof headerNavigation;
   footerLinks: FooterLinkGroup[];

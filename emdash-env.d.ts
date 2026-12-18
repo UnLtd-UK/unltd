@@ -201,6 +201,7 @@ export interface Product {
   venture_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
   award_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
   show_on_awards_page?: boolean;
+  show_in_notice?: boolean;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -220,6 +221,7 @@ export interface Grant {
   usage?: ("Social venture costs" | "Social entrepreneur living costs")[];
   entrepreneur_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
   venture_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
+  show_in_notice?: boolean;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;

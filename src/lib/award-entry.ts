@@ -13,6 +13,8 @@ export interface AwardGrant {
   usage: string[];
   entrepreneurCriteria: ProgrammeCriterion[];
   ventureCriteria: ProgrammeCriterion[];
+  /** Ticked "Show in site notice": promoted in the status bar on every page. */
+  inNotice: boolean;
 }
 
 /** A programme with its services, as an award needs it. */
@@ -74,6 +76,7 @@ export const toGrant = (data: Record<string, any>): AwardGrant => ({
   usage: ((data.usage as string[] | null) ?? []).map(String),
   entrepreneurCriteria: toCriteria(data.entrepreneur_criteria),
   ventureCriteria: toCriteria(data.venture_criteria),
+  inNotice: isTicked(data.show_in_notice),
 });
 
 /**
@@ -106,6 +109,7 @@ export function toAward(
     // Products not ticked "Show on the awards page" are unlisted: published in EmDash and reachable by their
     // address, but kept out of every list, so an award can be ready before it is shown off
     listed: isTicked(item.data.show_on_awards_page),
+    inNotice: isTicked(item.data.show_in_notice),
     name,
     grantSlug: grant?.slug ?? "",
     grantTitle: grant?.title ?? "",

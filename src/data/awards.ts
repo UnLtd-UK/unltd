@@ -49,6 +49,8 @@ export interface Award {
      * address (/awards/<slug>) for anyone who has the link. Set by "Show on the awards page" in EmDash.
      */
     listed: boolean;
+    /** Ticked "Show in site notice": promoted in the status bar on every page. */
+    inNotice: boolean;
     name: string;
     /** The grant's address, as in /awards/grants/<slug>. */
     grantSlug: string;
