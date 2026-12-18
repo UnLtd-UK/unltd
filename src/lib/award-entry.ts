@@ -1,4 +1,4 @@
-import type { Award, AwardEligibility } from "../data/awards.ts";
+import type { Award } from "../data/awards.ts";
 import type { ProgrammeCriterion } from "../data/programmes.ts";
 import { toCriteria } from "./programme-entry.ts";
 
@@ -52,18 +52,16 @@ export function mergeCriteria({ grant, programme, award }: CriteriaLayers): Prog
   return [...rows.values()];
 }
 
-/** The age requirement for an award, such as "16 years old or over", or "" when there isn't one. */
-export function awardAge(eligibility: AwardEligibility | undefined): string {
-  return eligibility?.entrepreneur.find((row) => normaliseLabel(row.label) === "your age")?.requirement ?? "";
-}
-
-/** A grant's slug in EmDash is not a good address (it can be "8000"), so its title makes one. */
-export const grantSlug = (title: string) =>
-  title
+/** Lower case with hyphens, for addresses. */
+export const slugify = (text: string) =>
+  text
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
+
+/** A grant's slug in EmDash is not a good address (it can be "8000"), so its title makes one. */
+export const grantSlug = slugify;
 
 export const toGrant = (data: Record<string, any>): AwardGrant => ({
   slug: grantSlug(String(data.title ?? "")),
@@ -76,8 +74,9 @@ export const toGrant = (data: Record<string, any>): AwardGrant => ({
 });
 
 /**
- * An award from an EmDash product, its programme and its grant. Its eligibility is the
- * grant's criteria, overridden by the programme's, overridden by the product's own. Null (with a
+ * An award from an EmDash product, its programme and its grant. Its entrepreneur and venture
+ * criteria are the grant's, overridden by the programme's, overridden by the product's own; its award criteria
+ * are the product's own. Null (with a
  * warning) when the product has no code.
  */
 export function toAward(
@@ -85,23 +84,23 @@ export function toAward(
   programme: AwardProgramme | undefined,
   grant: AwardGrant | undefined,
 ): Award | null {
-  const code = String(item.data.code ?? "").trim();
   const title = String(item.data.title ?? "").trim();
-  if (!code) {
-    console.warn(`Product "${title}" has no code, skipping it`);
-    return null;
-  }
   if (!programme) console.warn(`Product "${title}" has no programme in EmDash`);
   if (!grant) console.warn(`Product "${title}" has no grant in EmDash`);
 
-  const stage = code.startsWith("st") ? "starting-up" : "scaling-up";
-  // The product's title is the award's name; fall back to one built from the stage and programme if it is empty.
-  const name =
-    title || `${stage === "starting-up" ? "Starting Up" : "Scaling Up"} Award ${programme?.title ?? ""}`.trim();
+  // An award is named from its grant and programme ("Starting Up Funding Futures Award"), so renaming either
+  // renames the award. The product's own title is only a label for editors, and the name if it has no grant or programme.
+  const name = grant && programme ? `${grant.title} ${programme.title} Award`.replace(/\s+/g, " ").trim() : title;
+  if (!name) {
+    console.warn(`Product ${item.id} has no grant, programme or title, skipping it`);
+    return null;
+  }
+  // Starting Up awards are the light cards; every other grant's are the dark ones
+  const stage = grant?.slug === "starting-up" ? "starting-up" : "scaling-up";
 
   return {
     id: item.id,
-    code,
+    slug: slugify(name),
     name,
     grantSlug: grant?.slug ?? "",
     grantTitle: grant?.title ?? "",
@@ -110,7 +109,6 @@ export function toAward(
     grant: grant?.maximum ?? 0,
     programme: {
       name: programme?.title ?? "",
-      code: code.split("-")[1] ?? "",
       slug: programme?.slug ?? "",
       colour: programme?.colour ?? "",
       description: programme?.summary ?? "",
@@ -128,12 +126,16 @@ export function toAward(
         programme: programme?.ventureCriteria ?? [],
         award: toCriteria(item.data.venture_criteria),
       }),
+      award: toCriteria(item.data.award_criteria),
     },
   };
 }
 
-/** Starting Up before Scaling Up; within a stage, Millennium Awards Trust first. */
+// The programme that tells the story of the endowment that funds UnLtd
+const FUNDER_PROGRAMME = "millennium-awards-trust";
+
+/** The smallest grant first; within a grant, the Millennium Awards Trust first, then by name. */
 export function sortAwards(awards: Award[]): Award[] {
-  const rank = (award: Award) => (award.stage === "starting-up" ? 0 : 2) + (award.code.endsWith("-mat") ? 0 : 1);
-  return awards.sort((a, b) => rank(a) - rank(b));
+  const funder = (award: Award) => (award.programme.slug === FUNDER_PROGRAMME ? 0 : 1);
+  return awards.sort((a, b) => a.grant - b.grant || funder(a) - funder(b) || a.name.localeCompare(b.name));
 }

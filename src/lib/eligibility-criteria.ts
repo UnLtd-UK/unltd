@@ -7,7 +7,7 @@
 
 import type { Award } from "../data/awards.ts";
 
-export type AwardCode = Award["code"];
+export type AwardCode = Award["slug"];
 
 /** What an award asks of an applicant for one criterion; null when the award doesn't have it. */
 export type EligibilityValue = boolean | string | null;
@@ -21,6 +21,9 @@ export interface EligibilityCriterion {
 
 export interface EligibilityCategory {
     name: string;
+    /** The heading over its table, and the Phosphor icon beside it. */
+    heading: string;
+    icon: string;
     criteria: EligibilityCriterion[];
 }
 
@@ -64,20 +67,21 @@ export function buildEligibility(awards: Award[]) {
             awards: Object.fromEntries(
                 awards.map((award) => {
                     const row = award.eligibility[group].find((item) => normalise(item.label) === key);
-                    return [award.code, row ? toValue(row.requirement) : null];
+                    return [award.slug, row ? toValue(row.requirement) : null];
                 }),
             ),
         }));
     };
 
     const eligibilityData: EligibilityCategory[] = [
-        { name: "Social entrepreneur", criteria: buildCriteria("entrepreneur") },
-        { name: "Social venture", criteria: buildCriteria("venture") },
+        { name: "Social entrepreneur", heading: "Social entrepreneur requirements", icon: "user", criteria: buildCriteria("entrepreneur") },
+        { name: "Social venture", heading: "Social venture requirements", icon: "buildings", criteria: buildCriteria("venture") },
+        { name: "This award", heading: "Award requirements", icon: "trophy", criteria: buildCriteria("award") },
     ];
 
     const awardInfo = new Map<AwardCode, AwardInfo>(
         awards.map((award) => [
-            award.code,
+            award.slug,
             {
                 name: award.name,
                 stage: award.stage,
@@ -88,7 +92,7 @@ export function buildEligibility(awards: Award[]) {
         ]),
     );
 
-    return { awardKeys: awards.map((award) => award.code), eligibilityData, awardInfo };
+    return { awardKeys: awards.map((award) => award.slug), eligibilityData, awardInfo };
 }
 
 // Helper function to render criterion values

@@ -1,8 +1,6 @@
 ---
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import { accentFor } from "@lib/accent";
-import type { AwardEligibility } from "@data/awards";
-import { awardAge } from "@lib/award-entry";
 
 interface Programme {
     name: string;
@@ -21,7 +19,9 @@ interface ProgrammeService {
 type GrantUsability = Record<string, boolean>;
 
 interface AwardProps {
-    code: string;
+    slug: string;
+    /** Starting Up awards are the light cards, the rest the dark ones. */
+    stage: "starting-up" | "scaling-up";
     name: string;
     description: string;
     /** The grant's address; the grant block opens the grant when it has one. */
@@ -30,11 +30,11 @@ interface AwardProps {
     programme: Programme;
     grantUsability: GrantUsability;
     programmeServices: ProgrammeService[];
-    eligibility?: AwardEligibility;
 }
 
 const {
-    code,
+    slug,
+    stage,
     name,
     description,
     grantSlug,
@@ -42,11 +42,10 @@ const {
     programme,
     grantUsability,
     programmeServices,
-    eligibility,
 } = Astro.props as AwardProps;
 
 // Determine if this is a Starting Up award (lighter) or Scaling Up award (darker)
-const isStartingUp = code.startsWith("st");
+const isStartingUp = stage === "starting-up";
 
 // The heading breaks before the programme name, and keeps anything an editor adds after it.
 const programmeName = programme?.name ?? "";
@@ -120,8 +119,6 @@ const grantBlock = grantSlug
       }
     : {};
 
-// Age eligibility for the card
-const ageLabel = awardAge(eligibility) || null;
 ---
 
 <div
@@ -269,32 +266,15 @@ const ageLabel = awardAge(eligibility) || null;
                         isStartingUp ? "text-gray-600" : "text-gray-400",
                     ]}
                 >
-                    {
-                        ageLabel && (
-                            <>
-                                You must be{" "}
-                                <span
-                                    class:list={[
-                                        "font-semibold",
-                                        isStartingUp
-                                            ? "text-violet-600"
-                                            : "text-violet-400",
-                                    ]}
-                                >
-                                    {ageLabel}
-                                </span>
-                                .{" "}
-                            </>
-                        )
-                    }
                     <a
-                        href={`/awards/eligibility-criteria#${code}`}
+                        href={`/awards/${slug}`}
+                        data-award-sheet={slug}
                         class:list={[
                             "underline transition-colors",
                             isStartingUp
                                 ? "text-violet-600 hover:text-violet-800"
                                 : "text-violet-400 hover:text-violet-300",
-                        ]}>View full eligibility criteria</a
+                        ]}>View eligibility criteria</a
                     >
                 </p>
             </div>

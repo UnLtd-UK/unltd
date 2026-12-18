@@ -1,15 +1,18 @@
 ---
 // The sheet on the awards page: a panel that slides in over the page to show a
-// programme or a grant. It is the template for both, and what differs between
-// them is in `KINDS` in the script below. A link marked data-programme-sheet or
-// data-grant-sheet opens it (the content is fetched from /programme-sheet/<slug>
-// or /grant-sheet/<slug>), so the visitor never leaves the awards page, and the
-// address becomes /awards#<slug> (/awards#grants/<slug> for a grant). The panel
-// can expand into the fuller page, and expanded it lives at
-// /awards/programmes/<slug> or /awards/grants/<slug>. That address is what "Copy
-// link" copies, and opening it directly renders the awards page with the sheet
-// already open and expanded. Opening /awards#<slug> opens the sheet too.
+// programme, a grant or an award. It is the template for all of them, and what
+// differs between them is in `KINDS` in the script below. A link marked
+// data-programme-sheet, data-grant-sheet or data-award-sheet opens it (the content
+// is fetched from /programme-sheet/<slug>, /grant-sheet/<slug> or /award-sheet/<slug>),
+// so the visitor never leaves the awards page, and the address becomes
+// the fuller page's address with a # for the first / after /awards: an award is
+// /awards#<slug>, a programme /awards#programmes/<slug> and a grant /awards#grants/<slug>.
+// The panel can expand into the fuller page, and expanded it lives at /awards/<slug>,
+// /awards/programmes/<slug> or /awards/grants/<slug>. That address is what "Copy link"
+// copies, and opening it directly renders the awards page with the sheet already open
+// and expanded. Opening the # address opens the sheet too.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
+import AwardView from "@components/awards/award/AwardView.astro";
 import GrantView from "@components/awards/grant/GrantView.astro";
 import ProgrammeView from "@components/awards/programme/ProgrammeView.astro";
 import type { Award } from "@data/awards";
@@ -24,6 +27,8 @@ interface Props {
     programme?: ProgrammeEntry;
     /** The grant to show open and expanded instead, when its address was opened directly. */
     grant?: AwardGrant;
+    /** Or the award. */
+    award?: Award;
     /** The grants' and programmes' criteria, which a sheet compares its own with. */
     grantColumns?: CompareColumn[];
     programmeColumns?: CompareColumn[];
@@ -33,8 +38,8 @@ interface Props {
     awards?: Award[];
 }
 
-const { programme, grant, grantColumns = [], programmeColumns = [], sessions = [], awards = [] } = Astro.props;
-const landed = programme ?? grant;
+const { programme, grant, award, grantColumns = [], programmeColumns = [], sessions = [], awards = [] } = Astro.props;
+const landed = programme ?? grant ?? award;
 
 // The colour of what is shown, so the bar can pick it up (the script sets it for one loaded later).
 // A grant has no colour of its own, so it is violet.
@@ -53,7 +58,7 @@ const button =
         data-sheet
         data-landed={landed ? "" : undefined}
         data-expanded={landed ? "true" : "false"}
-        aria-label={programme?.title ?? grant?.title ?? "Award programme"}
+        aria-label={programme?.title ?? grant?.title ?? award?.name ?? "Award programme"}
         style={accentStyle}
         class="group/sheet fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-none border-l border-white/10 bg-violet-975 p-0 text-violet-50 shadow-2xl shadow-black/50 sm:w-136 sm:data-[expanded=true]:w-[min(80rem,calc(100vw-3rem))]"
     >
@@ -79,6 +84,7 @@ const button =
             <div data-body>
                 {programme && <ProgrammeView programme={programme} sessions={sessions} awards={awards} columns={programmeColumns} />}
                 {grant && <GrantView grant={grant} columns={grantColumns} awards={awards} />}
+                {award && <AwardView award={award} awards={awards} />}
             </div>
         </div>
     </dialog>
@@ -168,7 +174,7 @@ const button =
 <script>
     import "./compare.ts";
 
-    type Kind = "programme" | "grant";
+    type Kind = "programme" | "grant" | "award";
     type Ref = { kind: Kind; slug: string };
 
     /** `base` is the page the sheet sits on, and `landed` marks a sheet that was open when the page was loaded. */
@@ -177,8 +183,9 @@ const button =
     // What differs between the things the sheet can show. To show something new, add it here and give it a
     // fragment route and a view (and the page that opens it expanded).
     const KINDS: Record<Kind, { trigger: string; fragment: string; page: string; hash: string; name: string }> = {
-        programme: { trigger: "programmeSheet", fragment: "/programme-sheet/", page: "/awards/programmes/", hash: "", name: "programme" },
+        programme: { trigger: "programmeSheet", fragment: "/programme-sheet/", page: "/awards/programmes/", hash: "programmes/", name: "programme" },
         grant: { trigger: "grantSheet", fragment: "/grant-sheet/", page: "/awards/grants/", hash: "grants/", name: "grant" },
+        award: { trigger: "awardSheet", fragment: "/award-sheet/", page: "/awards/", hash: "", name: "award" },
     };
 
     const SKELETON = `<div class="animate-pulse space-y-4 px-6 pt-28 pb-12 @3xl:px-10" aria-hidden="true">
@@ -270,7 +277,7 @@ const button =
                 return;
             }
 
-            // Opened at /awards#<slug>
+            // Opened at /awards#<slug>, /awards#programmes/<slug> or /awards#grants/<slug>
             const ref = this.#hashRef();
             if (ref) this.#openFromHash(ref);
         }
@@ -297,16 +304,22 @@ const button =
             if (shift) pill.style.transform = `translateX(${Math.round(shift)}px)`;
         }
 
-        // The #fragment of the address, unless it points at something on the page (such as #apply): then it may name a programme or, as grants/<slug>, a grant
+        // The #fragment of the address, unless it points at something on the page (such as #apply): then it names what to
+        // open. It is the full address after /awards: programmes/<slug>, grants/<slug>, or just an award's <slug>.
         #hashRef(): Ref | null {
             const hash = decodeURIComponent(location.hash.slice(1));
             if (!hash || document.getElementById(hash)) return null;
-            const grant = KINDS.grant.hash;
-            return hash.startsWith(grant) ? { kind: "grant", slug: hash.slice(grant.length) } : { kind: "programme", slug: hash };
+            const kinds = Object.keys(KINDS) as Kind[];
+            for (const kind of kinds) {
+                const prefix = KINDS[kind].hash;
+                if (prefix && hash.startsWith(prefix)) return { kind, slug: hash.slice(prefix.length) };
+            }
+            const bare = kinds.find((kind) => KINDS[kind].hash === "");
+            return bare ? { kind: bare, slug: hash } : null;
         }
 
         #triggerRef(event: Event): Ref | null {
-            const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[data-programme-sheet], a[data-grant-sheet]");
+            const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[data-programme-sheet], a[data-grant-sheet], a[data-award-sheet]");
             if (!link) return null;
             for (const kind of Object.keys(KINDS) as Kind[]) {
                 const slug = link.dataset[KINDS[kind].trigger];

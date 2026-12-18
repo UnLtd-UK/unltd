@@ -1,6 +1,6 @@
 ---
-// The awards page. It is also what /awards/programmes/<slug> and /awards/grants/<slug>
-// render behind the expanded sheet, so a programme or grant always reads as part of this page.
+// The awards page. It is also what /awards/programmes/<slug>, /awards/grants/<slug> and /awards/<slug>
+// render behind the expanded sheet, so a programme, grant or award always reads as part of this page.
 import type { Award } from "@data/awards";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 import type { AwardGrant } from "@lib/award-entry";
@@ -15,12 +15,14 @@ interface Props {
     programme?: ProgrammeEntry;
     /** Opens this grant's sheet, expanded. */
     grant?: AwardGrant;
+    /** Opens this award's sheet, expanded. */
+    award?: Award;
     /** The grants' and programmes' criteria, which the sheet compares its own with. */
     grantColumns?: CompareColumn[];
     programmeColumns?: CompareColumn[];
 }
 
-const { awards, data, programme, grant, grantColumns, programmeColumns } = Astro.props;
+const { awards, data, programme, grant, award, grantColumns, programmeColumns } = Astro.props;
 const { faqs, rounds, programmeEvents, welshGovernmentLogo } = data;
 
 const description =
@@ -45,8 +47,8 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
 ---
 
 <Template
-    name={programme?.title ?? (grant ? `${grant.title} grant` : "Awards")}
-    description={programme?.summary || grant?.subtitle || description}
+    name={programme?.title ?? (grant ? `${grant.title} grant` : (award?.name ?? "Awards"))}
+    description={programme?.summary || grant?.subtitle || (award ? `The criteria and support for the ${award.name}.` : description)}
     rounds={rounds}
 >
     <Container>
@@ -82,5 +84,5 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
     <Container id="application-assistance" class="bg-violet-900 py-16 mt-8">
         <Sessions faqs={faqs} programmeEvents={programmeEvents} welshGovernmentLogo={welshGovernmentLogo} />
     </Container>
-    <Sheet programme={programme} grant={grant} grantColumns={grantColumns} programmeColumns={programmeColumns} sessions={programme ? sessionsForProgramme(programme.title, programmeEvents) : []} awards={awards} />
+    <Sheet programme={programme} grant={grant} award={award} grantColumns={grantColumns} programmeColumns={programmeColumns} sessions={programme ? sessionsForProgramme(programme.title, programmeEvents) : []} awards={awards} />
 </Template>

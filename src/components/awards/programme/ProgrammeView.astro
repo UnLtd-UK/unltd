@@ -50,7 +50,7 @@ const awards = allAwards
     .map((award) => {
         const at = award.name.indexOf(programme.title);
         return {
-            code: award.code,
+            slug: award.slug,
             // The award's name without the programme's on the end: "Starting Up Award"
             name: at > 0 ? award.name.slice(0, at).trim() : award.name,
             amount: new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 }).format(
@@ -309,10 +309,11 @@ const comingSoon = {
                                 )}
                                 <p class:list={["text-sm/6 text-violet-300", award.uses.length > 0 && "mt-4"]}>
                                     <a
-                                        href={`/awards/eligibility-criteria#${award.code}`}
+                                        href={`/awards/${award.slug}`}
+                                        data-award-sheet={award.slug}
                                         class="underline decoration-(--a-400) underline-offset-4 hover:text-violet-100"
                                     >
-                                        View full eligibility criteria
+                                        View eligibility criteria
                                     </a>
                                 </p>
                             </div>

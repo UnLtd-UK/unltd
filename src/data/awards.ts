@@ -22,22 +22,27 @@ export interface ProgrammeService {
 
 export interface Programme {
     name: string;
-    code: string;
     slug: string;
     colour: string;
     description: string;
 }
 
-/** An award's eligibility: the grant's criteria, overridden by the programme's, overridden by the product's own. */
+/**
+ * An award's eligibility. The entrepreneur and venture criteria are the grant's, overridden by the
+ * programme's, overridden by the product's own. The award criteria (such as the Awards someone
+ * has had before) are only ever the product's own.
+ */
 export interface AwardEligibility {
     entrepreneur: ProgrammeCriterion[];
     venture: ProgrammeCriterion[];
+    award: ProgrammeCriterion[];
 }
 
 export interface Award {
     /** EmDash product id. */
     id: string;
-    code: string;
+    /** The award's address, from its name, as in /awards/<slug>. */
+    slug: string;
     name: string;
     /** The grant's address, as in /awards/grants/<slug>. */
     grantSlug: string;
@@ -82,29 +87,8 @@ async function fetchAwards(): Promise<Award[]> {
 export const awards: Award[] = await fetchAwards();
 
 /**
- * Helper to get an award by its code
- */
-export const getAwardByCode = (code: string): Award | undefined => {
-    return awards.find(award => award.code === code);
-};
-
-/**
- * Helper to get multiple awards by codes
- */
-export const getAwardsByCodes = (codes: string[]): Award[] => {
-    return codes.map(code => getAwardByCode(code)).filter((a): a is Award => a !== undefined);
-};
-
-/**
  * Helper to get an award by its name
  */
 export const getAwardByName = (name: string): Award | undefined => {
     return awards.find(award => award.name === name);
-};
-
-/**
- * Helper to get awards by programme code
- */
-export const getAwardsByProgramme = (code: string): Award[] => {
-    return awards.filter(award => award.programme.code === code);
 };

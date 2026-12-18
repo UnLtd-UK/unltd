@@ -1,0 +1,30 @@
+---
+import AwardView from "@components/awards/award/AwardView.astro";
+import { getAwards } from "@lib/awards-runtime";
+import { CMS_PAGE_CACHE } from "@lib/route-cache";
+
+// The award as shown in the sheet on the awards page: just the award, without
+// the site's header and footer, fetched when a visitor opens it. Not for search
+// engines (the award's own page, /awards/<slug>, is).
+export const prerender = false;
+export const partial = true;
+
+const slug = Astro.params.slug;
+if (!slug) return new Response(null, { status: 404 });
+
+const { awards, cacheHints } = await getAwards();
+const award = awards.find((item) => item.slug === slug);
+if (!award) return new Response(null, { status: 404 });
+
+Astro.response.headers.set("X-Robots-Tag", "noindex");
+if (Astro.cache?.enabled) {
+    const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";
+    if (editing) Astro.cache.set(false);
+    else {
+        cacheHints.forEach((hint) => Astro.cache.set(hint));
+        Astro.cache.set(CMS_PAGE_CACHE);
+    }
+}
+---
+
+<AwardView award={award} awards={awards} />

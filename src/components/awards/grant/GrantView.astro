@@ -35,7 +35,7 @@ const maximum = new Intl.NumberFormat("en-GB", { style: "currency", currency: "G
 // Starting Up before Scaling Up, as the awards come in
 const awards = allAwards
     .filter((award) => award.grantSlug === grant.slug)
-    .map((award) => ({ code: award.code, name: award.name }));
+    .map((award) => ({ slug: award.slug, name: award.name }));
 
 const criteria = [
     { heading: "Social entrepreneur", rows: grant.entrepreneurCriteria },
@@ -113,10 +113,11 @@ const empty = "rounded-2xl border border-dashed border-white/20 px-6 py-10 text-
                             <h3 class="text-base/5 font-bold text-violet-50">{award.name}</h3>
                             <p class="mt-2 text-sm/6 text-violet-300">
                                 <a
-                                    href={`/awards/eligibility-criteria#${award.code}`}
+                                    href={`/awards/${award.slug}`}
+                                    data-award-sheet={award.slug}
                                     class="underline decoration-(--a-400) underline-offset-4 hover:text-violet-100"
                                 >
-                                    View full eligibility criteria
+                                    View eligibility criteria
                                 </a>
                             </p>
                         </li>

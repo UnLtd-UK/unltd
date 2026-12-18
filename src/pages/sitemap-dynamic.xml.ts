@@ -4,10 +4,11 @@ import { getPageSlugs } from "@lib/pages-runtime";
 import { getResourceGroups } from "@lib/resources-runtime";
 import { getAllEmails } from "@lib/emails-runtime";
 import { getAllNewsletters } from "@lib/newsletters-runtime";
+import { getAwards } from "@lib/awards-runtime";
 import { getGrants } from "@lib/grants-runtime";
 import { getProgrammeSlugs } from "@lib/programmes-runtime";
 
-// The blog, CMS pages, resources, programmes, grants, newsletters and contact pages are rendered on demand, so the sitemap integration
+// The blog, CMS pages, resources, programmes, grants, awards, newsletters and contact pages are rendered on demand, so the sitemap integration
 // can't see them at build time. This lists them from EmDash; the integration
 // links to it from sitemap-index.xml (see `customSitemaps` in astro.config.mjs).
 export const prerender = false;
@@ -24,6 +25,7 @@ export const GET: APIRoute = async ({ site, cache }) => {
     { newsletters, cacheHints: newsletterHints },
     { slugs: programmeSlugs, cacheHints: programmeHints },
     { grants, cacheHints: grantHints },
+    { awards, cacheHints: awardHints },
   ] = await Promise.all([
     getAllPosts(),
     getPageSlugs(),
@@ -32,9 +34,10 @@ export const GET: APIRoute = async ({ site, cache }) => {
     getAllNewsletters(),
     getProgrammeSlugs(),
     getGrants(),
+    getAwards(),
   ]);
   if (cache?.enabled) {
-    [...postHints, ...pageHints, ...resourceHints, ...emailHints, ...newsletterHints, ...programmeHints, ...grantHints].forEach((hint) => cache.set(hint));
+    [...postHints, ...pageHints, ...resourceHints, ...emailHints, ...newsletterHints, ...programmeHints, ...grantHints, ...awardHints].forEach((hint) => cache.set(hint));
     cache.set({ maxAge: 3600, swr: 86400 });
   }
 
@@ -46,6 +49,7 @@ export const GET: APIRoute = async ({ site, cache }) => {
     ...groups.filter((group) => !group.hidden).flatMap((group) => group.resources.map((resource) => ({ path: resource.href }))),
     ...programmeSlugs.map((slug) => ({ path: `/awards/programmes/${slug}` })),
     ...grants.map((grant) => ({ path: `/awards/grants/${grant.slug}` })),
+    ...awards.map((award) => ({ path: `/awards/${award.slug}` })),
     { path: "/contact" },
     ...emails.map((email) => ({ path: `/contact/${email.slug}` })),
     { path: "/newsletters" },
