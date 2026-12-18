@@ -13,6 +13,7 @@ import type { Award } from "@data/awards";
 import type { Event } from "@data/eventCollections";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 import type { CompareColumn } from "@lib/criteria-compare";
+import { programmeName } from "@lib/names";
 
 interface Props {
     programme: ProgrammeEntry;
@@ -121,7 +122,7 @@ const comingSoon = {
 <SheetLayout
     kind="programme"
     slug={programme.slug}
-    title={title}
+    title={programmeName(title)}
     headingId="programme-title"
     tabsLabel="About this programme"
     tabs={tabs}
@@ -133,7 +134,7 @@ const comingSoon = {
             id="programme-title"
             class="mt-4 max-w-4xl text-3xl font-extrabold tracking-tight text-balance text-violet-50"
         >
-            {title}
+            {programmeName(title)}
         </h1>
         {subtitle && <p class="mt-5 max-w-2xl text-lg/8 text-violet-200">{subtitle}</p>}
         {

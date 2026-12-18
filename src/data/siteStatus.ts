@@ -2,6 +2,7 @@ import { createEmDashClient, emdashRequest, referenceChildIds } from "../lib/emd
 import { accentFor } from "../lib/accent.ts";
 import { toGrant } from "../lib/award-entry.ts";
 import { toPartner, type Partner } from "../lib/partners.ts";
+import { grantName, programmeName } from "../lib/names.ts";
 import { roundName } from "../lib/round-name.ts";
 import { type ShowcaseItem, type SiteStatus, type StatusRound } from "../lib/site-status.ts";
 import { awards } from "./awards.ts";
@@ -66,7 +67,7 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
       return {
         kind: "programme" as const,
         id: programme.slug,
-        name: programme.title,
+        name: programmeName(programme.title),
         href: `/awards/programmes/${programme.slug}`,
         summary: programme.summary,
         amount: "",
@@ -105,7 +106,7 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
     grantItems.push({
       kind: "grant",
       id: grant.slug,
-      name: grant.title,
+      name: grantName(grant.title),
       href: `/awards/grants/${grant.slug}`,
       summary: grant.subtitle,
       amount: grant.maximum ? money(grant.maximum) : "",

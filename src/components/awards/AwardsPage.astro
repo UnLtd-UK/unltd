@@ -8,6 +8,7 @@ import type { AwardGrant } from "@lib/award-entry";
 import type { CompareColumn } from "@lib/criteria-compare";
 import type { AwardsPageData } from "@lib/awards-page";
 import { sessionsForProgramme } from "@lib/event-helpers";
+import { grantName, programmeName } from "@lib/names";
 
 interface Props {
     awards: Award[];
@@ -31,7 +32,7 @@ const { faqs, rounds, programmeEvents, welshGovernmentLogo } = data;
 const description =
     "You have an idea, or you are already creating positive social impact with your venture and are looking to develop. We combine funding and support specifically tailored to you.";
 
-const breadcrumbs = [{ name: "Awards", path: "/awards" }];
+const breadcrumbs = [{ name: "Awards", path: "/awards", icon: "medal" }];
 
 // LAYOUT
 import Template from "@layouts/Template.astro";
@@ -51,7 +52,7 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
 ---
 
 <Template
-    name={programme?.title ?? (grant ? `${grant.title} grant` : (award?.name ?? (compare ? "Compare eligibility criteria" : "Awards")))}
+    name={programme ? programmeName(programme.title) : (grant ? grantName(grant.title) : (award?.name ?? (compare ? "Compare eligibility criteria" : "Awards")))}
     description={programme?.summary || grant?.subtitle || (award ? `The criteria and support for the ${award.name}.` : compare ? "Every UnLtd Award's eligibility criteria side by side." : description)}
     rounds={rounds}
 >

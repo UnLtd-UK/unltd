@@ -1,5 +1,6 @@
 import type { Award } from "../data/awards.ts";
 import type { ProgrammeCriterion } from "../data/programmes.ts";
+import { awardName, withKind } from "./names.ts";
 import { toCriteria } from "./programme-entry.ts";
 
 /** A grant, as an award needs it. */
@@ -93,9 +94,9 @@ export function toAward(
   if (!programme) console.warn(`Product "${title}" has no programme in EmDash`);
   if (!grant) console.warn(`Product "${title}" has no grant in EmDash`);
 
-  // An award is named from its grant and programme ("Starting Up Funding Futures Award"), so renaming either
+  // An award is named from its grant and programme ("Starting Up Funding Futures award", see names.ts), so renaming either
   // renames the award. The product's own title is only a label for editors, and the name if it has no grant or programme.
-  const name = grant && programme ? `${grant.title} ${programme.title} Award`.replace(/\s+/g, " ").trim() : title;
+  const name = grant && programme ? awardName(grant.title, programme.title) : withKind(title, "award");
   if (!name) {
     console.warn(`Product ${item.id} has no grant, programme or title, skipping it`);
     return null;

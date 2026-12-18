@@ -10,6 +10,7 @@ import EligibilityCompare from "@components/awards/sheet/EligibilityCompare.astr
 import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import type { Award } from "@data/awards";
 import { accentFor } from "@lib/accent";
+import { grantName } from "@lib/names";
 import type { AwardGrant } from "@lib/award-entry";
 import type { CompareColumn } from "@lib/criteria-compare";
 
@@ -54,7 +55,7 @@ const empty = "rounded-2xl border border-dashed border-white/20 px-6 py-10 text-
 <SheetLayout
     kind="grant"
     slug={grant.slug}
-    title={grant.title}
+    title={grantName(grant.title)}
     headingId="grant-title"
     tabsLabel="About this grant"
     tabs={tabs}
@@ -63,7 +64,7 @@ const empty = "rounded-2xl border border-dashed border-white/20 px-6 py-10 text-
     <Fragment slot="header">
         <p class="text-sm font-semibold text-(--a-300)">Award grant</p>
         <h1 id="grant-title" class="mt-4 max-w-4xl text-3xl font-extrabold tracking-tight text-balance text-violet-50">
-            {grant.title}
+            {grantName(grant.title)}
         </h1>
         {grant.subtitle && <p class="mt-5 max-w-2xl text-lg/8 text-violet-200">{grant.subtitle}</p>}
         {

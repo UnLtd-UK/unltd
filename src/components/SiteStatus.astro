@@ -198,11 +198,14 @@ const pill =
         return `<span class="font-semibold ${tone}">${item.left!.toLocaleString("en-GB")} of ${capacity.toLocaleString("en-GB")}</span> places left`;
     };
 
+    // The card's eyebrow, like "Award grant" above a drawer's title: it says what is new, and the name below says which
     const KIND_LABEL: Record<ShowcaseItem["kind"], string> = {
         programme: "New programme",
         grant: "New grant",
         award: "New award",
     };
+    // In the bar's one line the name says the kind already
+    const NEW_LABEL = "New";
     const SHEET_ATTRIBUTE: Record<ShowcaseItem["kind"], string> = {
         programme: "data-programme-sheet",
         grant: "data-grant-sheet",
@@ -293,7 +296,7 @@ const pill =
         #renderLead(items: RoundStatusItem[]) {
             if (items.length === 0) {
                 const first = this.#showcase[0];
-                this.#lead.innerHTML = `<span class="min-w-0 truncate"><strong class="font-semibold">${escapeHtml(KIND_LABEL[first.kind])}:</strong> ${escapeHtml(first.name)}</span>`;
+                this.#lead.innerHTML = `<span class="min-w-0 truncate"><strong class="font-semibold">${NEW_LABEL}:</strong> ${escapeHtml(first.name)}</span>`;
                 return;
             }
 

@@ -40,7 +40,7 @@ const columns = awardColumns([award, ...listedAwards(awards).filter((item) => it
 const criteria = [
     { heading: "Social entrepreneur", icon: "user", rows: award.eligibility.entrepreneur },
     { heading: "Social venture", icon: "buildings", rows: award.eligibility.venture },
-    { heading: "This award", icon: "trophy", rows: award.eligibility.award },
+    { heading: "This award", icon: "medal", rows: award.eligibility.award },
 ].filter((group) => group.rows.length > 0);
 
 const tabs = [
