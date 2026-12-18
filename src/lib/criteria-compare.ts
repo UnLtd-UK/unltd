@@ -1,6 +1,7 @@
 import type { Award } from "../data/awards.ts";
 import type { ProgrammeCriterion } from "../data/programmes.ts";
 import type { AwardGrant } from "./award-entry.ts";
+import { grantName, programmeName } from "./names.ts";
 
 // What the sheet's comparison (sheet/compare.ts) reads: the things that can be
 // compared, each a title and its rows of criteria. A comparison is always of
@@ -26,7 +27,7 @@ export interface ProgrammeCriteria {
 export function grantColumns(grants: AwardGrant[]): CompareColumn[] {
   return grants.map((grant) => ({
     slug: grant.slug,
-    title: grant.title,
+    title: grantName(grant.title),
     rows: [...grant.entrepreneurCriteria, ...grant.ventureCriteria],
   }));
 }
@@ -35,7 +36,7 @@ export function grantColumns(grants: AwardGrant[]): CompareColumn[] {
 export function programmeColumns(programmes: ProgrammeCriteria[]): CompareColumn[] {
   return programmes.map((programme) => ({
     slug: programme.slug,
-    title: programme.title,
+    title: programmeName(programme.title),
     rows: [...programme.entrepreneurCriteria, ...programme.ventureCriteria],
   }));
 }

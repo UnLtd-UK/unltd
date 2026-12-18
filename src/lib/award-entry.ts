@@ -1,5 +1,6 @@
 import type { Award } from "../data/awards.ts";
 import type { ProgrammeCriterion } from "../data/programmes.ts";
+import { awardName, withKind } from "./names.ts";
 import { toCriteria } from "./programme-entry.ts";
 
 /** A grant, as an award needs it. */
@@ -13,6 +14,8 @@ export interface AwardGrant {
   usage: string[];
   entrepreneurCriteria: ProgrammeCriterion[];
   ventureCriteria: ProgrammeCriterion[];
+  /** Ticked "Show in site notice": promoted in the status bar on every page. */
+  inNotice: boolean;
 }
 
 /** A programme with its services, as an award needs it. */
@@ -74,6 +77,7 @@ export const toGrant = (data: Record<string, any>): AwardGrant => ({
   usage: ((data.usage as string[] | null) ?? []).map(String),
   entrepreneurCriteria: toCriteria(data.entrepreneur_criteria),
   ventureCriteria: toCriteria(data.venture_criteria),
+  inNotice: isTicked(data.show_in_notice),
 });
 
 /**
@@ -90,9 +94,9 @@ export function toAward(
   if (!programme) console.warn(`Product "${title}" has no programme in EmDash`);
   if (!grant) console.warn(`Product "${title}" has no grant in EmDash`);
 
-  // An award is named from its grant and programme ("Starting Up Funding Futures Award"), so renaming either
+  // An award is named from its grant and programme ("Starting Up Funding Futures award", see names.ts), so renaming either
   // renames the award. The product's own title is only a label for editors, and the name if it has no grant or programme.
-  const name = grant && programme ? `${grant.title} ${programme.title} Award`.replace(/\s+/g, " ").trim() : title;
+  const name = grant && programme ? awardName(grant.title, programme.title) : withKind(title, "award");
   if (!name) {
     console.warn(`Product ${item.id} has no grant, programme or title, skipping it`);
     return null;
@@ -103,9 +107,9 @@ export function toAward(
   return {
     id: item.id,
     slug: slugify(name),
-    // Products not ticked "Show on the awards page" are unlisted: published in EmDash and reachable by their
-    // address, but kept out of every list, so an award can be ready before it is shown off
+    // Products not ticked "Show on the awards page" are only left out of the cards in the "Our Awards" section
     listed: isTicked(item.data.show_on_awards_page),
+    inNotice: isTicked(item.data.show_in_notice),
     name,
     grantSlug: grant?.slug ?? "",
     grantTitle: grant?.title ?? "",
@@ -136,7 +140,7 @@ export function toAward(
   };
 }
 
-/** The awards that are listed (see Award.listed): the ones the site shows off in its lists. */
+/** The awards shown as cards in the "Our Awards" section (see Award.listed). */
 export const listedAwards = (awards: Award[]) => awards.filter((award) => award.listed);
 
 // The programme that tells the story of the endowment that funds UnLtd

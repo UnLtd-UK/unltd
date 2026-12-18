@@ -5,11 +5,13 @@
 // have it, and the eligibility criteria that are its own. The least it
 // gives (the "Minimum" field) is not shown yet.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
+import Availability from "@components/awards/sheet/Availability.astro";
 import Criteria from "@components/awards/sheet/Criteria.astro";
 import EligibilityCompare from "@components/awards/sheet/EligibilityCompare.astro";
 import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import type { Award } from "@data/awards";
 import { accentFor } from "@lib/accent";
+import { grantName } from "@lib/names";
 import type { AwardGrant } from "@lib/award-entry";
 import type { CompareColumn } from "@lib/criteria-compare";
 
@@ -34,7 +36,7 @@ const maximum = new Intl.NumberFormat("en-GB", { style: "currency", currency: "G
 
 // Starting Up before Scaling Up, as the awards come in
 const awards = allAwards
-    .filter((award) => award.listed && award.grantSlug === grant.slug)
+    .filter((award) => award.grantSlug === grant.slug)
     .map((award) => ({ slug: award.slug, name: award.name }));
 
 const criteria = [
@@ -54,7 +56,7 @@ const empty = "rounded-2xl border border-dashed border-white/20 px-6 py-10 text-
 <SheetLayout
     kind="grant"
     slug={grant.slug}
-    title={grant.title}
+    title={grantName(grant.title)}
     headingId="grant-title"
     tabsLabel="About this grant"
     tabs={tabs}
@@ -63,9 +65,13 @@ const empty = "rounded-2xl border border-dashed border-white/20 px-6 py-10 text-
     <Fragment slot="header">
         <p class="text-sm font-semibold text-(--a-300)">Award grant</p>
         <h1 id="grant-title" class="mt-4 max-w-4xl text-3xl font-extrabold tracking-tight text-balance text-violet-50">
-            {grant.title}
+            {grantName(grant.title)}
         </h1>
         {grant.subtitle && <p class="mt-5 max-w-2xl text-lg/8 text-violet-200">{grant.subtitle}</p>}
+        <Availability
+            awardSlugs={allAwards.filter((award) => award.grantSlug === grant.slug).map((award) => award.slug)}
+            awardsTab={awards.length > 0}
+        />
         {
             grant.maximum > 0 && (
                 <p class="mt-7">

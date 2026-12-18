@@ -67,7 +67,7 @@ export function buildEligibility(awards: Award[]) {
     const eligibilityData: EligibilityCategory[] = [
         { name: "Social entrepreneur", heading: "Social entrepreneur requirements", icon: "user", criteria: buildCriteria("entrepreneur") },
         { name: "Social venture", heading: "Social venture requirements", icon: "buildings", criteria: buildCriteria("venture") },
-        { name: "This award", heading: "Award requirements", icon: "trophy", criteria: buildCriteria("award") },
+        { name: "This award", heading: "Award requirements", icon: "medal", criteria: buildCriteria("award") },
     ];
 
     return { awardKeys: awards.map((award) => award.slug), eligibilityData };

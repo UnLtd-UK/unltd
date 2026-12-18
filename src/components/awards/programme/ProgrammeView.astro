@@ -5,6 +5,7 @@
 import PortableContent from "@components/emdash/PortableContent.astro";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import Video from "@components/awards/programme/content/Video.astro";
+import Availability from "@components/awards/sheet/Availability.astro";
 import Criteria from "@components/awards/sheet/Criteria.astro";
 import EligibilityCompare from "@components/awards/sheet/EligibilityCompare.astro";
 import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
@@ -13,6 +14,7 @@ import type { Award } from "@data/awards";
 import type { Event } from "@data/eventCollections";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 import type { CompareColumn } from "@lib/criteria-compare";
+import { programmeName } from "@lib/names";
 
 interface Props {
     programme: ProgrammeEntry;
@@ -46,7 +48,7 @@ const eligibilityNote = "This programme lists only the criteria it changes. The 
 // not been filled in yet says so rather than going missing
 // Starting Up before Scaling Up, as the awards come in
 const awards = allAwards
-    .filter((award) => award.listed && award.programme.slug === programme.slug)
+    .filter((award) => award.programme.slug === programme.slug)
     .map((award) => {
         const at = award.name.indexOf(programme.title);
         return {
@@ -121,7 +123,7 @@ const comingSoon = {
 <SheetLayout
     kind="programme"
     slug={programme.slug}
-    title={title}
+    title={programmeName(title)}
     headingId="programme-title"
     tabsLabel="About this programme"
     tabs={tabs}
@@ -133,9 +135,13 @@ const comingSoon = {
             id="programme-title"
             class="mt-4 max-w-4xl text-3xl font-extrabold tracking-tight text-balance text-violet-50"
         >
-            {title}
+            {programmeName(title)}
         </h1>
         {subtitle && <p class="mt-5 max-w-2xl text-lg/8 text-violet-200">{subtitle}</p>}
+        <Availability
+            awardSlugs={allAwards.filter((award) => award.programme.slug === programme.slug).map((award) => award.slug)}
+            awardsTab={awards.length > 0}
+        />
         {
             hasDates && (
                 <div role="group" aria-label="When this programme runs" class="mt-7 max-w-md">

@@ -21,6 +21,7 @@ import type { Award } from "@data/awards";
 import type { Event } from "@data/eventCollections";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 import { accentFor } from "@lib/accent";
+import { grantName, programmeName } from "@lib/names";
 import type { AwardGrant } from "@lib/award-entry";
 import type { CompareColumn } from "@lib/criteria-compare";
 
@@ -60,7 +61,7 @@ const button =
         data-sheet
         data-landed={landed ? "" : undefined}
         data-expanded={landed ? "true" : "false"}
-        aria-label={programme?.title ?? grant?.title ?? award?.name ?? "Award programme"}
+        aria-label={programme ? programmeName(programme.title) : grant ? grantName(grant.title) : (award?.name ?? "Award programme")}
         style={accentStyle}
         class="group/sheet fixed inset-x-0 top-auto bottom-0 m-0 h-[calc(100dvh-1.5rem)] max-h-none w-full max-w-none overflow-hidden rounded-t-4xl border border-b-0 border-white/10 bg-violet-975 p-0 text-violet-50 shadow-2xl shadow-black/50 sm:inset-x-auto sm:top-3 sm:right-3 sm:bottom-auto sm:w-136 sm:rounded-4xl sm:border-b sm:data-[expanded=true]:w-[min(80rem,calc(100vw-1.5rem))]"
     >

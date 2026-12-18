@@ -1,0 +1,457 @@
+---
+// One bar at the top of every page for everything worth knowing right now: the application rounds
+// that are open or about to be, and the programmes, grants and awards being promoted. The bar says the
+// most pressing thing in a line, and opens into a panel with every round on a shared timeline (so
+// rounds running at the same time can be seen overlapping) beside what is new.
+//
+// What it shows is read from EmDash when the site is built (see data/siteStatus.ts) and sent with every
+// page, so showing it costs no request; a change in EmDash shows after the next daily build. Only the
+// countdowns are worked out in the browser, so they are right on the day. Programmes, grants and awards
+// are promoted by ticking "Show in site notice" on them in EmDash.
+//
+// It is built from the same pieces as the programme, grant and award sheets on the awards page (see
+// sheet/SheetLayout.astro and programme/DateTile.astro): the violet surface with its softly glowing
+// colour, accent-coloured eyebrows, bold section headings, divided lists, the calendar tile, the
+// "Up to" figure, pill buttons and bordered cards. The colours come from the same --a-* variables;
+// the bar itself is violet, as a grant is, and each promoted programme or award brings its own.
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import { accentFor } from "@lib/accent";
+import type { SiteStatus } from "@lib/site-status";
+
+interface Props {
+    status: SiteStatus;
+    awardsUrl?: string;
+    /** Whether to promote programmes, grants and awards; the rounds are always shown. */
+    showcase?: boolean;
+}
+
+const { status, awardsUrl = "/awards", showcase = true } = Astro.props;
+
+// On the awards pages a link to the awards page has nowhere to go
+const path = Astro.url.pathname.replace(/\/$/, "");
+const onAwards = path === awardsUrl || path.startsWith(`${awardsUrl}/`);
+
+// Escaped so that nothing in the data can end the script tag it sits in
+const data = JSON.stringify(status).replace(/</g, "\\u003c");
+
+const accentStyle = Object.entries(accentFor("violet"))
+    .map(([shade, color]) => `--a-${shade}: ${color}`)
+    .join("; ");
+
+// The sheet's own pill button
+const pill =
+    "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-violet-200 transition-colors hover:bg-white/10 hover:text-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200";
+---
+
+<site-status
+    data-awards-url={awardsUrl}
+    data-on-awards={onAwards ? "" : undefined}
+    data-showcase={showcase ? "" : undefined}
+    style={accentStyle}
+    class="site-status group/status relative isolate block border-b border-white/10 bg-violet-975 text-violet-50"
+>
+    <script is:inline type="application/json" data-status set:html={data} />
+
+    <!-- The sheet's glow: the colour at the top right, a deeper shade at the bottom left, fading out downwards -->
+    <div
+        aria-hidden="true"
+        class="absolute inset-0 -z-10"
+        style="background: radial-gradient(40rem 22rem at 100% -10%, color-mix(in oklab, var(--a-500) 30%, transparent), transparent 70%), radial-gradient(30rem 16rem at -5% 100%, color-mix(in oklab, var(--a-800) 45%, transparent), transparent 70%); mask-image: linear-gradient(to bottom, #000 60%, transparent)"
+    >
+    </div>
+
+    <!-- Icons the script can't draw itself, rendered here as SVG -->
+    <template data-arrow><PhosphorIcon name="arrow-right" weight="bold" /></template>
+    <template data-calendar><PhosphorIcon name="calendar-blank" weight="bold" /></template>
+    <section aria-label="Applications and news">
+        <div class="mx-auto flex min-h-14 max-w-7xl items-center gap-x-3 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
+            <!-- Filled in by the script; before then it says what the bar is for -->
+            <div data-lead class="mr-1 flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+                <span class="font-semibold text-violet-50">Award applications</span>
+            </div>
+
+            <button
+                type="button"
+                data-toggle
+                aria-expanded="false"
+                aria-controls="site-status-panel"
+                hidden
+                class:list={["group/toggle shrink-0", pill]}
+            >
+                <span
+                    data-new
+                    hidden
+                    class="inline-flex min-w-5 items-center justify-center rounded-full bg-(--a-400)/20 px-1.5 text-xs/5 font-bold text-(--a-300)"
+                >
+                </span>
+                <span class="max-sm:sr-only">Details</span>
+                <PhosphorIcon
+                    name="caret-down"
+                    weight="bold"
+                    class="transition-transform duration-300 group-aria-expanded/toggle:rotate-180"
+                />
+            </button>
+
+            {
+                !onAwards && (
+                    <a href={awardsUrl} class:list={["shrink-0 max-lg:hidden", pill]}>
+                        View awards
+                        <PhosphorIcon name="arrow-right" weight="bold" />
+                    </a>
+                )
+            }
+
+            <!-- Always takes its place (and is only hidden, not removed) so Details doesn't move when the panel opens -->
+            <button
+                type="button"
+                data-close
+                aria-label="Close details"
+                class:list={["invisible shrink-0 group-data-open/status:visible", pill, "px-2"]}
+            >
+                <PhosphorIcon name="x" weight="bold" class="text-sm" />
+            </button>
+        </div>
+
+        <!-- Opens by growing from nothing to the height its content needs (see the styles below) -->
+        <div data-panel id="site-status-panel" class="site-status-panel grid">
+            <div class="min-h-0 overflow-hidden" data-inner inert>
+                <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                    <div data-grid class="grid gap-x-12 gap-y-12 pt-8 pb-10">
+                        <div data-rounds hidden></div>
+                        <div data-showcase hidden></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</site-status>
+
+<style is:global>
+    .site-status-panel {
+        grid-template-rows: 0fr;
+        transition: grid-template-rows 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .site-status[data-open] .site-status-panel {
+        grid-template-rows: 1fr;
+    }
+
+    /* A single ring that spreads from the dot of a round that is about to close */
+    @media (prefers-reduced-motion: no-preference) {
+        .site-status-pulse::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            background: inherit;
+            animation: site-status-pulse 2s ease-out infinite;
+        }
+    }
+    @keyframes site-status-pulse {
+        to {
+            transform: scale(3);
+            opacity: 0;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .site-status-panel {
+            transition-duration: 0.01ms;
+        }
+    }
+</style>
+
+<script>
+    import {
+        LOOKAHEAD_DAYS,
+        MAX_SHOWCASE,
+        currentTime,
+        availability,
+        dateParts,
+        monthTicks,
+        plural,
+        roundStatusItems,
+        sortShowcase,
+        type RoundStatusItem,
+        type ShowcaseItem,
+        type SiteStatus,
+        type Urgency,
+    } from "../lib/site-status";
+
+    // Remembers which promoted things the visitor has seen, so "new" only counts what they have not
+    const SEEN_KEY = "site-status-seen";
+    // The panel's timeline runs from today to this many days ahead
+    const WINDOW_DAYS = LOOKAHEAD_DAYS + 30;
+
+    const escapeHtml = (text: string) =>
+        text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+    const DOT: Record<Urgency, string> = {
+        urgent: "bg-red-400",
+        soon: "bg-amber-400",
+        normal: "bg-emerald-400",
+    };
+    const WHEN: Record<Urgency, string> = {
+        urgent: "text-red-300",
+        soon: "text-amber-300",
+        normal: "text-violet-200",
+    };
+    const dotFor = (item: RoundStatusItem) => (item.state === "upcoming" ? "bg-violet-300" : DOT[item.urgency]);
+
+    const PILL =
+        "inline-flex items-center rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-violet-200 transition-colors hover:bg-white/10 hover:text-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200";
+    const SECTION_HEADING = "text-2xl font-bold text-violet-50";
+
+    // What a round has room for, with the number said plainly and, when places are running out, in the round's colour
+    const placesHtml = (item: RoundStatusItem) => {
+        const capacity = item.round.capacity;
+        if (capacity <= 0) return "";
+        if (item.state === "upcoming") return `Takes up to ${capacity.toLocaleString("en-GB")} applications`;
+        const share = item.left! / capacity;
+        const tone = share <= 0.1 ? "text-red-300" : share <= 1 / 3 ? "text-amber-300" : "text-violet-50";
+        return `<span class="font-semibold ${tone}">${item.left!.toLocaleString("en-GB")} of ${capacity.toLocaleString("en-GB")}</span> places left`;
+    };
+
+    // The card's eyebrow, like "Award grant" above a drawer's title: it says what is new, and the name below says which
+    const KIND_LABEL: Record<ShowcaseItem["kind"], string> = {
+        programme: "New programme",
+        grant: "New grant",
+        award: "New award",
+    };
+    // In the bar's one line the name says the kind already
+    const NEW_LABEL = "New";
+    const SHEET_ATTRIBUTE: Record<ShowcaseItem["kind"], string> = {
+        programme: "data-programme-sheet",
+        grant: "data-grant-sheet",
+        award: "data-award-sheet",
+    };
+
+    function readSeen(): string[] {
+        try {
+            const seen = JSON.parse(localStorage.getItem(SEEN_KEY) || "[]");
+            return Array.isArray(seen) ? seen.map(String) : [];
+        } catch {
+            return [];
+        }
+    }
+
+    // The ids are only unique within a kind
+    const seenKey = (item: ShowcaseItem) => `${item.kind}/${item.id}`;
+
+    class SiteStatusBar extends HTMLElement {
+        #lead!: HTMLElement;
+        #toggle!: HTMLButtonElement;
+        #newBadge!: HTMLElement;
+        #inner!: HTMLElement;
+        #showcase: ShowcaseItem[] = [];
+
+        connectedCallback() {
+            this.#lead = this.querySelector("[data-lead]")!;
+            this.#toggle = this.querySelector("[data-toggle]")!;
+            this.#newBadge = this.querySelector("[data-new]")!;
+            this.#inner = this.querySelector("[data-inner]")!;
+
+            this.#toggle.addEventListener("click", () => this.#setOpen(!this.hasAttribute("data-open")));
+            this.querySelector("[data-close]")!.addEventListener("click", () => {
+                this.#setOpen(false);
+                // The close button is hidden once the panel is closed, so focus goes back to Details
+                this.#toggle.focus();
+            });
+            // A programme, grant or award opens in its sheet, which would otherwise sit over an open panel
+            this.addEventListener("click", (event) => {
+                if ((event.target as Element).closest("[data-programme-sheet], [data-grant-sheet], [data-award-sheet]")) this.#setOpen(false);
+            });
+            this.addEventListener("keydown", (event) => {
+                if (event.key === "Escape" && this.hasAttribute("data-open")) {
+                    this.#setOpen(false);
+                    this.#toggle.focus();
+                }
+            });
+            this.#load();
+        }
+
+        #load() {
+            let status: SiteStatus;
+            try {
+                status = JSON.parse(this.querySelector("[data-status]")!.textContent ?? "");
+            } catch {
+                return;
+            }
+
+            const path = location.pathname.replace(/\/$/, "") || "/";
+            const now = currentTime();
+            const items = roundStatusItems(status.rounds, now);
+            // Don't promote a thing on its own page
+            this.#showcase = this.hasAttribute("data-showcase")
+                ? sortShowcase(status.showcase.filter((item) => item.href !== path), now).slice(0, MAX_SHOWCASE)
+                : [];
+
+            if (items.length === 0 && this.#showcase.length === 0) return;
+
+            this.#renderLead(items);
+            this.#renderRounds(items, now);
+            this.#renderShowcase(now);
+            // Side by side when there is both to show; otherwise the one thing keeps a readable width
+            const both = items.length > 0 && this.#showcase.length > 0;
+            this.querySelector("[data-grid]")!.classList.add(...(both ? ["lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"] : ["lg:grid-cols-[minmax(0,48rem)]"]));
+            this.#toggle.hidden = false;
+            this.#updateBadge();
+            this.#openLinksInSheet();
+        }
+
+        #renderLead(items: RoundStatusItem[]) {
+            if (items.length === 0) {
+                const first = this.#showcase[0];
+                this.#lead.innerHTML = `<span class="min-w-0 truncate"><strong class="font-semibold">${NEW_LABEL}:</strong> ${escapeHtml(first.name)}</span>`;
+                return;
+            }
+
+            const chip = (item: RoundStatusItem, index: number) => {
+                const urgent = item.urgency === "urgent" && item.state === "open";
+                const places = index === 0 && item.urgency !== "normal" && item.left !== null ? ` · ${item.left.toLocaleString("en-GB")} places left` : "";
+                return `<span class="${index > 0 ? "hidden sm:flex" : "flex"} min-w-0 items-start gap-2">
+                    <span aria-hidden="true" class="relative mt-[0.45rem] size-2 shrink-0 rounded-full ${dotFor(item)} ${urgent ? "site-status-pulse" : ""}"></span>
+                    <span class="min-w-0 sm:truncate"><strong class="font-semibold">${escapeHtml(item.title)}</strong>
+                    <span class="${WHEN[item.urgency]}">${escapeHtml(item.when)}<span class="hidden sm:inline">${escapeHtml(places)}</span></span></span>
+                </span>`;
+            };
+
+            // Two rounds fit alongside each other from the small breakpoint up; one on a phone
+            const shown = items.slice(0, 2);
+            const more = items.length - shown.length;
+            this.#lead.innerHTML =
+                shown.map(chip).join("") +
+                (more > 0 ? `<span class="text-violet-200">+${more} more</span>` : items.length > 1 ? `<span class="text-violet-200 sm:hidden">+${items.length - 1} more</span>` : "");
+        }
+
+        #renderRounds(items: RoundStatusItem[], now: Date) {
+            const host = this.querySelector<HTMLElement>("[data-rounds]")!;
+            if (items.length === 0) return;
+
+            // A month that starts right after today would put its label on top of "Today"
+            const ticks = monthTicks(now, WINDOW_DAYS).filter((tick) => tick.day >= WINDOW_DAYS * 0.1);
+            // Every bar and the axis share one scale (today to WINDOW_DAYS days on), and the same left edge and width
+            const pct = (day: number) => `${Math.min(100, Math.max(0, (day / WINDOW_DAYS) * 100))}%`;
+            // The start of each month as a faint line behind the bars, so a bar is read against the calendar without being cut by it
+            const gridlines = ticks.map((tick) => `<span class="absolute inset-y-0 w-px bg-white/10" style="left:${pct(tick.day)}"></span>`).join("");
+            const open = items.filter((item) => item.state === "open").length;
+            const awardsUrl = escapeHtml(this.dataset.awardsUrl ?? "/awards");
+
+            const rows = items.map((item) => {
+                const start = Math.max(0, item.startDay);
+                const end = Math.min(WINDOW_DAYS, item.endDay + 1);
+                const fadesOut = item.endDay + 1 > WINDOW_DAYS;
+                const fill = item.state === "upcoming" ? "bg-(--a-400)" : DOT[item.urgency];
+                // The tile shows the date that matters: when the round closes, or when it opens
+                const tile = dateParts(item.state === "open" ? item.round.closes : item.round.opens);
+                const awards = item.round.awards;
+                const pills = awards
+                    .map((award) => `<a href="${escapeHtml(award.href)}" data-award-sheet="${escapeHtml(award.href.split("/").pop() ?? "")}" class="${PILL}">${escapeHtml(award.name)}</a>`)
+                    .join("");
+                const places = placesHtml(item);
+
+                return `<li class="flex gap-5 py-6">
+                    <div aria-hidden="true" class="flex w-16 shrink-0 flex-col self-start overflow-hidden rounded-xl bg-white/5 text-center ring-1 ring-white/15">
+                        <span class="${item.state === "upcoming" ? "bg-(--a-400)" : DOT[item.urgency]} py-1 text-xs/4 font-bold text-violet-950">${escapeHtml(tile.month)}</span>
+                        <span class="pt-2 text-2xl/7 font-extrabold text-violet-50">${escapeHtml(tile.day)}</span>
+                        <span class="pb-2.5 text-xs/4 text-violet-300">${escapeHtml(tile.weekday)}</span>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                            <h3 class="flex items-center gap-2.5 text-base/5 font-bold text-violet-50">
+                                <span aria-hidden="true" class="size-2 shrink-0 rounded-full ${dotFor(item)}"></span>${escapeHtml(item.title)}
+                            </h3>
+                            <p class="text-sm font-semibold ${WHEN[item.urgency]}">${escapeHtml(item.when[0].toUpperCase() + item.when.slice(1))}</p>
+                        </div>
+                        <div aria-hidden="true" class="relative mt-2 h-5">
+                            ${gridlines}
+                            <span class="absolute top-1/2 h-2 -translate-y-1/2 rounded-full ${fill}" style="left:${pct(start)};width:max(0.5rem, calc(${pct(end)} - ${pct(start)}));${fadesOut ? "mask-image:linear-gradient(to right,#000 70%,transparent)" : ""}"></span>
+                        </div>
+                        ${places ? `<p class="mt-2 text-sm/6 text-violet-300 tabular-nums">${places}</p>` : ""}
+                        ${awards.length ? `<div class="mt-4 flex flex-wrap items-center gap-2">${pills}</div>` : ""}
+                    </div>
+                </li>`;
+            });
+
+            // The axis starts where the bars do: after the date tile (w-16) and the gap beside it (gap-5)
+            host.innerHTML = `
+                <h2 class="${SECTION_HEADING}">${open > 0 ? `${plural(open, "round")} open for applications` : "Coming up"}</h2>
+                <div aria-hidden="true" class="relative mt-5 ml-[5.25rem] h-5 text-xs text-violet-300">
+                    ${gridlines}
+                    <span class="absolute top-0.5 left-0">Today</span>
+                    ${ticks.map((tick) => `<span class="absolute top-0.5 pl-1.5 whitespace-nowrap" style="left:${pct(tick.day)}">${escapeHtml(tick.label)}</span>`).join("")}
+                </div>
+                <ol class="mt-2 divide-y divide-white/10 border-y border-white/10">${rows.join("")}</ol>
+                ${this.hasAttribute("data-on-awards") ? "" : `<p class="mt-6 text-base/7 text-violet-300 lg:hidden">
+                    <a href="${awardsUrl}" class="underline decoration-(--a-400) underline-offset-4 hover:text-violet-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--a-300)">See all awards</a>
+                </p>`}`;
+            host.hidden = false;
+        }
+
+        #renderShowcase(now: Date) {
+            const host = this.querySelector<HTMLElement>("[data-showcase]")!;
+            if (this.#showcase.length === 0) return;
+            const arrow = this.querySelector<HTMLTemplateElement>("template[data-arrow]")!.innerHTML;
+            const calendar = this.querySelector<HTMLTemplateElement>("template[data-calendar]")!.innerHTML;
+
+            // Each is the sheet's criteria card: a bar of its colour on top, the eyebrow and name, then what it gives
+            const cards = this.#showcase.map((item) => {
+                const partners = item.partners
+                    .filter((partner) => partner.logo)
+                    .slice(0, 3)
+                    .map((partner) => `<img src="${escapeHtml(partner.logo!.src)}" alt="${escapeHtml(partner.name)}" loading="lazy" class="h-5 w-auto max-w-28 object-contain opacity-90" />`)
+                    .join("");
+                // New is not the same as open: say when it can be applied for, unless it can be now
+                const when = availability(item.windows, now);
+                return `<li class="relative isolate overflow-hidden rounded-xl bg-violet-900/30 ring-1 ring-white/10" style="--a-300:${item.accentLight};--a-400:${item.accent};--a-500:${item.accent};--a-800:${item.accentDark}">
+                    <span aria-hidden="true" class="absolute inset-0 -z-10" style="background: radial-gradient(16rem 8rem at 100% 0%, color-mix(in oklab, var(--a-500) 24%, transparent), transparent 70%), radial-gradient(12rem 6rem at 0% 100%, color-mix(in oklab, var(--a-800) 40%, transparent), transparent 70%)"></span>
+                    <a href="${escapeHtml(item.href)}" ${SHEET_ATTRIBUTE[item.kind]}="${escapeHtml(item.id)}" class="group block border-t-2 border-t-(--a-400) px-4 py-3 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--a-300)">
+                        <span class="flex items-start justify-between gap-3">
+                            <span class="block text-xs/5 font-semibold text-(--a-300)">${escapeHtml(KIND_LABEL[item.kind])}</span>
+                            <span aria-hidden="true" class="text-base text-(--a-300) transition-transform group-hover:translate-x-0.5">${arrow}</span>
+                        </span>
+                        <span class="block text-base/6 font-bold text-balance text-violet-50">${escapeHtml(item.name)}</span>
+                        ${item.summary ? `<span class="mt-1 line-clamp-2 block text-sm/5 text-violet-200">${escapeHtml(item.summary)}</span>` : ""}
+                        ${when ? `<span class="mt-2 flex items-center gap-1.5 text-xs/5 font-semibold text-(--a-300)"><span aria-hidden="true" class="text-sm">${calendar}</span>${escapeHtml(when)}</span>` : ""}
+                        ${item.amount ? `<span class="mt-2 flex items-baseline gap-1.5"><span class="text-xs text-violet-300">Up to</span><span class="text-lg/6 font-extrabold text-(--a-300)">${escapeHtml(item.amount)}</span></span>` : ""}
+                        ${partners ? `<span class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">${partners}</span>` : ""}
+                    </a>
+                </li>`;
+            });
+
+            host.innerHTML = `
+                <h2 class="${SECTION_HEADING}">New from UnLtd</h2>
+                <ul class="mt-6 flex flex-col gap-3">${cards.join("")}</ul>`;
+            host.hidden = false;
+        }
+
+        // The awards page has the sheet, so a programme, grant or award opens in it instead of loading its page
+        #openLinksInSheet() {
+            if (document.querySelector("award-sheet")) return;
+            for (const link of this.querySelectorAll("[data-programme-sheet], [data-grant-sheet], [data-award-sheet]")) {
+                link.removeAttribute("data-programme-sheet");
+                link.removeAttribute("data-grant-sheet");
+                link.removeAttribute("data-award-sheet");
+            }
+        }
+
+        #updateBadge() {
+            const seen = readSeen();
+            const unseen = this.#showcase.filter((item) => !seen.includes(seenKey(item))).length;
+            this.#newBadge.textContent = `${unseen} new`;
+            this.#newBadge.hidden = unseen === 0;
+        }
+
+        #setOpen(open: boolean) {
+            this.toggleAttribute("data-open", open);
+            this.#toggle.setAttribute("aria-expanded", String(open));
+            this.#inner.toggleAttribute("inert", !open);
+            if (!open) return;
+            try {
+                localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...readSeen(), ...this.#showcase.map(seenKey)])]));
+            } catch {}
+            this.#updateBadge();
+        }
+    }
+
+    if (!customElements.get("site-status")) customElements.define("site-status", SiteStatusBar);
+</script>

@@ -11,21 +11,17 @@ const {
     theme = palette["UnLtd"],
     noindex = false,
     hideFloatingBanner = false,
-    // Pages that read the rounds from EmDash themselves pass them in, so the banner matches the page.
-    rounds: providedRounds,
 } = Astro.props.frontmatter || Astro.props;
 
 import Footer from "@components/Footer.astro";
 import Header from "@components/ui/Header.jsx";
-import RoundBanner from "@components/awards/RoundBanner.astro";
+import SiteStatus from "@components/SiteStatus.astro";
 import DevDateTimeIndicator from "@components/dev/DevDateTimeIndicator.astro";
 // import ScamAlertBanner from "@components/ScamAlertBanner";
-import SiteNotice from "@components/SiteNotice.astro";
 import PostHog from "@components/posthog.astro";
 
 const shell = await loadSiteShell(Astro);
 const { footerLinks } = shell;
-const rounds = providedRounds ?? shell.rounds;
 const navigation = await withNavigationIcons(Astro, shell.navigation);
 ---
 
@@ -81,7 +77,7 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
     <body class={`dark ${palette["UnLtd"].bg}`}>
         <div class="flex flex-col justify-between h-full">
             <!-- <ScamAlertBanner client:load /> -->
-            <RoundBanner rounds={rounds} />
+            <SiteStatus status={shell.status} showcase={!hideFloatingBanner} />
 
             {navigation && (
                 <Header
@@ -95,7 +91,6 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
                 <slot />
             </main>
             <Footer footerLinks={footerLinks} />
-            {!hideFloatingBanner && <SiteNotice />}
 
             <!-- Dev tools (only renders in development) -->
             <DevDateTimeIndicator />

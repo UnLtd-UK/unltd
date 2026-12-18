@@ -12,7 +12,6 @@
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { Award } from "@data/awards";
 import { accentFor } from "@lib/accent";
-import { listedAwards } from "@lib/award-entry";
 import { buildEligibility } from "@lib/eligibility-criteria";
 
 interface Props {
@@ -22,8 +21,7 @@ interface Props {
 }
 
 const { awards: everyAward, open = false } = Astro.props;
-// An unlisted award is left out, as it is everywhere the site lists awards
-const awards = listedAwards(everyAward);
+const awards = everyAward;
 
 const { awardKeys, eligibilityData } = buildEligibility(awards);
 

@@ -1,4 +1,5 @@
-import { getEmDashCollection, getEmDashEntry, type CacheHint, type EditProxy, type PortableTextBlock } from "emdash";
+import { type CacheHint, type EditProxy, type PortableTextBlock } from "emdash";
+import { getEmDashCollection, getEmDashEntry } from "./drafts.ts";
 
 // Reads newsletters straight from EmDash's database in the Worker, so the
 // archive is rendered on demand and never needs a build. Do not import this
