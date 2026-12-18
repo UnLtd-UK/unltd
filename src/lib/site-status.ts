@@ -83,24 +83,6 @@ export function dateParts(value: Date | string): { weekday: string; day: string;
 
 export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-const STAGE_NAMES: Record<string, string> = { "starting-up": "Starting Up", "scaling-up": "Scaling Up" };
-const SEASONS = ["Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer", "Autumn", "Autumn", "Autumn", "Winter"];
-const londonMonthYear = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", month: "numeric", year: "numeric" });
-
-/**
- * A round is named from when it opens and the awards in it, for example "Starting Up | Winter 2027 round".
- * It is named for the stages its awards are at ("Starting Up & Scaling Up" when it has both), and just
- * "Winter 2027 round" when it has no awards yet.
- */
-export function roundName(opens: Date | string, stages: string[]): string {
-  const parts = Object.fromEntries(londonMonthYear.formatToParts(new Date(opens)).map((part) => [part.type, part.value]));
-  const season = `${SEASONS[Number(parts.month) - 1]} ${parts.year} round`;
-  const names = Object.keys(STAGE_NAMES)
-    .filter((stage) => stages.includes(stage))
-    .map((stage) => STAGE_NAMES[stage]);
-  return names.length > 0 ? `${names.join(" & ")} | ${season}` : season;
-}
-
 function whenText(state: "open" | "upcoming", days: number, date: string) {
   const verb = state === "open" ? "closes" : "opens";
   if (days <= 0) return `${verb} today`;

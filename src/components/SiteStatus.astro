@@ -336,10 +336,8 @@ const pill =
                 const tile = dateParts(item.state === "open" ? item.round.closes : item.round.opens);
                 const awards = item.round.awards;
                 const pills = awards
-                    .slice(0, 3)
-                    .map((award) => `<a href="${escapeHtml(award.href)}" data-award-sheet="${escapeHtml(award.href.split("/").pop() ?? "")}" class="${PILL}">${escapeHtml(award.name.replace(/ Award$/, ""))}</a>`)
+                    .map((award) => `<a href="${escapeHtml(award.href)}" data-award-sheet="${escapeHtml(award.href.split("/").pop() ?? "")}" class="${PILL}">${escapeHtml(award.name)}</a>`)
                     .join("");
-                const extra = awards.length > 3 ? `<a href="${awardsUrl}" class="${PILL}">+${awards.length - 3} more</a>` : "";
                 const places = placesHtml(item);
 
                 return `<li class="flex gap-5 py-6">
@@ -360,7 +358,7 @@ const pill =
                             ${cuts}
                         </div>
                         ${places ? `<p class="mt-3 text-sm/6 text-violet-300 tabular-nums">${places}</p>` : ""}
-                        ${awards.length ? `<div class="mt-4 flex flex-wrap items-center gap-2">${pills}${extra}</div>` : ""}
+                        ${awards.length ? `<div class="mt-4 flex flex-wrap items-center gap-2">${pills}</div>` : ""}
                     </div>
                 </li>`;
             });

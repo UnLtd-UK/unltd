@@ -2,7 +2,8 @@ import { createEmDashClient, emdashRequest, referenceChildIds } from "../lib/emd
 import { accentFor } from "../lib/accent.ts";
 import { toGrant } from "../lib/award-entry.ts";
 import { toPartner, type Partner } from "../lib/partners.ts";
-import { roundName, type ShowcaseItem, type SiteStatus, type StatusRound } from "../lib/site-status.ts";
+import { roundName } from "../lib/round-name.ts";
+import { type ShowcaseItem, type SiteStatus, type StatusRound } from "../lib/site-status.ts";
 import { awards } from "./awards.ts";
 import { programmes } from "./programmes.ts";
 
@@ -40,7 +41,7 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
     const roundAwards = parents.flatMap((parent) => awardsById.get(parent.id) ?? []);
     rounds.push({
       id: item.id,
-      title: roundName(opens, roundAwards.map((award) => award.stage)),
+      title: roundName(opens, roundAwards),
       opens,
       closes,
       capacity: Number(item.data.capacity ?? 0),
