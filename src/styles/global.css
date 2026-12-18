@@ -6,6 +6,13 @@
     --font-ha: var(--font-caveat);
     --font-mfc: var(--font-outfit);
     --font-ate: var(--font-inter);
+    /* The site is always dark, so the deep end of the violet scale is shifted
+       one step darker to match the UnLtd Portal: 975 is the page background,
+       and 900/800 are the surfaces layered on top of it. */
+    --color-violet-975: oklch(21.5% 0.105 291);
+    --color-violet-990: oklch(17% 0.085 291);
+    --color-violet-900: oklch(32% 0.135 291);
+    --color-violet-800: oklch(38% 0.135 291);
 }
 
 /* EmDash's image, video, embed and gallery captions default to #666, which is

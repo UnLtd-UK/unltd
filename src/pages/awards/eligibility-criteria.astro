@@ -1,52 +1,25 @@
 ---
-// PROPS
-const props = {
-    name: "Eligibility Criteria",
-    slug: "/awards/eligibility-criteria",
-    description:
-        "A detailed breakdown of all eligibility requirements for each UnLtd award type.",
-};
-
-const breadcrumbs = [
-    {
-        name: "Awards",
-        path: "/awards",
-    },
-    {
-        name: "Eligibility Criteria",
-        path: "/awards/eligibility-criteria",
-    },
-];
-
-// DATA
+import AwardsPage from "@components/awards/AwardsPage.astro";
 import { getAwards } from "@lib/awards-runtime";
+import { loadAwardsPageData } from "@lib/awards-page";
 import { CMS_PAGE_CACHE } from "@lib/route-cache";
 
-// Rendered on demand so an edited product shows without a rebuild. Route
-// caching keeps it fast: EmDash tags the response with every entry it read,
-// and saving or publishing one purges it.
+// The old eligibility criteria page. It is now the comparison dialog on the awards page, so
+// this address (which people have saved and shared) is the awards page with the dialog
+// already open, and closing it leaves the visitor on /awards. Rendered on demand so an
+// edited award shows without a rebuild.
 export const prerender = false;
 
-const { awards, cacheHints } = await getAwards();
+const [{ awards, cacheHints: awardHints }, data] = await Promise.all([getAwards(), loadAwardsPageData(Astro)]);
+
 if (Astro.cache?.enabled) {
-    cacheHints.forEach((hint) => Astro.cache.set(hint));
+  const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";
+  if (editing) Astro.cache.set(false);
+  else {
+    [...awardHints, ...data.cacheHints].forEach((hint) => Astro.cache.set(hint));
     Astro.cache.set(CMS_PAGE_CACHE);
+  }
 }
-
-// LAYOUT
-import Template from "@layouts/Template.astro";
-import Container from "@components/Container.astro";
-import Breadcrumbs from "@components/Breadcrumbs.astro";
-
-// COMPONENTS
-import EligibilityCriteriaTable from "@components/awards/EligibilityCriteria.astro";
 ---
 
-<Template name={props.name} description={props.description}>
-    <Container>
-        <Breadcrumbs breadcrumbs={breadcrumbs} />
-    </Container>
-    <Container id="eligibility-criteria" class="bg-violet-950 py-16 mt-8">
-        <EligibilityCriteriaTable awards={awards} />
-    </Container>
-</Template>
+<AwardsPage awards={awards} data={data} compare />

@@ -1,10 +1,18 @@
-import type { Award, EligibilityCriteria, EligibilityValue } from "../data/awards.ts";
+import type { Award } from "../data/awards.ts";
+import type { ProgrammeCriterion } from "../data/programmes.ts";
+import { toCriteria } from "./programme-entry.ts";
 
 /** A grant, as an award needs it. */
 export interface AwardGrant {
+  /** What the grant is found at in the sheet and its address: the title, lower-cased with hyphens. */
+  slug: string;
   title: string;
-  amount: number;
+  subtitle: string;
+  /** The most the grant gives, from its "Maximum" field. */
+  maximum: number;
   usage: string[];
+  entrepreneurCriteria: ProgrammeCriterion[];
+  ventureCriteria: ProgrammeCriterion[];
 }
 
 /** A programme with its services, as an award needs it. */
@@ -15,54 +23,60 @@ export interface AwardProgramme {
   /** The name picked in the programme's "Colour" field, or "" when none is. */
   colour: string;
   services: { title: string; icon: string }[];
+  entrepreneurCriteria: ProgrammeCriterion[];
+  ventureCriteria: ProgrammeCriterion[];
+}
+
+const normaliseLabel = (label: string) => label.trim().toLowerCase().replace(/\s+/g, " ");
+
+interface CriteriaLayers {
+  grant: ProgrammeCriterion[];
+  programme: ProgrammeCriterion[];
+  award: ProgrammeCriterion[];
 }
 
 /**
- * Maps each criterion slug used by the site (see criteriaMapping.ts) to the
- * field on the EmDash product that holds it.
+ * Combines an award's criteria. The award's rows win over the programme's, which win
+ * over the grant's. A row matches another by label (ignoring case and spacing) and
+ * keeps the position and label of the first one, so rows are in the grant's order followed by
+ * any only the programme or the award has. A row with no requirement is left out, so
+ * a layer can be left blank to inherit.
  */
-export const ELIGIBILITY_FIELDS: Record<keyof EligibilityCriteria, string> = {
-  age: "your_age",
-  founder_or_leader: "you_are_the_founder_leader_of_the_social_venture",
-  living_in_uk: "you_are_currently_living_in_the_uk_and_have_the_right_to_work_i",
-  reason_for_funding: "you_are_looking_for_funding_to_create_long_term_social_impact",
-  funding_academic_qualifications: "you_are_applying_primarily_to_fund_formal_or_academic_qualifica",
-  funding_overseas_travel: "you_are_applying_primarily_to_fund_overseas_travel",
-  funding_pay_others_delivery: "you_are_applying_primarily_to_pay_others_to_deliver_the_work_on",
-  needs_financial_non_financial_support: "you_need_both_unltd_s_financial_and_non_financial_support",
-  social_purpose_driven: "your_social_venture_clearly_driven_by_a_social_purpose",
-  clear_need_demonstrated: "you_can_demonstrate_a_clear_need_for_your_social_venture",
-  benefits_uk_people_places: "your_social_venture_mainly_benefits_people_or_places_within_the",
-  activities_running_4_years: "you_are_applying_to_fund_activities_that_have_already_been_runn",
-  lawful_not_discriminatory: "your_social_venture_involves_political_or_religious_campaigning",
-  no_political_religious_campaign: "your_social_venture_involves_activities_that_are_against_the_la",
-  more_than_awareness_raising: "your_social_venture_does_more_than_raise_awareness_of_a_social",
-  financially_sustainable: "your_social_venture_has_the_potential_to_be_financially_sustain",
-  incorporation_timeframe: "your_social_venture_s_incorporation_history",
-  started_trading: "your_social_venture_s_trading_history",
-  sector_classification: "your_social_venture_s_areas_of_focus",
-  last_year_turnover: "your_social_venture_s_turnover_in_the_last_financial_year",
-  earned_18k_traded_income: "your_social_venture_s_earnings_in_the_last_12_months",
-  social_venture_previously: "you_have_not_received_the_same_award_type_for_the_same_social_v",
-};
-
-// EmDash boolean fields come back as 1/0; text fields are left empty when not applicable.
-function toEligibilityValue(value: unknown): EligibilityValue {
-  if (value === null || value === undefined || value === "") return null;
-  if (value === 1 || value === true) return true;
-  if (value === 0 || value === false) return false;
-  if (Array.isArray(value)) return value.map(String);
-  return String(value);
+export function mergeCriteria({ grant, programme, award }: CriteriaLayers): ProgrammeCriterion[] {
+  const rows = new Map<string, ProgrammeCriterion>();
+  for (const row of [...grant, ...programme, ...award]) {
+    if (!row.requirement) continue;
+    const key = normaliseLabel(row.label);
+    rows.set(key, { label: rows.get(key)?.label ?? row.label, requirement: row.requirement });
+  }
+  return [...rows.values()];
 }
 
+/** Lower case with hyphens, for addresses. */
+export const slugify = (text: string) =>
+  text
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+/** A grant's slug in EmDash is not a good address (it can be "8000"), so its title makes one. */
+export const grantSlug = slugify;
+
 export const toGrant = (data: Record<string, any>): AwardGrant => ({
+  slug: grantSlug(String(data.title ?? "")),
   title: String(data.title ?? ""),
-  amount: Number(data.amount ?? 0),
+  subtitle: String(data.subtitle ?? "").trim(),
+  maximum: Number(data.maximum ?? 0),
   usage: ((data.usage as string[] | null) ?? []).map(String),
+  entrepreneurCriteria: toCriteria(data.entrepreneur_criteria),
+  ventureCriteria: toCriteria(data.venture_criteria),
 });
 
 /**
- * An award from an EmDash product, its programme and its grant. Null (with a
+ * An award from an EmDash product, its programme and its grant. Its entrepreneur and venture
+ * criteria are the grant's, overridden by the programme's, overridden by the product's own; its award criteria
+ * are the product's own. Null (with a
  * warning) when the product has no code.
  */
 export function toAward(
@@ -70,45 +84,58 @@ export function toAward(
   programme: AwardProgramme | undefined,
   grant: AwardGrant | undefined,
 ): Award | null {
-  const code = String(item.data.code ?? "").trim();
   const title = String(item.data.title ?? "").trim();
-  if (!code) {
-    console.warn(`Product "${title}" has no code, skipping it`);
-    return null;
-  }
   if (!programme) console.warn(`Product "${title}" has no programme in EmDash`);
   if (!grant) console.warn(`Product "${title}" has no grant in EmDash`);
 
-  const stage = code.startsWith("st") ? "starting-up" : "scaling-up";
-  // The product's title is the award's name; fall back to one built from the stage and programme if it is empty.
-  const name =
-    title || `${stage === "starting-up" ? "Starting Up" : "Scaling Up"} Award ${programme?.title ?? ""}`.trim();
+  // An award is named from its grant and programme ("Starting Up Funding Futures Award"), so renaming either
+  // renames the award. The product's own title is only a label for editors, and the name if it has no grant or programme.
+  const name = grant && programme ? `${grant.title} ${programme.title} Award`.replace(/\s+/g, " ").trim() : title;
+  if (!name) {
+    console.warn(`Product ${item.id} has no grant, programme or title, skipping it`);
+    return null;
+  }
+  // Starting Up awards are the light cards; every other grant's are the dark ones
+  const stage = grant?.slug === "starting-up" ? "starting-up" : "scaling-up";
 
   return {
     id: item.id,
-    code,
+    slug: slugify(name),
     name,
+    grantSlug: grant?.slug ?? "",
     grantTitle: grant?.title ?? "",
     grantDescription: (grant?.usage ?? []).join(", "),
     stage,
-    grant: grant?.amount ?? 0,
+    grant: grant?.maximum ?? 0,
     programme: {
       name: programme?.title ?? "",
-      code: code.split("-")[1] ?? "",
       slug: programme?.slug ?? "",
       colour: programme?.colour ?? "",
       description: programme?.summary ?? "",
     },
     grantUsability: Object.fromEntries((grant?.usage ?? []).map((usage) => [usage, true])),
     programmeServices: (programme?.services ?? []).map((service) => ({ name: service.title, icon: service.icon })),
-    eligibility: Object.fromEntries(
-      Object.entries(ELIGIBILITY_FIELDS).map(([criterion, field]) => [criterion, toEligibilityValue(item.data[field])]),
-    ) as unknown as EligibilityCriteria,
+    eligibility: {
+      entrepreneur: mergeCriteria({
+        grant: grant?.entrepreneurCriteria ?? [],
+        programme: programme?.entrepreneurCriteria ?? [],
+        award: toCriteria(item.data.entrepreneur_criteria),
+      }),
+      venture: mergeCriteria({
+        grant: grant?.ventureCriteria ?? [],
+        programme: programme?.ventureCriteria ?? [],
+        award: toCriteria(item.data.venture_criteria),
+      }),
+      award: toCriteria(item.data.award_criteria),
+    },
   };
 }
 
-/** Starting Up before Scaling Up; within a stage, Millennium Awards Trust first. */
+// The programme that tells the story of the endowment that funds UnLtd
+const FUNDER_PROGRAMME = "millennium-awards-trust";
+
+/** The smallest grant first; within a grant, the Millennium Awards Trust first, then by name. */
 export function sortAwards(awards: Award[]): Award[] {
-  const rank = (award: Award) => (award.stage === "starting-up" ? 0 : 2) + (award.code.endsWith("-mat") ? 0 : 1);
-  return awards.sort((a, b) => rank(a) - rank(b));
+  const funder = (award: Award) => (award.programme.slug === FUNDER_PROGRAMME ? 0 : 1);
+  return awards.sort((a, b) => a.grant - b.grant || funder(a) - funder(b) || a.name.localeCompare(b.name));
 }

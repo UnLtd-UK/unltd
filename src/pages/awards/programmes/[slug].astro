@@ -2,7 +2,8 @@
 import AwardsPage from "@components/awards/AwardsPage.astro";
 import { getAwards } from "@lib/awards-runtime";
 import { loadAwardsPageData } from "@lib/awards-page";
-import { getProgramme } from "@lib/programmes-runtime";
+import { programmeColumns } from "@lib/criteria-compare";
+import { getProgramme, getProgrammeCriteria } from "@lib/programmes-runtime";
 import { CMS_PAGE_CACHE } from "@lib/route-cache";
 
 // A programme's own address: the awards page with the programme's sheet already
@@ -18,16 +19,20 @@ const programmeResult = await getProgramme(slug);
 const { programme } = programmeResult;
 if (!programme) return Astro.rewrite("/404");
 
-const [{ awards, cacheHints: awardHints }, data] = await Promise.all([getAwards(), loadAwardsPageData(Astro)]);
+const [{ awards, cacheHints: awardHints }, data, { programmes, cacheHints: programmeHints }] = await Promise.all([
+  getAwards(),
+  loadAwardsPageData(Astro),
+  getProgrammeCriteria(),
+]);
 
 if (Astro.cache?.enabled) {
   const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";
   if (programmeResult.isPreview || editing) Astro.cache.set(false);
   else {
-    [programmeResult.cacheHint, ...awardHints, ...data.cacheHints].forEach((hint) => Astro.cache.set(hint));
+    [programmeResult.cacheHint, ...awardHints, ...data.cacheHints, ...programmeHints].forEach((hint) => Astro.cache.set(hint));
     Astro.cache.set(CMS_PAGE_CACHE);
   }
 }
 ---
 
-<AwardsPage awards={awards} data={data} programme={programme} />
+<AwardsPage awards={awards} data={data} programme={programme} programmeColumns={programmeColumns(programmes)} />

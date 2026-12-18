@@ -196,28 +196,9 @@ export interface Product {
   status: string;
   title: string;
   code: string;
-  your_age: string;
-  you_are_the_founder_leader_of_the_social_venture: boolean;
-  you_are_currently_living_in_the_uk_and_have_the_right_to_work_i: boolean;
-  you_are_looking_for_funding_to_create_long_term_social_impact: boolean;
-  you_are_applying_primarily_to_fund_formal_or_academic_qualifica: boolean;
-  you_are_applying_primarily_to_fund_overseas_travel: boolean;
-  you_are_applying_primarily_to_pay_others_to_deliver_the_work_on: boolean;
-  you_need_both_unltd_s_financial_and_non_financial_support: boolean;
-  your_social_venture_clearly_driven_by_a_social_purpose: boolean;
-  you_can_demonstrate_a_clear_need_for_your_social_venture: boolean;
-  your_social_venture_mainly_benefits_people_or_places_within_the: boolean;
-  you_are_applying_to_fund_activities_that_have_already_been_runn: boolean;
-  your_social_venture_involves_political_or_religious_campaigning: boolean;
-  your_social_venture_involves_activities_that_are_against_the_la: boolean;
-  your_social_venture_does_more_than_raise_awareness_of_a_social: boolean;
-  your_social_venture_has_the_potential_to_be_financially_sustain: boolean;
-  your_social_venture_s_incorporation_history: string;
-  your_social_venture_s_trading_history: string;
-  your_social_venture_s_areas_of_focus: string;
-  your_social_venture_s_turnover_in_the_last_financial_year: string;
-  your_social_venture_s_earnings_in_the_last_12_months?: string;
-  you_have_not_received_the_same_award_type_for_the_same_social_v: boolean;
+  entrepreneur_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
+  venture_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
+  award_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -231,8 +212,13 @@ export interface Grant {
   slug: string | null;
   status: string;
   title: string;
-  amount: number;
+  subtitle?: string;
+  minimum?: number;
+  maximum?: number;
   usage?: ("Social venture costs" | "Social entrepreneur living costs")[];
+  amount: number;
+  entrepreneur_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
+  venture_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -248,34 +234,14 @@ export interface Programme {
   colour?: "Red" | "Orange" | "Amber" | "Yellow" | "Lime" | "Green" | "Emerald" | "Teal" | "Cyan" | "Sky" | "Blue" | "Indigo" | "Violet" | "Purple" | "Fuchsia" | "Pink" | "Rose" | "Slate" | "Gray" | "Zinc" | "Neutral" | "Stone" | "Taupe" | "Mauve" | "Mist" | "Olive";
   title: string;
   subtitle: string;
+  start_date?: string;
+  end_date?: string;
+  runs_indefinitely?: boolean;
+  show_in_notice?: boolean;
   about?: PortableTextBlock[];
   service_durations?: { "service"?: string | null; "duration"?: string | null }[];
   entrepreneur_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
   venture_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
-  content: PortableTextBlock[];
-  featured_image: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
-  createdAt: Date;
-  updatedAt: Date;
-  publishedAt: Date | null;
-  byline?: BylineSummary | null;
-  bylines?: ContentBylineCredit[];
-  terms?: Record<string, TaxonomyTerm[]>;
-}
-
-export interface Accelerator {
-  id: string;
-  slug: string | null;
-  status: string;
-  title: string;
-  subtitle: string;
-  funders: string;
-  open: string;
-  close: string;
-  content?: PortableTextBlock[];
-  eligibility_criteria: PortableTextBlock[];
-  apply: PortableTextBlock[];
-  colour: "Red" | "Orange" | "Amber" | "Yellow" | "Lime" | "Green" | "Emerald" | "Teal" | "Cyan" | "Sky" | "Blue" | "Indigo" | "Violet" | "Purple" | "Fuchsia" | "Pink" | "Rose" | "Slate" | "Gray" | "Zinc" | "Neutral" | "Stone" | "Taupe" | "Mauve" | "Mist" | "Olive";
-  show_in_notice?: boolean;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -394,17 +360,13 @@ export interface TeamReferences {
 }
 
 export interface ProductReferences {
-  programme: ReferencePage<Programme>;
   grant: ReferencePage<Grant>;
+  programme: ReferencePage<Programme>;
 }
 
 export interface ProgrammeReferences {
   organisations: ReferencePage<Organisation>;
   services: ReferencePage<Service>;
-}
-
-export interface AcceleratorReferences {
-  organisations: ReferencePage<Organisation>;
 }
 
 export interface ApplicationReferences {
@@ -443,7 +405,6 @@ declare module "emdash" {
     products: Product;
     grants: Grant;
     programmes: Programme;
-    accelerators: Accelerator;
     faqs: Faq;
     applications: Application;
     sections: Section;
@@ -456,7 +417,6 @@ declare module "emdash" {
     teams: TeamReferences;
     products: ProductReferences;
     programmes: ProgrammeReferences;
-    accelerators: AcceleratorReferences;
     applications: ApplicationReferences;
     sections: SectionReferences;
     fields: FieldReferences;

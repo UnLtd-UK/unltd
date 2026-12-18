@@ -42,7 +42,7 @@ export default function FeedbackPopover() {
             <Popover.Button className="cursor-pointer inline-flex items-center gap-x-1.5 rounded-md border border-violet-600 bg-violet-900 px-2.5 py-1.5 text-xs font-semibold text-violet-50 shadow-xs hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600">
                 Give Feedback
             </Popover.Button>
-            <Popover.Panel className="absolute -left-56 mt-2 z-10 border bg-violet-950 border-violet-900 max-w-lg p-4 rounded-2xl shadow-6xl w-84">
+            <Popover.Panel className="absolute -left-56 mt-2 z-10 border bg-violet-975 border-violet-900 max-w-lg p-4 rounded-2xl shadow-6xl w-84">
                 {isSubmitted ? (
                     <p className="flex gap-1"><CheckCircle weight="fill" aria-hidden="true" className="text-green-500" /><span className="text-xs text-violet-100">Feedback sent. You have received a confirmation email.</span></p>
                 ) : (

@@ -1,7 +1,6 @@
 ---
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import { accentFor } from "@lib/accent";
-import type { EligibilityCriteria } from "@data/awards";
 
 interface Programme {
     name: string;
@@ -20,29 +19,33 @@ interface ProgrammeService {
 type GrantUsability = Record<string, boolean>;
 
 interface AwardProps {
-    code: string;
+    slug: string;
+    /** Starting Up awards are the light cards, the rest the dark ones. */
+    stage: "starting-up" | "scaling-up";
     name: string;
     description: string;
+    /** The grant's address; the grant block opens the grant when it has one. */
+    grantSlug?: string;
     grant: number;
     programme: Programme;
     grantUsability: GrantUsability;
     programmeServices: ProgrammeService[];
-    eligibility?: EligibilityCriteria;
 }
 
 const {
-    code,
+    slug,
+    stage,
     name,
     description,
+    grantSlug,
     grant,
     programme,
     grantUsability,
     programmeServices,
-    eligibility,
 } = Astro.props as AwardProps;
 
 // Determine if this is a Starting Up award (lighter) or Scaling Up award (darker)
-const isStartingUp = code.startsWith("st");
+const isStartingUp = stage === "starting-up";
 
 // The heading breaks before the programme name, and keeps anything an editor adds after it.
 const programmeName = programme?.name ?? "";
@@ -64,6 +67,7 @@ const theme = isStartingUp
           serviceItemText: "text-(--a-700)",
           descriptionText: "text-(--a-700)",
           hoverBg: "hover:bg-(--a-50)",
+          grantHoverBg: "hover:bg-gray-100",
       }
     : {
           badgeBg: "bg-(--a-500)/20",
@@ -72,6 +76,7 @@ const theme = isStartingUp
           serviceItemText: "text-(--a-300)",
           descriptionText: "text-(--a-300)",
           hoverBg: "hover:bg-(--a-500)/10",
+          grantHoverBg: "hover:bg-white/10",
       };
 
 const grantFormatted = new Intl.NumberFormat("en-GB", {
@@ -104,14 +109,16 @@ const excludedText = isStartingUp ? "text-red-800" : "text-red-200";
 const includedText = isStartingUp ? "text-emerald-800" : "text-emerald-200";
 const dividerBorder = isStartingUp ? "border-gray-200" : "border-white/10";
 
-// Extract age eligibility for display on the card
-const ageValue = eligibility?.age;
-const ageLabel =
-    typeof ageValue === "string"
-        ? ageValue
-        : Array.isArray(ageValue)
-          ? ageValue.join(", ")
-          : null;
+// The grant block opens the grant in the sheet, as the programme block opens the programme
+const GrantBlock = grantSlug ? "a" : "div";
+const grantBlock = grantSlug
+    ? {
+          href: `/awards/grants/${grantSlug}`,
+          "data-grant-sheet": grantSlug,
+          class: `group block -mx-2 px-5 py-2 rounded-xl transition-colors ${theme.grantHoverBg}`,
+      }
+    : {};
+
 ---
 
 <div
@@ -138,10 +145,11 @@ const ageLabel =
 
             <!-- Section 2: Grant Information -->
             <div class="p-6">
+                <p class:list={["text-xs uppercase", labelText]}>Grant</p>
+
+                <GrantBlock {...grantBlock}>
                 <div class="flex flex-col gap-1">
-                    <div class:list={["text-xs uppercase", labelText]}>
-                        <p>Up to</p>
-                    </div>
+                    <p class:list={["text-sm", labelText]}>Up to</p>
                     <div class:list={["text-5xl font-semibold", grantText]}>
                         {grantFormatted}
                     </div>
@@ -174,6 +182,7 @@ const ageLabel =
                         </ul>
                     </div>
                 </div>
+                </GrantBlock>
             </div>
 
             <div
@@ -257,32 +266,15 @@ const ageLabel =
                         isStartingUp ? "text-gray-600" : "text-gray-400",
                     ]}
                 >
-                    {
-                        ageLabel && (
-                            <>
-                                You must be{" "}
-                                <span
-                                    class:list={[
-                                        "font-semibold",
-                                        isStartingUp
-                                            ? "text-violet-600"
-                                            : "text-violet-400",
-                                    ]}
-                                >
-                                    {ageLabel}
-                                </span>
-                                .{" "}
-                            </>
-                        )
-                    }
                     <a
-                        href={`/awards/eligibility-criteria#${code}`}
+                        href={`/awards/${slug}`}
+                        data-award-sheet={slug}
                         class:list={[
                             "underline transition-colors",
                             isStartingUp
                                 ? "text-violet-600 hover:text-violet-800"
                                 : "text-violet-400 hover:text-violet-300",
-                        ]}>View full eligibility criteria</a
+                        ]}>View eligibility criteria</a
                     >
                 </p>
             </div>

@@ -1,7 +1,8 @@
 import { getEmDashCollection, getEmDashEntry, type CacheHint } from "emdash";
 import type { ProgrammeEntry } from "../data/programmes.ts";
 import { toPartner, type Partner } from "./partners.ts";
-import { programmeBody, toProgrammeEntry, toService } from "./programme-entry.ts";
+import type { ProgrammeCriteria } from "./criteria-compare.ts";
+import { programmeBody, toCriteria, toProgrammeEntry, toService } from "./programme-entry.ts";
 
 // Reads a programme and its services straight from EmDash's database in the
 // Worker, so it is rendered on demand and never needs a build. Do not import
@@ -36,6 +37,26 @@ export async function getProgramme(
     isPreview,
     cacheHint,
   };
+}
+
+/** Every published programme with its criteria, for comparing them. */
+export async function getProgrammeCriteria(): Promise<{ programmes: ProgrammeCriteria[]; cacheHints: CacheHint[] }> {
+  const result = await getEmDashCollection("programmes", { status: "published", limit: 100 });
+  if (result.error) throw result.error;
+  const programmes = (result.entries as unknown as Entry[]).flatMap((entry) => {
+    const slug = String(entry.data.slug ?? "").trim();
+    return slug
+      ? [
+          {
+            slug,
+            title: String(entry.data.title ?? "").trim(),
+            entrepreneurCriteria: toCriteria(entry.data.entrepreneur_criteria),
+            ventureCriteria: toCriteria(entry.data.venture_criteria),
+          },
+        ]
+      : [];
+  });
+  return { programmes, cacheHints: [result.cacheHint] };
 }
 
 /** The slug of every published programme, for the sitemap. */

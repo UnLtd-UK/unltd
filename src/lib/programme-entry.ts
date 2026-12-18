@@ -56,7 +56,7 @@ function withDurations(services: ProgrammeService[], rows: unknown): ProgrammeSe
   }));
 }
 
-function toCriteria(rows: unknown): ProgrammeCriterion[] {
+export function toCriteria(rows: unknown): ProgrammeCriterion[] {
   return (Array.isArray(rows) ? rows : []).flatMap((row) => {
     const label = String(row?.label ?? "").trim();
     return label ? [{ label, requirement: String(row?.requirement ?? "").trim() }] : [];

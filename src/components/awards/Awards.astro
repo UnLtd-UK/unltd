@@ -1,5 +1,6 @@
 ---
 import Award from "@components/awards/Award.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { Award as AwardEntry } from "@data/awards";
 
 interface Props {
@@ -11,23 +12,38 @@ const { awards } = Astro.props;
 
 <div class="relative mx-auto max-w-2xl lg:max-w-7xl">
     <div class="text-center mb-16">
-        <h2
-            class="text-3xl md:text-4xl font-bold text-violet-900 dark:text-violet-100 mb-4"
-        >
+        <h2 class="text-3xl md:text-4xl font-bold text-violet-900 dark:text-violet-100 mb-4">
             Our Awards
         </h2>
-        <p
-            class="text-lg text-violet-700 dark:text-violet-300 max-w-2xl mx-auto"
-        >
-            The right Award will help you get started or grow and different
-            Awards have eligibility and suitability criteria. For instance, the
-            age of your social venture, how long you have been trading, your
-            location or your area of focus. The eligibility checker helps by
-            matching you to the most suitable Award and programme.
+        <p class="text-lg text-violet-700 dark:text-violet-300 max-w-2xl mx-auto">
+            The right Award helps you get started or grow. Each one has its own
+            eligibility criteria, such as your age, how long your social venture
+            has been trading, or its area of focus. The eligibility checker
+            matches you to the most suitable Award.
         </p>
+        <!-- The checker is what most visitors need, so it is the main button; comparing is the other way in. The id is the address the comparison opens at, so the sheet leaves it alone. -->
+        <div id="eligibility-criteria" class="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <a
+                href="#apply"
+                class="inline-flex items-center gap-2 rounded-full bg-amber-500 px-6 py-3 text-base font-bold text-amber-950 transition-colors hover:bg-amber-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+            >
+                <PhosphorIcon name="check-circle" weight="bold" />
+                Take the eligibility checker
+            </a>
+            <a
+                href="/awards/eligibility-criteria"
+                data-compare-trigger
+                class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-3 text-base font-semibold text-violet-50 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+            >
+                <PhosphorIcon name="table" weight="bold" class="text-violet-300" />
+                Compare eligibility criteria
+            </a>
+        </div>
     </div>
 
     <div class="grid grid-cols-1 gap-10 lg:grid-cols-4">
-        {awards.map((award) => <Award {...award} />)}
+        {awards.map((award) => (
+            <Award {...award} />
+        ))}
     </div>
 </div>
