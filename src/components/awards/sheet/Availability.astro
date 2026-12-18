@@ -13,20 +13,24 @@ interface Props {
     awardSlugs: string[];
     /** Whether the sheet has an Awards tab to send "Learn more" to. */
     awardsTab?: boolean;
+    /** When a programme ends: from then on it no longer takes applications, whatever its rounds say. */
+    closesAt?: string;
 }
 
-const { awardSlugs, awardsTab = false } = Astro.props;
+const { awardSlugs, awardsTab = false, closesAt } = Astro.props;
 
 const { status } = await loadSiteShell(Astro);
 const windows = windowsForAwards(status.rounds, awardSlugs);
-const initial = applyStatus(windows);
+const statusText = (now: Date) =>
+    closesAt && now >= new Date(closesAt) ? "No longer accepting applications" : applyStatus(windows, now).text;
+const initial = statusText(new Date());
 const data = JSON.stringify(windows);
 ---
 
-<apply-status data-windows={data} class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm/6">
+<apply-status data-windows={data} data-closes-at={closesAt} class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm/6">
     <span class="inline-flex items-center gap-2 font-semibold text-violet-50">
         <PhosphorIcon name="calendar-blank" weight="bold" class="shrink-0 text-base text-(--a-300)" />
-        <span data-text>{initial.text}</span>
+        <span data-text>{initial}</span>
     </span>
     {
         awardsTab && (
@@ -50,7 +54,10 @@ const data = JSON.stringify(windows);
             if (!text) return;
             try {
                 const windows = JSON.parse(this.dataset.windows ?? "[]") as ApplyWindow[];
-                text.textContent = applyStatus(windows, currentTime()).text;
+                const now = currentTime();
+                const closesAt = this.dataset.closesAt;
+                text.textContent =
+                    closesAt && now >= new Date(closesAt) ? "No longer accepting applications" : applyStatus(windows, now).text;
             } catch {
                 // The sentence the server wrote stays
             }

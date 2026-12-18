@@ -98,17 +98,16 @@ const nextSession = sessions[0];
 const monthYear = (date: Date) => date.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 const startsAt = programme.runs.start ? new Date(programme.runs.start) : null;
 const endsAt = programme.runs.end ? new Date(programme.runs.end) : null;
-const monthEnd = (date: Date) => Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
 const now = Date.now();
 const notStarted = startsAt !== null && now < startsAt.getTime();
-const ended = endsAt !== null && now >= monthEnd(endsAt);
+const ended = endsAt !== null && now >= endsAt.getTime();
 // No end date means it is open-ended (the bar fades out), whether it is said to run indefinitely or the end is not known yet
 const progress = !startsAt
     ? null
     : notStarted
       ? 0
       : endsAt
-        ? Math.round(Math.min(Math.max((now - startsAt.getTime()) / (monthEnd(endsAt) - startsAt.getTime()), 0), 1) * 100)
+        ? Math.round(Math.min(Math.max((now - startsAt.getTime()) / (endsAt.getTime() - startsAt.getTime()), 0), 1) * 100)
         : null;
 const hasDates = startsAt !== null || endsAt !== null || programme.runs.indefinitely;
 const hasDurations = services.some((service) => service.duration);
@@ -141,6 +140,7 @@ const comingSoon = {
         <Availability
             awardSlugs={allAwards.filter((award) => award.programme.slug === programme.slug).map((award) => award.slug)}
             awardsTab={awards.length > 0}
+            closesAt={programme.runs.indefinitely ? undefined : (programme.runs.end ?? undefined)}
         />
         {
             hasDates && (

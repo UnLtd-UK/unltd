@@ -7,6 +7,7 @@ import type { MediaItem } from "./emdash.ts";
 import { getFaqs } from "./faqs-runtime.ts";
 import { WELSH_GOVERNMENT_LOGO_ID } from "./media-ids.ts";
 import { getMediaItem } from "./media-runtime.ts";
+import { getPastProgrammes, type PastProgramme } from "./programmes-runtime.ts";
 import { getRounds } from "./rounds-runtime.ts";
 import { loadProgrammeEvents } from "./site-shell.ts";
 
@@ -16,6 +17,7 @@ export interface AwardsPageData {
   rounds: RoundEntry[];
   programmeEvents: Event[];
   welshGovernmentLogo: MediaItem;
+  pastProgrammes: PastProgramme[];
   cacheHints: CacheHint[];
 }
 
@@ -24,7 +26,25 @@ export interface AwardsPageData {
  * from EmDash in the Worker. The upcoming events come from the build (Eventbrite).
  */
 export async function loadAwardsPageData(context: Pick<AstroGlobal, "isPrerendered" | "url" | "request">): Promise<AwardsPageData> {
-  const [{ faqs, cacheHints: faqHints }, { rounds, cacheHints: roundHints }, programmeEvents, welshGovernmentLogo] =
-    await Promise.all([getFaqs(), getRounds(), loadProgrammeEvents(context), getMediaItem(WELSH_GOVERNMENT_LOGO_ID)]);
-  return { faqs, rounds, programmeEvents, welshGovernmentLogo, cacheHints: [...faqHints, ...roundHints] };
+  const [
+    { faqs, cacheHints: faqHints },
+    { rounds, cacheHints: roundHints },
+    programmeEvents,
+    welshGovernmentLogo,
+    { programmes: pastProgrammes, cacheHints: programmeHints },
+  ] = await Promise.all([
+    getFaqs(),
+    getRounds(),
+    loadProgrammeEvents(context),
+    getMediaItem(WELSH_GOVERNMENT_LOGO_ID),
+    getPastProgrammes(),
+  ]);
+  return {
+    faqs,
+    rounds,
+    programmeEvents,
+    welshGovernmentLogo,
+    pastProgrammes,
+    cacheHints: [...faqHints, ...roundHints, ...programmeHints],
+  };
 }
