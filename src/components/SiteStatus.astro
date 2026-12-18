@@ -57,6 +57,7 @@ const pill =
 
     <!-- Icons the script can't draw itself, rendered here as SVG -->
     <template data-arrow><PhosphorIcon name="arrow-right" weight="bold" /></template>
+    <template data-calendar><PhosphorIcon name="calendar-blank" weight="bold" /></template>
     <section aria-label="Applications and news">
         <div class="mx-auto flex min-h-14 max-w-7xl items-center gap-x-3 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
             <!-- Filled in by the script; before then it says what the bar is for -->
@@ -154,10 +155,14 @@ const pill =
 <script>
     import {
         LOOKAHEAD_DAYS,
+        MAX_SHOWCASE,
+        currentTime,
+        availability,
         dateParts,
         monthTicks,
         plural,
         roundStatusItems,
+        sortShowcase,
         type RoundStatusItem,
         type ShowcaseItem,
         type SiteStatus,
@@ -224,16 +229,6 @@ const pill =
     // The ids are only unique within a kind
     const seenKey = (item: ShowcaseItem) => `${item.kind}/${item.id}`;
 
-    // In development, ?status-now=2027-01-27 shows the bar as it would be on that day
-    function currentTime() {
-        if (import.meta.env.DEV) {
-            const override = new URLSearchParams(location.search).get("status-now");
-            const date = override ? new Date(override) : null;
-            if (date && !Number.isNaN(date.getTime())) return date;
-        }
-        return new Date();
-    }
-
     class SiteStatusBar extends HTMLElement {
         #lead!: HTMLElement;
         #toggle!: HTMLButtonElement;
@@ -278,13 +273,15 @@ const pill =
             const now = currentTime();
             const items = roundStatusItems(status.rounds, now);
             // Don't promote a thing on its own page
-            this.#showcase = this.hasAttribute("data-showcase") ? status.showcase.filter((item) => item.href !== path) : [];
+            this.#showcase = this.hasAttribute("data-showcase")
+                ? sortShowcase(status.showcase.filter((item) => item.href !== path), now).slice(0, MAX_SHOWCASE)
+                : [];
 
             if (items.length === 0 && this.#showcase.length === 0) return;
 
             this.#renderLead(items);
             this.#renderRounds(items, now);
-            this.#renderShowcase();
+            this.#renderShowcase(now);
             // Side by side when there is both to show; otherwise the one thing keeps a readable width
             const both = items.length > 0 && this.#showcase.length > 0;
             this.querySelector("[data-grid]")!.classList.add(...(both ? ["lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"] : ["lg:grid-cols-[minmax(0,48rem)]"]));
@@ -382,10 +379,11 @@ const pill =
             host.hidden = false;
         }
 
-        #renderShowcase() {
+        #renderShowcase(now: Date) {
             const host = this.querySelector<HTMLElement>("[data-showcase]")!;
             if (this.#showcase.length === 0) return;
             const arrow = this.querySelector<HTMLTemplateElement>("template[data-arrow]")!.innerHTML;
+            const calendar = this.querySelector<HTMLTemplateElement>("template[data-calendar]")!.innerHTML;
 
             // Each is the sheet's criteria card: a bar of its colour on top, the eyebrow and name, then what it gives
             const cards = this.#showcase.map((item) => {
@@ -394,6 +392,8 @@ const pill =
                     .slice(0, 3)
                     .map((partner) => `<img src="${escapeHtml(partner.logo!.src)}" alt="${escapeHtml(partner.name)}" loading="lazy" class="h-5 w-auto max-w-28 object-contain opacity-90" />`)
                     .join("");
+                // New is not the same as open: say when it can be applied for, unless it can be now
+                const when = availability(item.windows, now);
                 return `<li class="relative isolate overflow-hidden rounded-xl bg-violet-900/30 ring-1 ring-white/10" style="--a-300:${item.accentLight};--a-400:${item.accent};--a-500:${item.accent};--a-800:${item.accentDark}">
                     <span aria-hidden="true" class="absolute inset-0 -z-10" style="background: radial-gradient(16rem 8rem at 100% 0%, color-mix(in oklab, var(--a-500) 24%, transparent), transparent 70%), radial-gradient(12rem 6rem at 0% 100%, color-mix(in oklab, var(--a-800) 40%, transparent), transparent 70%)"></span>
                     <a href="${escapeHtml(item.href)}" ${SHEET_ATTRIBUTE[item.kind]}="${escapeHtml(item.id)}" class="group block border-t-2 border-t-(--a-400) px-4 py-3 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--a-300)">
@@ -403,6 +403,7 @@ const pill =
                         </span>
                         <span class="block text-base/6 font-bold text-balance text-violet-50">${escapeHtml(item.name)}</span>
                         ${item.summary ? `<span class="mt-1 line-clamp-2 block text-sm/5 text-violet-200">${escapeHtml(item.summary)}</span>` : ""}
+                        ${when ? `<span class="mt-2 flex items-center gap-1.5 text-xs/5 font-semibold text-(--a-300)"><span aria-hidden="true" class="text-sm">${calendar}</span>${escapeHtml(when)}</span>` : ""}
                         ${item.amount ? `<span class="mt-2 flex items-baseline gap-1.5"><span class="text-xs text-violet-300">Up to</span><span class="text-lg/6 font-extrabold text-(--a-300)">${escapeHtml(item.amount)}</span></span>` : ""}
                         ${partners ? `<span class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">${partners}</span>` : ""}
                     </a>

@@ -6,12 +6,12 @@
 // the programme's, changed by the award's own (see mergeCriteria), and the
 // criteria that are the award's alone. Those can be compared with another award's.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
+import Availability from "@components/awards/sheet/Availability.astro";
 import Criteria from "@components/awards/sheet/Criteria.astro";
 import EligibilityCompare from "@components/awards/sheet/EligibilityCompare.astro";
 import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import type { Award } from "@data/awards";
 import { accentFor } from "@lib/accent";
-import { listedAwards } from "@lib/award-entry";
 import { awardColumns } from "@lib/criteria-compare";
 
 interface Props {
@@ -34,8 +34,8 @@ const uses = Object.entries(award.grantUsability)
     .filter(([, included]) => included)
     .map(([label]) => label);
 
-// The award itself is always there to compare from, even when it is unlisted; the others are the listed ones
-const columns = awardColumns([award, ...listedAwards(awards).filter((item) => item.slug !== award.slug)]);
+// The award itself first to compare from, then the others
+const columns = awardColumns([award, ...awards.filter((item) => item.slug !== award.slug)]);
 
 const criteria = [
     { heading: "Social entrepreneur", icon: "user", rows: award.eligibility.entrepreneur },
@@ -88,6 +88,7 @@ const empty = "rounded-2xl border border-dashed border-white/20 px-6 py-10 text-
             )}
             .
         </p>
+        <Availability awardSlugs={[award.slug]} />
         {
             award.grant > 0 && (
                 <p class="mt-7">

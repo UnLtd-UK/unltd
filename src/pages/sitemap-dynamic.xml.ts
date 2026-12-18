@@ -49,8 +49,7 @@ export const GET: APIRoute = async ({ site, cache }) => {
     ...groups.filter((group) => !group.hidden).flatMap((group) => group.resources.map((resource) => ({ path: resource.href }))),
     ...programmeSlugs.map((slug) => ({ path: `/awards/programmes/${slug}` })),
     ...grants.map((grant) => ({ path: `/awards/grants/${grant.slug}` })),
-    // An unlisted award is not advertised, though its address works
-    ...awards.filter((award) => award.listed).map((award) => ({ path: `/awards/${award.slug}` })),
+    ...awards.map((award) => ({ path: `/awards/${award.slug}` })),
     { path: "/contact" },
     ...emails.map((email) => ({ path: `/contact/${email.slug}` })),
     { path: "/newsletters" },

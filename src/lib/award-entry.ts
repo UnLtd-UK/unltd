@@ -107,8 +107,7 @@ export function toAward(
   return {
     id: item.id,
     slug: slugify(name),
-    // Products not ticked "Show on the awards page" are unlisted: published in EmDash and reachable by their
-    // address, but kept out of every list, so an award can be ready before it is shown off
+    // Products not ticked "Show on the awards page" are only left out of the cards in the "Our Awards" section
     listed: isTicked(item.data.show_on_awards_page),
     inNotice: isTicked(item.data.show_in_notice),
     name,
@@ -141,7 +140,7 @@ export function toAward(
   };
 }
 
-/** The awards that are listed (see Award.listed): the ones the site shows off in its lists. */
+/** The awards shown as cards in the "Our Awards" section (see Award.listed). */
 export const listedAwards = (awards: Award[]) => awards.filter((award) => award.listed);
 
 // The programme that tells the story of the endowment that funds UnLtd

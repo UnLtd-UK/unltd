@@ -17,6 +17,14 @@ export interface StatusRound {
   awards: { name: string; href: string }[];
 }
 
+/** A round an item can be applied for in. */
+export interface ApplyWindow {
+  opens: string;
+  closes: string;
+  /** Whether the round has taken all the applications it can. */
+  full: boolean;
+}
+
 export interface ShowcaseItem {
   kind: "programme" | "grant" | "award";
   /** Never changes, so it can be remembered in the visitor's browser. */
@@ -31,6 +39,11 @@ export interface ShowcaseItem {
   accentLight: string;
   accentDark: string;
   partners: { name: string; logo: { src: string } | null }[];
+  /**
+   * The rounds its awards can be applied for in: an award's own, a grant's or a programme's awards' together.
+   * An empty list means none is planned.
+   */
+  windows: ApplyWindow[];
 }
 
 export interface SiteStatus {
@@ -89,6 +102,80 @@ function whenText(state: "open" | "upcoming", days: number, date: string) {
   if (days === 1) return `${verb} tomorrow`;
   if (days <= 14) return `${verb} in ${days} days`;
   return `${verb} ${formatShortDate(date)}`;
+}
+
+/** The most promoted things the bar shows at once. */
+export const MAX_SHOWCASE = 4;
+
+/** The round with places that is open now, or the soonest one yet to open, or undefined when there is neither. */
+function nextWindow(windows: ApplyWindow[], now: Date): { window: ApplyWindow; open: boolean } | undefined {
+  const open = windows.find((w) => !w.full && now >= new Date(w.opens) && now <= new Date(w.closes));
+  if (open) return { window: open, open: true };
+  const next = windows.filter((w) => now < new Date(w.opens)).sort((a, b) => a.opens.localeCompare(b.opens))[0];
+  return next ? { window: next, open: false } : undefined;
+}
+
+export interface ApplyStatus {
+  kind: "open" | "upcoming" | "none";
+  text: string;
+}
+
+/**
+ * Whether something can be applied for: open now (until when), opening (on which day, in the soonest round),
+ * or not planned.
+ */
+export function applyStatus(windows: ApplyWindow[], now: Date = new Date()): ApplyStatus {
+  const next = nextWindow(windows, now);
+  if (!next) return { kind: "none", text: "Not open for applications yet" };
+  return next.open
+    ? { kind: "open", text: `Applications are open until ${formatShortDate(next.window.closes)}` }
+    : { kind: "upcoming", text: `Applications open ${formatShortDate(next.window.opens)}` };
+}
+
+/**
+ * What to say about when a promoted item can be applied for, or null when it can be now (so that "new"
+ * is not mistaken for "open").
+ */
+export function availability(windows: ApplyWindow[], now: Date = new Date()): string | null {
+  const status = applyStatus(windows, now);
+  return status.kind === "open" ? null : status.text;
+}
+
+/** The rounds that take any of these awards (by their address slug), as when each can be applied for. */
+export function windowsForAwards(rounds: StatusRound[], awardSlugs: string[]): ApplyWindow[] {
+  const wanted = new Set(awardSlugs);
+  return rounds
+    .filter((round) => round.awards.some((award) => wanted.has(award.href.split("/").pop() ?? "")))
+    .map((round) => ({
+      opens: round.opens,
+      closes: round.closes,
+      full: round.capacity > 0 && round.applications >= round.capacity,
+    }));
+}
+
+/** The time to work things out from. In development, ?status-now=2027-01-27 shows a page as it would be on that day. */
+export function currentTime(): Date {
+  if (import.meta.env?.DEV && typeof location !== "undefined") {
+    const override = new URLSearchParams(location.search).get("status-now");
+    const date = override ? new Date(override) : null;
+    if (date && !Number.isNaN(date.getTime())) return date;
+  }
+  return new Date();
+}
+
+/**
+ * The promoted items in the order they can be applied for: those that can be now first, then by the day
+ * applications open, soonest first, and those with no round planned last. Items that tie keep their order.
+ */
+export function sortShowcase(items: ShowcaseItem[], now: Date = new Date()): ShowcaseItem[] {
+  const rank = (item: ShowcaseItem) => {
+    const next = nextWindow(item.windows, now);
+    return next ? (next.open ? 0 : new Date(next.window.opens).getTime()) : Infinity;
+  };
+  return items
+    .map((item) => ({ item, rank: rank(item) }))
+    .sort((a, b) => (a.rank === b.rank ? 0 : a.rank < b.rank ? -1 : 1))
+    .map(({ item }) => item);
 }
 
 /**

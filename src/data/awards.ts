@@ -44,9 +44,9 @@ export interface Award {
     /** The award's address, from its name, as in /awards/<slug>. */
     slug: string;
     /**
-     * Whether the award is listed: on the awards page, in the comparison, in the lists in the
-     * programme and grant drawers, and in the sitemap. An unlisted award still opens at its own
-     * address (/awards/<slug>) for anyone who has the link. Set by "Show on the awards page" in EmDash.
+     * Whether the award is shown as a card in the "Our Awards" section of the awards page, and nowhere else:
+     * an unlisted award is still in its programme's and grant's Awards tabs, the comparison, the rounds and
+     * the sitemap, and opens at its own address (/awards/<slug>). Set by "Show on the awards page" in EmDash.
      */
     listed: boolean;
     /** Ticked "Show in site notice": promoted in the status bar on every page. */

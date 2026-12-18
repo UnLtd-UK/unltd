@@ -3,6 +3,7 @@
 // status bar, and the awards page), at build time or in the Worker.
 //
 //   Winter 2027 round
+//   Winter–Spring 2027 round                                     (it opens in one season and closes in another)
 //   Starting Up | Winter 2027 round                              (the awards share a grant)
 //   Community Climate Action | Winter 2027 round                 (the awards share a programme)
 //   Starting Up Community Climate Action | Winter 2027 round    (they share both, which is one award)
@@ -40,15 +41,29 @@ function shared(values: string[]): string {
 }
 
 /**
- * The name of a round from when it opens and its awards. It is always named for its season ("Winter 2027
- * round"). When all of its awards have the same grant, the grant's name comes first, and the same for
- * the programme's: "Starting Up Community Climate Action | Winter 2027 round".
+ * The season or seasons of a round: the one it opens in, and when it closes in another, the range between
+ * them ("Winter–Spring 2027"). The year is added once when both ends are in it ("Winter 2027"), and to each
+ * end when they are not ("Autumn 2026–Winter 2027"). Winter runs over the new year, so a round that opens and
+ * closes in it is one season.
  */
-export function roundName(opens: Date | string, awards: RoundNameAward[] = []): string {
-  const { season, year } = seasonOf(opens);
+export function seasonsOf(opens: Date | string, closes?: Date | string): string {
+  const start = seasonOf(opens);
+  const end = closes ? seasonOf(closes) : start;
+  if (start.season === end.season) return `${start.season} ${start.year}`;
+  return start.year === end.year
+    ? `${start.season}–${end.season} ${start.year}`
+    : `${start.season} ${start.year}–${end.season} ${end.year}`;
+}
+
+/**
+ * The name of a round from when it opens and closes and its awards. It is always named for its season or
+ * seasons ("Winter 2027 round"). When all of its awards have the same grant, the grant's name comes first,
+ * and the same for the programme's: "Starting Up Community Climate Action | Winter 2027 round".
+ */
+export function roundName(opens: Date | string, awards: RoundNameAward[] = [], closes?: Date | string): string {
   const grant = shared(awards.map((award) => award.grantTitle));
   const programme = shared(awards.map((award) => award.programme.name));
   const what = [grant, programme].filter(Boolean).join(" ");
-  const when = `${season} ${year} round`;
+  const when = `${seasonsOf(opens, closes)} round`;
   return what ? `${what} | ${when}` : when;
 }
