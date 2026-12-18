@@ -5,15 +5,12 @@
  * suitable for rendering the eligibility comparison table.
  */
 
-import type { Award, EligibilityValue } from "../data/awards.ts";
-import {
-    socialEntrepreneurCriteria,
-    socialVentureCriteria,
-    categoryNames,
-    type CriterionMapping,
-} from "../data/criteriaMapping.ts";
+import type { Award } from "../data/awards.ts";
 
 export type AwardCode = Award["code"];
+
+/** What an award asks of an applicant for one criterion; null when the award doesn't have it. */
+export type EligibilityValue = boolean | string | null;
 
 export interface EligibilityCriterion {
     slug: string;
@@ -35,24 +32,47 @@ export interface AwardInfo {
     programmeColour: string;
 }
 
-/** The eligibility comparison table for the given awards, organised by category. */
+/** Where a criterion's question mark links to, keyed by its label in lower case. */
+const LEARN_MORE_URLS: Record<string, string> = {
+    "you are applying to fund activities that have already been running for more than four years":
+        "/awards#faq-how-do-you-determine-whether-activities-have-been-running-for-four-years-or-more",
+};
+
+const normalise = (label: string) => label.trim().toLowerCase().replace(/\s+/g, " ");
+
+/** "Yes" and "No" are shown as a tick and a cross, anything else as written. */
+const toValue = (requirement: string): EligibilityValue => {
+    const text = requirement.trim();
+    if (/^yes$/i.test(text)) return true;
+    if (/^no$/i.test(text)) return false;
+    return text || null;
+};
+
+/** The eligibility comparison table for the given awards: one row per label any of them has, in the order they first appear. */
 export function buildEligibility(awards: Award[]) {
-    const buildCriteria = (mappings: CriterionMapping[]): EligibilityCriterion[] =>
-        mappings.map((mapping) => ({
-            slug: mapping.slug,
-            name: mapping.name,
-            learnMoreUrl: mapping.learnMoreUrl,
+    const buildCriteria = (group: keyof Award["eligibility"]): EligibilityCriterion[] => {
+        const labels = new Map<string, string>();
+        for (const award of awards) {
+            for (const row of award.eligibility[group]) {
+                if (!labels.has(normalise(row.label))) labels.set(normalise(row.label), row.label);
+            }
+        }
+        return [...labels].map(([key, name]) => ({
+            slug: key.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+            name,
+            learnMoreUrl: LEARN_MORE_URLS[key],
             awards: Object.fromEntries(
-                awards.map((award) => [
-                    award.code,
-                    award.eligibility[mapping.slug as keyof typeof award.eligibility] ?? null,
-                ]),
-            ) as Record<AwardCode, EligibilityValue>,
+                awards.map((award) => {
+                    const row = award.eligibility[group].find((item) => normalise(item.label) === key);
+                    return [award.code, row ? toValue(row.requirement) : null];
+                }),
+            ),
         }));
+    };
 
     const eligibilityData: EligibilityCategory[] = [
-        { name: categoryNames.social_entrepreneur, criteria: buildCriteria(socialEntrepreneurCriteria) },
-        { name: categoryNames.social_venture, criteria: buildCriteria(socialVentureCriteria) },
+        { name: "Social entrepreneur", criteria: buildCriteria("entrepreneur") },
+        { name: "Social venture", criteria: buildCriteria("venture") },
     ];
 
     const awardInfo = new Map<AwardCode, AwardInfo>(
@@ -73,13 +93,11 @@ export function buildEligibility(awards: Award[]) {
 
 // Helper function to render criterion values
 export function renderCriterionValue(value: EligibilityValue): {
-    type: "null" | "true" | "false" | "array" | "string";
+    type: "null" | "true" | "false" | "string";
     text?: string;
-    count?: number;
 } {
     if (value === null) return { type: "null" };
     if (value === true) return { type: "true" };
     if (value === false) return { type: "false" };
-    if (Array.isArray(value)) return { type: "array", count: value.length };
     return { type: "string", text: value };
 }

@@ -1,7 +1,8 @@
 ---
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import { accentFor } from "@lib/accent";
-import type { EligibilityCriteria } from "@data/awards";
+import type { AwardEligibility } from "@data/awards";
+import { awardAge } from "@lib/award-entry";
 
 interface Programme {
     name: string;
@@ -27,7 +28,7 @@ interface AwardProps {
     programme: Programme;
     grantUsability: GrantUsability;
     programmeServices: ProgrammeService[];
-    eligibility?: EligibilityCriteria;
+    eligibility?: AwardEligibility;
 }
 
 const {
@@ -104,14 +105,8 @@ const excludedText = isStartingUp ? "text-red-800" : "text-red-200";
 const includedText = isStartingUp ? "text-emerald-800" : "text-emerald-200";
 const dividerBorder = isStartingUp ? "border-gray-200" : "border-white/10";
 
-// Extract age eligibility for display on the card
-const ageValue = eligibility?.age;
-const ageLabel =
-    typeof ageValue === "string"
-        ? ageValue
-        : Array.isArray(ageValue)
-          ? ageValue.join(", ")
-          : null;
+// Age eligibility for the card
+const ageLabel = awardAge(eligibility) || null;
 ---
 
 <div
