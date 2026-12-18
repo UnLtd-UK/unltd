@@ -359,8 +359,8 @@ export interface TeamReferences {
 }
 
 export interface ProductReferences {
-  programme: ReferencePage<Programme>;
   grant: ReferencePage<Grant>;
+  programme: ReferencePage<Programme>;
 }
 
 export interface ProgrammeReferences {
