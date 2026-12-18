@@ -11,6 +11,7 @@ import EligibilityCompare from "@components/awards/sheet/EligibilityCompare.astr
 import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import type { Award } from "@data/awards";
 import { accentFor } from "@lib/accent";
+import { listedAwards } from "@lib/award-entry";
 import { awardColumns } from "@lib/criteria-compare";
 
 interface Props {
@@ -33,7 +34,8 @@ const uses = Object.entries(award.grantUsability)
     .filter(([, included]) => included)
     .map(([label]) => label);
 
-const columns = awardColumns(awards.some((item) => item.slug === award.slug) ? awards : [award, ...awards]);
+// The award itself is always there to compare from, even when it is unlisted; the others are the listed ones
+const columns = awardColumns([award, ...listedAwards(awards).filter((item) => item.slug !== award.slug)]);
 
 const criteria = [
     { heading: "Social entrepreneur", icon: "user", rows: award.eligibility.entrepreneur },

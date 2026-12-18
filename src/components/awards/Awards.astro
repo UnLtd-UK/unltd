@@ -2,12 +2,13 @@
 import Award from "@components/awards/Award.astro";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { Award as AwardEntry } from "@data/awards";
+import { listedAwards } from "@lib/award-entry";
 
 interface Props {
     awards: AwardEntry[];
 }
 
-const { awards } = Astro.props;
+const awards = listedAwards(Astro.props.awards);
 ---
 
 <div class="relative mx-auto max-w-2xl lg:max-w-7xl">

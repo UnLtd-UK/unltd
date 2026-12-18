@@ -34,7 +34,7 @@ const maximum = new Intl.NumberFormat("en-GB", { style: "currency", currency: "G
 
 // Starting Up before Scaling Up, as the awards come in
 const awards = allAwards
-    .filter((award) => award.grantSlug === grant.slug)
+    .filter((award) => award.listed && award.grantSlug === grant.slug)
     .map((award) => ({ slug: award.slug, name: award.name }));
 
 const criteria = [

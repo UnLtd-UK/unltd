@@ -46,7 +46,7 @@ const eligibilityNote = "This programme lists only the criteria it changes. The 
 // not been filled in yet says so rather than going missing
 // Starting Up before Scaling Up, as the awards come in
 const awards = allAwards
-    .filter((award) => award.programme.slug === programme.slug)
+    .filter((award) => award.listed && award.programme.slug === programme.slug)
     .map((award) => {
         const at = award.name.indexOf(programme.title);
         return {
