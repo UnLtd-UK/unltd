@@ -45,7 +45,7 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
 ---
 
 <Template
-    name={programme?.title ?? grant?.title ?? "Awards"}
+    name={programme?.title ?? (grant ? `${grant.title} grant` : "Awards")}
     description={programme?.summary || grant?.subtitle || description}
     rounds={rounds}
 >
