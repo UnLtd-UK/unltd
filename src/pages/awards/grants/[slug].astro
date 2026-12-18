@@ -2,7 +2,8 @@
 import AwardsPage from "@components/awards/AwardsPage.astro";
 import { getAwards } from "@lib/awards-runtime";
 import { loadAwardsPageData } from "@lib/awards-page";
-import { getGrant } from "@lib/grants-runtime";
+import { grantColumns } from "@lib/criteria-compare";
+import { getGrants } from "@lib/grants-runtime";
 import { CMS_PAGE_CACHE } from "@lib/route-cache";
 
 // A grant's own address: the awards page with the grant's sheet already open
@@ -14,7 +15,8 @@ export const prerender = false;
 const slug = Astro.params.slug;
 if (!slug) return Astro.rewrite("/404");
 
-const { grant, cacheHints: grantHints } = await getGrant(slug);
+const { grants, cacheHints: grantHints } = await getGrants();
+const grant = grants.find((item) => item.slug === slug);
 if (!grant) return Astro.rewrite("/404");
 
 const [{ awards, cacheHints: awardHints }, data] = await Promise.all([getAwards(), loadAwardsPageData(Astro)]);
@@ -29,4 +31,4 @@ if (Astro.cache?.enabled) {
 }
 ---
 
-<AwardsPage awards={awards} data={data} grant={grant} />
+<AwardsPage awards={awards} data={data} grant={grant} grantColumns={grantColumns(grants)} />

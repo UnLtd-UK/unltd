@@ -6,12 +6,14 @@ import PortableContent from "@components/emdash/PortableContent.astro";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import Video from "@components/awards/programme/content/Video.astro";
 import Criteria from "@components/awards/sheet/Criteria.astro";
+import EligibilityCompare from "@components/awards/sheet/EligibilityCompare.astro";
 import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import DateTile from "@components/awards/programme/DateTile.astro";
 import type { Award } from "@data/awards";
 import { awardAge } from "@lib/award-entry";
 import type { Event } from "@data/eventCollections";
 import type { ProgrammeEntry } from "@data/programmes.ts";
+import type { CompareColumn } from "@lib/criteria-compare";
 
 interface Props {
     programme: ProgrammeEntry;
@@ -19,9 +21,11 @@ interface Props {
     sessions?: Event[];
     /** Every award; the ones that belong to this programme are shown. */
     awards?: Award[];
+    /** The programmes' criteria, so this one can be compared with the others. */
+    columns?: CompareColumn[];
 }
 
-const { programme, sessions: events = [], awards: allAwards = [] } = Astro.props;
+const { programme, sessions: events = [], awards: allAwards = [], columns = [] } = Astro.props;
 
 // The programme that tells the story of the endowment that funds UnLtd
 const FUNDER_PROGRAMME = "millennium-awards-trust";
@@ -35,6 +39,9 @@ const criteria = [
     { heading: "Social entrepreneur", rows: programme.entrepreneurCriteria },
     { heading: "Social venture", rows: programme.ventureCriteria },
 ].filter((group) => group.rows.length > 0);
+
+// A programme lists only the criteria it changes; the grant sets the rest
+const eligibilityNote = "This programme lists only the criteria it changes. The grant sets the rest.";
 
 // The tabs are always there, so every programme reads the same, and one that has
 // not been filled in yet says so rather than going missing
@@ -110,7 +117,7 @@ const empty = "rounded-2xl border border-dashed border-white/20 px-6 py-10 text-
 const comingSoon = {
     about: "More about this programme is coming soon.",
     support: "The support this programme offers is coming soon.",
-    eligibility: "The eligibility criteria for this programme are coming soon.",
+    eligibility: "This programme doesn't change any of the criteria. The grant sets them all.",
 };
 ---
 
@@ -279,7 +286,7 @@ const comingSoon = {
             >
                 <h2 class="text-2xl font-bold text-violet-50">Awards with this programme</h2>
                 <p class="mt-2 text-base/7 text-violet-300">
-                    You can apply for any of these awards. Each comes with the support listed on the Support tab.
+                    These are the awards in this programme. Each comes with the support listed on the Support tab.
                 </p>
                 <ul class="mt-6 divide-y divide-white/10 border-y border-white/10">
                     {awards.map((award) => (
@@ -375,17 +382,27 @@ const comingSoon = {
         hidden
         class="order-4 max-w-3xl"
     >
-        {
-            criteria.length > 0 ? (
-                <div class="flex flex-col gap-6">
-                    {criteria.map((group, index) => (
-                        <Criteria id={`criteria-${index}`} heading={group.heading} rows={group.rows} />
-                    ))}
-                </div>
-            ) : (
-                <p class={empty}>{comingSoon.eligibility}</p>
-            )
-        }
+        <EligibilityCompare
+            current={programme.slug}
+            columns={columns}
+            note={eligibilityNote}
+            empty="Set by the grant"
+        >
+            {
+                criteria.length > 0 ? (
+                    <>
+                        <p class="mb-6 text-base/7 text-violet-300">{eligibilityNote}</p>
+                        <div class="flex flex-col gap-6">
+                            {criteria.map((group, index) => (
+                                <Criteria id={`criteria-${index}`} heading={group.heading} rows={group.rows} />
+                            ))}
+                        </div>
+                    </>
+                ) : (
+                    <p class={empty}>{comingSoon.eligibility}</p>
+                )
+            }
+        </EligibilityCompare>
     </div>
 
     {

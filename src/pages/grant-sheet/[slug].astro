@@ -1,7 +1,8 @@
 ---
 import GrantView from "@components/awards/grant/GrantView.astro";
 import { getAwards } from "@lib/awards-runtime";
-import { getGrant } from "@lib/grants-runtime";
+import { grantColumns } from "@lib/criteria-compare";
+import { getGrants } from "@lib/grants-runtime";
 import { CMS_PAGE_CACHE } from "@lib/route-cache";
 
 // The grant as shown in the sheet on the awards page: just the grant, without
@@ -13,7 +14,8 @@ export const partial = true;
 const slug = Astro.params.slug;
 if (!slug) return new Response(null, { status: 404 });
 
-const [{ grant, cacheHints: grantHints }, { awards, cacheHints: awardHints }] = await Promise.all([getGrant(slug), getAwards()]);
+const [{ grants, cacheHints: grantHints }, { awards, cacheHints: awardHints }] = await Promise.all([getGrants(), getAwards()]);
+const grant = grants.find((item) => item.slug === slug);
 if (!grant) return new Response(null, { status: 404 });
 
 Astro.response.headers.set("X-Robots-Tag", "noindex");
@@ -27,4 +29,4 @@ if (Astro.cache?.enabled) {
 }
 ---
 
-<GrantView grant={grant} awards={awards} />
+<GrantView grant={grant} columns={grantColumns(grants)} awards={awards} />

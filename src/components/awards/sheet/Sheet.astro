@@ -17,19 +17,23 @@ import type { Event } from "@data/eventCollections";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 import { accentFor } from "@lib/accent";
 import type { AwardGrant } from "@lib/award-entry";
+import type { CompareColumn } from "@lib/criteria-compare";
 
 interface Props {
     /** The programme to show open and expanded, when its address was opened directly. */
     programme?: ProgrammeEntry;
     /** The grant to show open and expanded instead, when its address was opened directly. */
     grant?: AwardGrant;
+    /** The grants' and programmes' criteria, which a sheet compares its own with. */
+    grantColumns?: CompareColumn[];
+    programmeColumns?: CompareColumn[];
     /** That programme's upcoming information sessions. */
     sessions?: Event[];
     /** Every award; the programme or grant shows its own. */
     awards?: Award[];
 }
 
-const { programme, grant, sessions = [], awards = [] } = Astro.props;
+const { programme, grant, grantColumns = [], programmeColumns = [], sessions = [], awards = [] } = Astro.props;
 const landed = programme ?? grant;
 
 // The colour of what is shown, so the bar can pick it up (the script sets it for one loaded later).
@@ -73,8 +77,8 @@ const button =
                 </button>
             </div>
             <div data-body>
-                {programme && <ProgrammeView programme={programme} sessions={sessions} awards={awards} />}
-                {grant && <GrantView grant={grant} awards={awards} />}
+                {programme && <ProgrammeView programme={programme} sessions={sessions} awards={awards} columns={programmeColumns} />}
+                {grant && <GrantView grant={grant} columns={grantColumns} awards={awards} />}
             </div>
         </div>
     </dialog>
@@ -162,6 +166,8 @@ const button =
 </style>
 
 <script>
+    import "./compare.ts";
+
     type Kind = "programme" | "grant";
     type Ref = { kind: Kind; slug: string };
 

@@ -6,18 +6,22 @@
 // gives (the "Minimum" field) is not shown yet.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import Criteria from "@components/awards/sheet/Criteria.astro";
+import EligibilityCompare from "@components/awards/sheet/EligibilityCompare.astro";
 import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import type { Award } from "@data/awards";
 import { accentFor } from "@lib/accent";
 import { awardAge, type AwardGrant } from "@lib/award-entry";
+import type { CompareColumn } from "@lib/criteria-compare";
 
 interface Props {
     grant: AwardGrant;
+    /** The grants' criteria, so this one can be compared with the others. */
+    columns?: CompareColumn[];
     /** Every award; the ones that have this grant are shown. */
     awards?: Award[];
 }
 
-const { grant, awards: allAwards = [] } = Astro.props;
+const { grant, columns = [], awards: allAwards = [] } = Astro.props;
 
 // A grant has no colour of its own, so it is violet
 const accentStyle = Object.entries(accentFor("violet"))
@@ -102,7 +106,7 @@ const empty = "rounded-2xl border border-dashed border-white/20 px-6 py-10 text-
                 class="order-4 max-w-3xl"
             >
                 <h2 class="text-2xl font-bold text-violet-50">Awards with this grant</h2>
-                <p class="mt-2 text-base/7 text-violet-300">You can apply for any of these awards.</p>
+                <p class="mt-2 text-base/7 text-violet-300">This grant is part of the awards below.</p>
                 <ul class="mt-6 divide-y divide-white/10 border-y border-white/10">
                     {awards.map((award) => (
                         <li class="py-5">
@@ -137,17 +141,17 @@ const empty = "rounded-2xl border border-dashed border-white/20 px-6 py-10 text-
     >
         {
             criteria.length > 0 ? (
-                <>
+                <EligibilityCompare current={grant.slug} columns={columns}>
                     <p class="mb-6 text-base/7 text-violet-300">
-                        Every award with this grant starts from these criteria. A programme can change some of them, so
-                        check the programme as well.
+                        These are the starting point for every award with this grant. A programme or an individual
+                        award can change some of them.
                     </p>
                     <div class="flex flex-col gap-6">
                         {criteria.map((group, index) => (
                             <Criteria id={`criteria-${index}`} heading={group.heading} rows={group.rows} />
                         ))}
                     </div>
-                </>
+                </EligibilityCompare>
             ) : (
                 <p class={empty}>The eligibility criteria for this grant are coming soon.</p>
             )
