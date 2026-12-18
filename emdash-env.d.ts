@@ -152,6 +152,23 @@ export interface Organisation {
   terms?: Record<string, TaxonomyTerm[]>;
 }
 
+export interface ApplicationRoute {
+  id: string;
+  slug: string | null;
+  status: string;
+  name?: string;
+  eligibility_where?: "UnLtd Portal" | "Typeform";
+  apply_where?: "UnLtd Portal" | "Typeform";
+  tracked_in_portal?: boolean;
+  supports_drafts?: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
 export interface Round {
   id: string;
   slug: string | null;
@@ -175,30 +192,15 @@ export interface Round {
   terms?: Record<string, TaxonomyTerm[]>;
 }
 
-export interface Service {
-  id: string;
-  slug: string | null;
-  status: string;
-  icon: string;
-  title: string;
-  subtitle: string;
-  createdAt: Date;
-  updatedAt: Date;
-  publishedAt: Date | null;
-  byline?: BylineSummary | null;
-  bylines?: ContentBylineCredit[];
-  terms?: Record<string, TaxonomyTerm[]>;
-}
-
 export interface Product {
   id: string;
   slug: string | null;
   status: string;
   title: string;
-  code: string;
   entrepreneur_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
   venture_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
   award_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
+  show_on_awards_page?: boolean;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -216,7 +218,6 @@ export interface Grant {
   minimum?: number;
   maximum?: number;
   usage?: ("Social venture costs" | "Social entrepreneur living costs")[];
-  amount: number;
   entrepreneur_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
   venture_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
   createdAt: Date;
@@ -242,6 +243,21 @@ export interface Programme {
   service_durations?: { "service"?: string | null; "duration"?: string | null }[];
   entrepreneur_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
   venture_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
+export interface Service {
+  id: string;
+  slug: string | null;
+  status: string;
+  icon: string;
+  title: string;
+  subtitle: string;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -359,6 +375,14 @@ export interface TeamReferences {
   team_members: ReferencePage<People>;
 }
 
+export interface ApplicationRouteReferences {
+  rounds: ReferencePage<Round>;
+}
+
+export interface RoundReferences {
+  products: ReferencePage<Product>;
+}
+
 export interface ProductReferences {
   grant: ReferencePage<Grant>;
   programme: ReferencePage<Programme>;
@@ -400,11 +424,12 @@ declare module "emdash" {
     people: People;
     teams: Team;
     organisations: Organisation;
+    application_routes: ApplicationRoute;
     rounds: Round;
-    services: Service;
     products: Product;
     grants: Grant;
     programmes: Programme;
+    services: Service;
     faqs: Faq;
     applications: Application;
     sections: Section;
@@ -415,6 +440,8 @@ declare module "emdash" {
   interface EmDashCollectionReferences {
     groups: GroupReferences;
     teams: TeamReferences;
+    application_routes: ApplicationRouteReferences;
+    rounds: RoundReferences;
     products: ProductReferences;
     programmes: ProgrammeReferences;
     applications: ApplicationReferences;

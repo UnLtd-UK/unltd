@@ -43,6 +43,12 @@ export interface Award {
     id: string;
     /** The award's address, from its name, as in /awards/<slug>. */
     slug: string;
+    /**
+     * Whether the award is listed: on the awards page, in the comparison, in the lists in the
+     * programme and grant drawers, and in the sitemap. An unlisted award still opens at its own
+     * address (/awards/<slug>) for anyone who has the link. Set by "Show on the awards page" in EmDash.
+     */
+    listed: boolean;
     name: string;
     /** The grant's address, as in /awards/grants/<slug>. */
     grantSlug: string;

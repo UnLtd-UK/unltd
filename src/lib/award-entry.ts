@@ -52,6 +52,9 @@ export function mergeCriteria({ grant, programme, award }: CriteriaLayers): Prog
   return [...rows.values()];
 }
 
+// EmDash boolean fields come back as 1/0 (or true/false), and as null when never set
+const isTicked = (value: unknown) => value === true || value === 1 || value === "1";
+
 /** Lower case with hyphens, for addresses. */
 export const slugify = (text: string) =>
   text
@@ -74,10 +77,9 @@ export const toGrant = (data: Record<string, any>): AwardGrant => ({
 });
 
 /**
- * An award from an EmDash product, its programme and its grant. Its entrepreneur and venture
- * criteria are the grant's, overridden by the programme's, overridden by the product's own; its award criteria
- * are the product's own. Null (with a
- * warning) when the product has no code.
+ * An award from an EmDash product, its programme and its grant. Null when it has no name. Its
+ * entrepreneur and venture criteria are the grant's, overridden by the programme's, overridden
+ * by the product's own; its award criteria are the product's own.
  */
 export function toAward(
   item: { id: string; data: Record<string, any> },
@@ -101,6 +103,9 @@ export function toAward(
   return {
     id: item.id,
     slug: slugify(name),
+    // Products not ticked "Show on the awards page" are unlisted: published in EmDash and reachable by their
+    // address, but kept out of every list, so an award can be ready before it is shown off
+    listed: isTicked(item.data.show_on_awards_page),
     name,
     grantSlug: grant?.slug ?? "",
     grantTitle: grant?.title ?? "",
@@ -130,6 +135,9 @@ export function toAward(
     },
   };
 }
+
+/** The awards that are listed (see Award.listed): the ones the site shows off in its lists. */
+export const listedAwards = (awards: Award[]) => awards.filter((award) => award.listed);
 
 // The programme that tells the story of the endowment that funds UnLtd
 const FUNDER_PROGRAMME = "millennium-awards-trust";
