@@ -151,7 +151,7 @@ class CriteriaCompare extends HTMLElement {
         // The columns' names, kept in view while the criteria scroll beneath them
         const head = el(
             "div",
-            "sticky top-14 z-10 -mx-2 mb-1 grid gap-4 bg-violet-975/90 px-2 py-3 backdrop-blur-md group-data-[beside]/cmp:grid-cols-[minmax(0,1fr)_var(--values)]",
+            "sticky top-14 z-10 max-sm:top-19 -mx-2 mb-1 grid gap-4 bg-violet-975/90 px-2 py-3 backdrop-blur-md group-data-[beside]/cmp:grid-cols-[minmax(0,1fr)_var(--values)]",
         );
         head.style.setProperty("--values", `${columns.length * COLUMN_REM}rem`);
         const titles = el("div", "grid gap-3");

@@ -1,8 +1,7 @@
 /**
  * Eligibility Criteria Data
  *
- * Transforms award eligibility data from EmDash into a format
- * suitable for rendering the eligibility comparison table.
+ * Turns the awards' eligibility into the rows of the comparison table (AwardsCompare.astro).
  */
 
 import type { Award } from "../data/awards.ts";
@@ -25,14 +24,6 @@ export interface EligibilityCategory {
     heading: string;
     icon: string;
     criteria: EligibilityCriterion[];
-}
-
-export interface AwardInfo {
-    name: string;
-    stage: Award["stage"];
-    stageLabel: string;
-    programmeName: string;
-    programmeColour: string;
 }
 
 /** Where a criterion's question mark links to, keyed by its label in lower case. */
@@ -79,29 +70,5 @@ export function buildEligibility(awards: Award[]) {
         { name: "This award", heading: "Award requirements", icon: "trophy", criteria: buildCriteria("award") },
     ];
 
-    const awardInfo = new Map<AwardCode, AwardInfo>(
-        awards.map((award) => [
-            award.slug,
-            {
-                name: award.name,
-                stage: award.stage,
-                stageLabel: award.stage === "starting-up" ? "Starting up" : "Scaling up",
-                programmeName: award.programme.name,
-                programmeColour: award.programme.colour,
-            },
-        ]),
-    );
-
-    return { awardKeys: awards.map((award) => award.slug), eligibilityData, awardInfo };
-}
-
-// Helper function to render criterion values
-export function renderCriterionValue(value: EligibilityValue): {
-    type: "null" | "true" | "false" | "string";
-    text?: string;
-} {
-    if (value === null) return { type: "null" };
-    if (value === true) return { type: "true" };
-    if (value === false) return { type: "false" };
-    return { type: "string", text: value };
+    return { awardKeys: awards.map((award) => award.slug), eligibilityData };
 }

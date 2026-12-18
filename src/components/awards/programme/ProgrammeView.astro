@@ -35,8 +35,8 @@ const accentStyle = Object.entries(accent)
     .join("; ");
 
 const criteria = [
-    { heading: "Social entrepreneur", rows: programme.entrepreneurCriteria },
-    { heading: "Social venture", rows: programme.ventureCriteria },
+    { heading: "Social entrepreneur", icon: "user", rows: programme.entrepreneurCriteria },
+    { heading: "Social venture", icon: "buildings", rows: programme.ventureCriteria },
 ].filter((group) => group.rows.length > 0);
 
 // A programme lists only the criteria it changes; the grant sets the rest
@@ -387,7 +387,7 @@ const comingSoon = {
                         <p class="mb-6 text-base/7 text-violet-300">{eligibilityNote}</p>
                         <div class="flex flex-col gap-6">
                             {criteria.map((group, index) => (
-                                <Criteria id={`criteria-${index}`} heading={group.heading} rows={group.rows} />
+                                <Criteria id={`criteria-${index}`} heading={group.heading} icon={group.icon} rows={group.rows} />
                             ))}
                         </div>
                     </>

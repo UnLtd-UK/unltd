@@ -198,6 +198,7 @@ export interface Product {
   code: string;
   entrepreneur_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
   venture_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
+  award_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;

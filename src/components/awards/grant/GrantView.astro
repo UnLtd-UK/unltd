@@ -38,8 +38,8 @@ const awards = allAwards
     .map((award) => ({ slug: award.slug, name: award.name }));
 
 const criteria = [
-    { heading: "Social entrepreneur", rows: grant.entrepreneurCriteria },
-    { heading: "Social venture", rows: grant.ventureCriteria },
+    { heading: "Social entrepreneur", icon: "user", rows: grant.entrepreneurCriteria },
+    { heading: "Social venture", icon: "buildings", rows: grant.ventureCriteria },
 ].filter((group) => group.rows.length > 0);
 
 const tabs = [
@@ -144,7 +144,7 @@ const empty = "rounded-2xl border border-dashed border-white/20 px-6 py-10 text-
                     </p>
                     <div class="flex flex-col gap-6">
                         {criteria.map((group, index) => (
-                            <Criteria id={`criteria-${index}`} heading={group.heading} rows={group.rows} />
+                            <Criteria id={`criteria-${index}`} heading={group.heading} icon={group.icon} rows={group.rows} />
                         ))}
                     </div>
                 </EligibilityCompare>

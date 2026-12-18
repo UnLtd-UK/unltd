@@ -1,22 +1,26 @@
 ---
-// One card of a programme's eligibility criteria: a row per criterion, with a
-// Yes or No requirement shown as a badge and anything else as written.
+// One card of eligibility criteria (a programme's, a grant's or an award's): a row per
+// criterion, with a Yes or No requirement shown as a badge and anything else as written.
+// The icon is the group's, the same one the comparison table uses.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { ProgrammeCriterion } from "@data/programmes.ts";
 
 interface Props {
     id: string;
     heading: string;
+    /** The Phosphor icon beside the heading. */
+    icon?: string;
     rows: ProgrammeCriterion[];
 }
 
-const { id, heading, rows } = Astro.props;
+const { id, heading, icon, rows } = Astro.props;
 
 const answerKind = (answer: string) => (/^yes$/i.test(answer) ? "yes" : /^no$/i.test(answer) ? "no" : "text");
 ---
 
 <article aria-labelledby={id} class="overflow-hidden rounded-2xl bg-violet-900/30 ring-1 ring-white/10">
-    <h2 id={id} class="border-b border-white/10 border-t-4 border-t-(--a-400) px-6 py-4 text-xl font-bold text-violet-50">
+    <h2 id={id} class="flex items-center gap-3 border-b border-white/10 border-t-4 border-t-(--a-400) px-6 py-4 text-xl font-bold text-violet-50">
+        {icon && <PhosphorIcon name={icon} weight="fill" class="shrink-0 text-(--a-300)" />}
         {heading}
     </h2>
     <dl class="divide-y divide-white/10">

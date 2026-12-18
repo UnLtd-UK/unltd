@@ -1,6 +1,8 @@
 ---
-// The sheet on the awards page: a panel that slides in over the page to show a
-// programme, a grant or an award. It is the template for all of them, and what
+// The drawer on the awards page: a rounded panel that slides in over the page to show a
+// programme, a grant or an award. On a wide screen it floats in from the right, clear of
+// the screen's edges; on a narrow one it rises from the bottom with a handle. Either way
+// it can be swiped away (see the script). It is the template for all of them, and what
 // differs between them is in `KINDS` in the script below. A link marked
 // data-programme-sheet, data-grant-sheet or data-award-sheet opens it (the content
 // is fetched from /programme-sheet/<slug>, /grant-sheet/<slug> or /award-sheet/<slug>),
@@ -60,26 +62,31 @@ const button =
         data-expanded={landed ? "true" : "false"}
         aria-label={programme?.title ?? grant?.title ?? award?.name ?? "Award programme"}
         style={accentStyle}
-        class="group/sheet fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-none border-l border-white/10 bg-violet-975 p-0 text-violet-50 shadow-2xl shadow-black/50 sm:w-136 sm:data-[expanded=true]:w-[min(80rem,calc(100vw-3rem))]"
+        class="group/sheet fixed inset-x-0 top-auto bottom-0 m-0 h-[calc(100dvh-1.5rem)] max-h-none w-full max-w-none overflow-hidden rounded-t-4xl border border-b-0 border-white/10 bg-violet-975 p-0 text-violet-50 shadow-2xl shadow-black/50 sm:inset-x-auto sm:top-3 sm:right-3 sm:bottom-auto sm:w-136 sm:rounded-4xl sm:border-b sm:data-[expanded=true]:w-[min(80rem,calc(100vw-1.5rem))]"
     >
         <p role="status" class="sr-only" data-status></p>
         <div data-scroller class="@container h-full overflow-y-auto overscroll-contain">
-            <!-- Sits over the top of the content, which scrolls beneath it -->
-            <div class="sheet-bar sticky top-0 z-20 -mb-14 flex h-14 items-center justify-end gap-2 border-b px-4">
-                <button type="button" data-action="copy" class={button}>
-                    <PhosphorIcon name="link" weight="bold" />
-                    <span data-copy-label>Copy link</span>
-                </button>
-                <button type="button" data-action="expand" aria-pressed={landed ? "true" : "false"} class:list={[button, "max-sm:hidden"]}>
-                    <PhosphorIcon name="arrows-out-simple" weight="bold" class="group-data-[expanded=true]/sheet:hidden" />
-                    <PhosphorIcon name="arrows-in-simple" weight="bold" class="hidden group-data-[expanded=true]/sheet:block" />
-                    <span class="group-data-[expanded=true]/sheet:hidden">Expand</span>
-                    <span class="hidden group-data-[expanded=true]/sheet:inline">Collapse</span>
-                </button>
-                <button type="button" data-action="close" class={button}>
-                    <PhosphorIcon name="x" weight="bold" />
-                    <span>Close</span>
-                </button>
+            <!-- Sits over the top of the content, which scrolls beneath it. Dragging it swipes the drawer away. -->
+            <div data-drag class="sheet-bar sticky top-0 z-20 -mb-14 touch-none border-b max-sm:-mb-19">
+                <div aria-hidden="true" class="flex h-5 cursor-grab items-end justify-center sm:hidden">
+                    <span class="h-1.5 w-12 rounded-full bg-white/25"></span>
+                </div>
+                <div class="flex h-14 items-center justify-end gap-2 px-4">
+                    <button type="button" data-action="copy" class={button}>
+                        <PhosphorIcon name="link" weight="bold" />
+                        <span data-copy-label>Copy link</span>
+                    </button>
+                    <button type="button" data-action="expand" aria-pressed={landed ? "true" : "false"} class:list={[button, "max-sm:hidden"]}>
+                        <PhosphorIcon name="arrows-out-simple" weight="bold" class="group-data-[expanded=true]/sheet:hidden" />
+                        <PhosphorIcon name="arrows-in-simple" weight="bold" class="hidden group-data-[expanded=true]/sheet:block" />
+                        <span class="group-data-[expanded=true]/sheet:hidden">Expand</span>
+                        <span class="hidden group-data-[expanded=true]/sheet:inline">Collapse</span>
+                    </button>
+                    <button type="button" data-action="close" class={button}>
+                        <PhosphorIcon name="x" weight="bold" />
+                        <span>Close</span>
+                    </button>
+                </div>
             </div>
             <div data-body>
                 {programme && <ProgrammeView programme={programme} sessions={sessions} awards={awards} columns={programmeColumns} />}
@@ -102,16 +109,25 @@ const button =
 </award-sheet>
 
 <style is:global>
-    /* Opening: it decelerates into place. @starting-style gives it somewhere to slide in from. */
+    /*
+     * Opening: it decelerates into place. @starting-style gives it somewhere to slide in from:
+     * below on a narrow screen, and from the right, clear of the screen's edge, on a wide one.
+     */
     award-sheet dialog[data-sheet] {
-        translate: 100% 0;
+        translate: 0 100%;
         transition:
             translate 0.34s cubic-bezier(0.32, 0.72, 0, 1),
             width 0.3s cubic-bezier(0.32, 0.72, 0, 1);
     }
+    @media (min-width: 40rem) {
+        award-sheet dialog[data-sheet] {
+            translate: calc(100% + 1rem) 0;
+        }
+    }
     award-sheet dialog[data-sheet][open] {
         translate: 0 0;
     }
+    /* The page behind is blurred, and fades back in as the drawer is swiped away (--swipe goes from 0 to 1) */
     award-sheet dialog[data-sheet]::backdrop {
         opacity: 0;
         background: rgb(46 16 101 / 0.6);
@@ -119,15 +135,25 @@ const button =
         transition: opacity 0.34s ease-out;
     }
     award-sheet dialog[data-sheet][open]::backdrop {
-        opacity: 1;
+        opacity: calc(1 - var(--swipe, 0));
     }
     @starting-style {
         award-sheet dialog[data-sheet][open] {
-            translate: 100% 0;
+            translate: 0 100%;
+        }
+        @media (min-width: 40rem) {
+            award-sheet dialog[data-sheet][open] {
+                translate: calc(100% + 1rem) 0;
+            }
         }
         award-sheet dialog[data-sheet][open]::backdrop {
             opacity: 0;
         }
+    }
+    /* While it is being dragged it follows the pointer with no easing */
+    award-sheet dialog[data-sheet][data-swiping],
+    award-sheet dialog[data-sheet][data-swiping]::backdrop {
+        transition: none;
     }
     /*
      * Closing: the script sets data-closing, waits for this to finish, then closes the
@@ -135,10 +161,15 @@ const button =
      * Firefox just remove it), so the slide out is done while it is still open.
      */
     award-sheet dialog[data-sheet][open][data-closing] {
-        translate: 100% 0;
+        translate: 0 100%;
         transition:
             translate 0.26s cubic-bezier(0.4, 0, 1, 1),
             width 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    @media (min-width: 40rem) {
+        award-sheet dialog[data-sheet][open][data-closing] {
+            translate: calc(100% + 1rem) 0;
+        }
     }
     award-sheet dialog[data-sheet][open][data-closing]::backdrop {
         opacity: 0;
@@ -236,6 +267,7 @@ const button =
                 if (event.target === this.#dialog) this.#requestClose();
             });
             this.addEventListener("click", (event) => this.#onClick(event));
+            this.#initSwipe();
             document.addEventListener("click", (event) => this.#onTrigger(event));
             // Fetched as soon as a link is pointed at, so the sheet is usually ready by the time it is clicked
             for (const type of ["pointerover", "focusin"]) {
@@ -280,6 +312,56 @@ const button =
             // Opened at /awards#<slug>, /awards#programmes/<slug> or /awards#grants/<slug>
             const ref = this.#hashRef();
             if (ref) this.#openFromHash(ref);
+        }
+
+        // Dragging the bar swipes the drawer away: to the right on a wide screen, down on a narrow one.
+        // It follows the pointer, and lets go of the page behind (the backdrop fades by --swipe). Past a third of
+        // its size, or flicked quickly, it closes the way the Close button does; otherwise it springs back.
+        #initSwipe() {
+            const bar = this.querySelector<HTMLElement>("[data-drag]");
+            if (!bar) return;
+            const dialog = this.#dialog;
+            let drag: { axis: "x" | "y"; origin: number; time: number; size: number; id: number } | null = null;
+            const along = (event: PointerEvent, axis: "x" | "y") => (axis === "x" ? event.clientX : event.clientY);
+
+            bar.addEventListener("pointerdown", (event) => {
+                if (event.button !== 0 || !dialog.open || dialog.hasAttribute("data-closing")) return;
+                if ((event.target as Element).closest("button")) return;
+                const axis = matchMedia("(min-width: 40rem)").matches ? "x" : "y";
+                drag = {
+                    axis,
+                    origin: along(event, axis),
+                    time: event.timeStamp,
+                    size: axis === "x" ? dialog.offsetWidth : dialog.offsetHeight,
+                    id: event.pointerId,
+                };
+                bar.setPointerCapture(event.pointerId);
+                dialog.setAttribute("data-swiping", "");
+            });
+
+            bar.addEventListener("pointermove", (event) => {
+                if (!drag || event.pointerId !== drag.id) return;
+                const moved = along(event, drag.axis) - drag.origin;
+                // A little give the other way, but it only goes where it can be dismissed to
+                const offset = moved > 0 ? moved : moved / 8;
+                dialog.style.translate = drag.axis === "x" ? `${offset}px 0` : `0 ${offset}px`;
+                dialog.style.setProperty("--swipe", String(Math.min(Math.max(offset / drag.size, 0), 1)));
+            });
+
+            const release = (event: PointerEvent) => {
+                if (!drag || event.pointerId !== drag.id) return;
+                const moved = Math.max(along(event, drag.axis) - drag.origin, 0);
+                const speed = moved / Math.max(event.timeStamp - drag.time, 1);
+                const dismiss = event.type === "pointerup" && (moved > drag.size / 3 || (speed > 0.5 && moved > 40));
+                drag = null;
+                // Handing the position back to the stylesheet makes it ease from where it was let go
+                dialog.removeAttribute("data-swiping");
+                dialog.style.removeProperty("translate");
+                dialog.style.removeProperty("--swipe");
+                if (dismiss) this.#requestClose();
+            };
+            bar.addEventListener("pointerup", release);
+            bar.addEventListener("pointercancel", release);
         }
 
         // The address already has the slug and nothing was pushed for it, so closing has to take the #fragment off

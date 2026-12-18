@@ -22,6 +22,8 @@ const isForceVisiblePage = FORCE_VISIBLE_PATHS.some(
 
 const state = `{
     items: [],
+    // Where the page has the awards sheet (the awards page), a programme opens in it instead of loading its page
+    sheet: false,
     force: ${isForceVisiblePage},
     legacy: ${JSON.stringify(LEGACY_KEYS)},
     seen() {
@@ -36,6 +38,7 @@ const state = `{
         return seen;
     },
     async init() {
+        this.sheet = document.querySelector('award-sheet') !== null;
         try {
             const response = await fetch('/site-notice.json');
             if (!response.ok) return;
@@ -100,6 +103,7 @@ const state = `{
                     <a
                         href="/awards"
                         :href="a.href"
+                        :data-programme-sheet="sheet ? a.id : null"
                         class="group flex items-center gap-3.5 px-5 py-3.5 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-violet-300"
                     >
                         <span class="min-w-0 flex-auto">
