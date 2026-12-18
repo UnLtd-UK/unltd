@@ -3,12 +3,23 @@ import Award from "@components/awards/Award.astro";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { Award as AwardEntry } from "@data/awards";
 import { listedAwards } from "@lib/award-entry";
+import type { PastProgramme } from "@lib/programmes-runtime";
 
 interface Props {
     awards: AwardEntry[];
+    /** Closed programmes, most recent first. */
+    pastProgrammes: PastProgramme[];
 }
 
 const awards = listedAwards(Astro.props.awards);
+const { pastProgrammes } = Astro.props;
+
+// Up to four cards sit in one row at the width they have when there are four, centred; more than four
+// wrap into rows of the same size (5 as 3 and 2, 6 as 3 and 3), so the last row is never a stray card.
+const GAP = "2.5rem";
+const perRow = awards.length <= 4 ? Math.max(awards.length, 1) : Math.ceil(awards.length / Math.ceil(awards.length / 4));
+const rowWidth = `calc((100% - 3 * ${GAP}) / 4 * ${perRow} + ${perRow - 1} * ${GAP})`;
+const cardWidth = `calc((100% - ${perRow - 1} * ${GAP}) / ${perRow})`;
 ---
 
 <div class="relative mx-auto max-w-2xl lg:max-w-7xl">
@@ -41,11 +52,43 @@ const awards = listedAwards(Astro.props.awards);
                 Compare eligibility criteria
             </a>
         </div>
+        {pastProgrammes.length > 0 && (
+        <details data-past-programmes class="group relative mt-4 inline-block text-left">
+            <summary
+                class="inline-flex cursor-pointer list-none items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-violet-300 transition-colors hover:text-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 [&::-webkit-details-marker]:hidden"
+            >
+                Past programmes
+                <PhosphorIcon name="caret-down" weight="bold" class="transition-transform group-open:rotate-180" />
+            </summary>
+            <ul class="absolute left-1/2 z-10 mt-2 w-56 -translate-x-1/2 overflow-hidden rounded-2xl border border-white/15 bg-violet-950 p-1 shadow-xl">
+                {pastProgrammes.map((programme) => (
+                    <li>
+                        <a href={`/awards/programmes/${programme.slug}`} data-programme-sheet={programme.slug} class="block rounded-xl px-4 py-2 text-sm font-medium text-violet-50 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-violet-300">{programme.title}</a>
+                    </li>
+                ))}
+            </ul>
+        </details>
+        )}
     </div>
 
-    <div class="grid grid-cols-1 gap-10 lg:grid-cols-4">
+    <div
+        class="grid grid-cols-1 gap-10 lg:mx-auto lg:flex lg:w-(--row-width) lg:flex-wrap lg:justify-center"
+        style={`--row-width: ${rowWidth}; --card-width: ${cardWidth}`}
+    >
         {awards.map((award) => (
-            <Award {...award} />
+            <div class="flex *:min-w-0 *:flex-1 lg:w-(--card-width)">
+                <Award {...award} />
+            </div>
         ))}
     </div>
 </div>
+
+<script>
+    // The sheet slides out over the page, so the list closes behind it
+    document.addEventListener("click", (event) => {
+        const target = event.target as Element;
+        for (const list of document.querySelectorAll<HTMLDetailsElement>("details[data-past-programmes][open]")) {
+            if (target.closest("a[data-programme-sheet]") || !list.contains(target)) list.open = false;
+        }
+    });
+</script>

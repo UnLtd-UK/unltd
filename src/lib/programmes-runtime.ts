@@ -60,6 +60,29 @@ export async function getProgrammeCriteria(): Promise<{ programmes: ProgrammeCri
   return { programmes, cacheHints: [result.cacheHint] };
 }
 
+export interface PastProgramme {
+  slug: string;
+  title: string;
+}
+
+/**
+ * The published programmes that have closed, most recently ended first: those with
+ * an end date that has passed, unless they are marked as running indefinitely.
+ */
+export async function getPastProgrammes(now = new Date()): Promise<{ programmes: PastProgramme[]; cacheHints: CacheHint[] }> {
+  const result = await getEmDashCollection("programmes", { status: "published", limit: 100 });
+  if (result.error) throw result.error;
+  const programmes = (result.entries as unknown as Entry[]).flatMap((entry) => {
+    const slug = String(entry.data.slug ?? "").trim();
+    const title = String(entry.data.title ?? "").trim();
+    const end = entry.data.end_date ? new Date(String(entry.data.end_date)) : null;
+    const closed = end !== null && !Number.isNaN(end.getTime()) && end < now && !entry.data.runs_indefinitely;
+    return slug && title && closed ? [{ slug, title, end: end.getTime() }] : [];
+  });
+  programmes.sort((a, b) => b.end - a.end);
+  return { programmes: programmes.map(({ slug, title }) => ({ slug, title })), cacheHints: [result.cacheHint] };
+}
+
 /** The slug of every published programme, for the sitemap. */
 export async function getProgrammeSlugs(): Promise<{ slugs: string[]; cacheHints: CacheHint[] }> {
   const result = await getEmDashCollection("programmes", { status: "published", limit: 100 });
