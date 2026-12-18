@@ -27,6 +27,10 @@ interface Props {
 
 const { status, awardsUrl = "/awards", showcase = true } = Astro.props;
 
+// On the awards pages a link to the awards page has nowhere to go
+const path = Astro.url.pathname.replace(/\/$/, "");
+const onAwards = path === awardsUrl || path.startsWith(`${awardsUrl}/`);
+
 // Escaped so that nothing in the data can end the script tag it sits in
 const data = JSON.stringify(status).replace(/</g, "\\u003c");
 
@@ -41,6 +45,7 @@ const pill =
 
 <site-status
     data-awards-url={awardsUrl}
+    data-on-awards={onAwards ? "" : undefined}
     data-showcase={showcase ? "" : undefined}
     style={accentStyle}
     class="site-status group/status relative isolate block border-b border-white/10 bg-violet-975 text-violet-50"
@@ -87,10 +92,14 @@ const pill =
                 />
             </button>
 
-            <a href={awardsUrl} class:list={["shrink-0 max-lg:hidden", pill]}>
-                View awards
-                <PhosphorIcon name="arrow-right" weight="bold" />
-            </a>
+            {
+                !onAwards && (
+                    <a href={awardsUrl} class:list={["shrink-0 max-lg:hidden", pill]}>
+                        View awards
+                        <PhosphorIcon name="arrow-right" weight="bold" />
+                    </a>
+                )
+            }
 
             <!-- Always takes its place (and is only hidden, not removed) so Details doesn't move when the panel opens -->
             <button
@@ -372,9 +381,9 @@ const pill =
                     ${ticks.map((tick) => `<span class="absolute top-0.5 pl-1.5 whitespace-nowrap" style="left:${pct(tick.day)}">${escapeHtml(tick.label)}</span>`).join("")}
                 </div>
                 <ol class="mt-2 divide-y divide-white/10 border-y border-white/10">${rows.join("")}</ol>
-                <p class="mt-6 text-base/7 text-violet-300 lg:hidden">
+                ${this.hasAttribute("data-on-awards") ? "" : `<p class="mt-6 text-base/7 text-violet-300 lg:hidden">
                     <a href="${awardsUrl}" class="underline decoration-(--a-400) underline-offset-4 hover:text-violet-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--a-300)">See all awards</a>
-                </p>`;
+                </p>`}`;
             host.hidden = false;
         }
 
