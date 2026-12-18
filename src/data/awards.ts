@@ -39,9 +39,12 @@ export interface Award {
     id: string;
     code: string;
     name: string;
+    /** The grant's address, as in /awards/grants/<slug>. */
+    grantSlug: string;
     grantTitle: string;
     grantDescription: string;
     stage: 'starting-up' | 'scaling-up';
+    /** The most the award's grant gives. */
     grant: number;
     programme: Programme;
     grantUsability: Record<string, boolean>;

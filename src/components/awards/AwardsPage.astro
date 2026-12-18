@@ -1,8 +1,9 @@
 ---
-// The awards page. It is also what /awards/<programme> renders behind the
-// programme's expanded sheet, so a programme always reads as part of this page.
+// The awards page. It is also what /awards/programmes/<slug> and /awards/grants/<slug>
+// render behind the expanded sheet, so a programme or grant always reads as part of this page.
 import type { Award } from "@data/awards";
 import type { ProgrammeEntry } from "@data/programmes.ts";
+import type { AwardGrant } from "@lib/award-entry";
 import type { AwardsPageData } from "@lib/awards-page";
 import { sessionsForProgramme } from "@lib/event-helpers";
 
@@ -11,9 +12,11 @@ interface Props {
     data: AwardsPageData;
     /** Opens this programme's sheet, expanded. */
     programme?: ProgrammeEntry;
+    /** Opens this grant's sheet, expanded. */
+    grant?: AwardGrant;
 }
 
-const { awards, data, programme } = Astro.props;
+const { awards, data, programme, grant } = Astro.props;
 const { faqs, rounds, programmeEvents, welshGovernmentLogo } = data;
 
 const description =
@@ -34,12 +37,12 @@ import RoundStages from "@components/awards/RoundStage.astro";
 import EligibilityChecker from "@components/awards/EligibilityChecker.astro";
 import Sessions from "@components/awards/Sessions.astro";
 import VideoShowcase from "@components/awards/VideoShowcase.astro";
-import ProgrammeSheet from "@components/awards/programme/ProgrammeSheet.astro";
+import Sheet from "@components/awards/sheet/Sheet.astro";
 ---
 
 <Template
-    name={programme?.title ?? "Awards"}
-    description={programme?.summary || description}
+    name={programme?.title ?? grant?.title ?? "Awards"}
+    description={programme?.summary || grant?.subtitle || description}
     rounds={rounds}
 >
     <Container>
@@ -75,5 +78,5 @@ import ProgrammeSheet from "@components/awards/programme/ProgrammeSheet.astro";
     <Container id="application-assistance" class="bg-violet-900 py-16 mt-8">
         <Sessions faqs={faqs} programmeEvents={programmeEvents} welshGovernmentLogo={welshGovernmentLogo} />
     </Container>
-    <ProgrammeSheet programme={programme} sessions={programme ? sessionsForProgramme(programme.title, programmeEvents) : []} awards={awards} />
+    <Sheet programme={programme} grant={grant} sessions={programme ? sessionsForProgramme(programme.title, programmeEvents) : []} awards={awards} />
 </Template>

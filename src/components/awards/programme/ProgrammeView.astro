@@ -1,13 +1,12 @@
 ---
 // A programme as shown in the sheet on the awards page and, expanded, at
-// /awards/programmes/<slug>. It is laid out with container queries, so it follows the width
-// of the sheet it sits in (the .@container wrapper in ProgrammeSheet.astro)
-// rather than the width of the screen. Colours come from the --a-* variables
-// set here from the programme's "Colour" field.
+// /awards/programmes/<slug>. SheetLayout is the template it shares with the grant;
+// colours come from the --a-* variables set here from the programme's "Colour" field.
 import PortableContent from "@components/emdash/PortableContent.astro";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import Video from "@components/awards/programme/content/Video.astro";
-import Criteria from "@components/awards/programme/Criteria.astro";
+import Criteria from "@components/awards/sheet/Criteria.astro";
+import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import DateTile from "@components/awards/programme/DateTile.astro";
 import type { Award } from "@data/awards";
 import { awardAge } from "@lib/award-entry";
@@ -65,7 +64,7 @@ const tabs = [
     { id: "support", label: "Support" },
     { id: "eligibility", label: "Eligibility criteria" },
     // Only when a session is booked: there is nothing to say otherwise
-    ...(events.length > 0 ? [{ id: "sessions", label: "Information sessions" }] : []),
+    ...(events.length > 0 ? [{ id: "sessions", label: "Information sessions", count: events.length, countLabel: "upcoming" }] : []),
 ];
 
 const time = (date: Date) => date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -115,29 +114,16 @@ const comingSoon = {
 };
 ---
 
-<article
-    data-programme-view
-    data-slug={programme.slug}
-    data-title={title}
-    aria-labelledby="programme-title"
-    style={accentStyle}
-    class="relative isolate overflow-clip"
+<SheetLayout
+    kind="programme"
+    slug={programme.slug}
+    title={title}
+    headingId="programme-title"
+    tabsLabel="About this programme"
+    tabs={tabs}
+    accentStyle={accentStyle}
 >
-    <div
-        aria-hidden="true"
-        class="absolute inset-x-0 top-0 -z-10 h-120"
-        style="background: radial-gradient(40rem 22rem at 100% -10%, color-mix(in oklab, var(--a-500) 30%, transparent), transparent 70%), radial-gradient(30rem 16rem at -5% 100%, color-mix(in oklab, var(--a-800) 45%, transparent), transparent 70%); mask-image: linear-gradient(to bottom, #000 60%, transparent)"
-    >
-    </div>
-
-    <!--
-        Narrow, it is one column: the programme, then the tabs (About first). Wide (the expanded sheet), the
-        programme and its About text keep the narrow sheet's width and the other tabs take the rest. The wrapper
-        around the tabs only exists to group them there, so narrow it is display: contents and the order
-        classes put the tabs and panels in sequence.
-    -->
-    <div class="grid grid-cols-1 px-6 pb-14 @4xl:grid-cols-[31rem_minmax(0,1fr)] @4xl:grid-rows-[auto_1fr] @4xl:gap-x-12 @4xl:px-10">
-    <header class="order-1 pt-22 pb-8 @4xl:order-none @4xl:col-start-1 @4xl:row-start-1">
+    <Fragment slot="header">
         <p class="text-sm font-semibold text-(--a-300)">Award programme</p>
         <h1
             id="programme-title"
@@ -261,235 +247,197 @@ const comingSoon = {
                 </div>
             )
         }
-    </header>
+    </Fragment>
+    <Fragment slot="about">
+        {content.length > 0 && <PortableContent value={content} />}
 
-
-        <div
-            id="panel-about"
-            data-panel="about"
-            role="tabpanel"
-            aria-labelledby="tab-about"
-            class="order-3 max-w-3xl @4xl:order-none @4xl:col-start-1 @4xl:row-start-2 @4xl:max-w-none data-off:hidden @4xl:data-off:block"
-        >
-            {content.length > 0 && <PortableContent value={content} />}
-
-            {
-                videos.length > 0 && (
-                    <section aria-labelledby="stories-heading" class:list={[content.length > 0 && "mt-12"]}>
-                        <h2 id="stories-heading" class="text-2xl font-bold text-violet-50">Stories from award winners</h2>
-                        <div class="mt-6 grid gap-6 @2xl:grid-cols-2">
-                            {videos.map((video) => (
-                                <Video video={video} />
-                            ))}
-                        </div>
-                    </section>
-                )
-            }
-
-            {content.length === 0 && videos.length === 0 && <p class={empty}>{comingSoon.about}</p>}
-        </div>
-
-
-        <div class="contents @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1 @4xl:block @4xl:min-w-0 @4xl:pt-22">
-            <div role="tablist" aria-label="About this programme" class="order-2 mb-8 flex max-w-3xl scroll-mt-20 gap-5 overflow-x-auto overflow-y-hidden border-b border-white/15 [scrollbar-width:none] @4xl:gap-6 [&::-webkit-scrollbar]:hidden">
-                {tabs.map((tab, index) => (
-                    <button
-                        type="button"
-                        role="tab"
-                        id={`tab-${tab.id}`}
-                        aria-controls={`panel-${tab.id}`}
-                        aria-selected={index === 0 ? "true" : "false"}
-                        data-tab={tab.id}
-                        class:list={[
-                            "shrink-0 cursor-pointer border-b-4 border-transparent pb-3 text-base font-bold text-violet-300 transition-colors hover:text-violet-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--a-300) aria-selected:border-(--a-400) aria-selected:text-violet-50",
-                            // Wide, the About text is always on show beside the tabs, so it is not a tab
-                            tab.id === "about" && "@4xl:hidden",
-                        ]}
-                    >
-                        {tab.label}
-                        {tab.id === "sessions" && (
-                            <span class="ml-2 inline-flex min-w-5 items-center justify-center rounded-full bg-(--a-400)/20 px-1.5 text-xs/5 font-bold text-(--a-300)">
-                                {sessions.length}
-                                <span class="sr-only"> upcoming</span>
-                            </span>
-                        )}
-                    </button>
-                ))}
-            </div>
-
-            {
-                awards.length > 0 && (
-                    <div
-                        id="panel-awards"
-                        role="tabpanel"
-                        aria-labelledby="tab-awards"
-                        data-panel="awards"
-                        hidden
-                        class="order-4 max-w-3xl"
-                    >
-                        <h2 class="text-2xl font-bold text-violet-50">Awards in this programme</h2>
-                        <p class="mt-2 text-base/7 text-violet-300">
-                            You can apply for any of these awards. Each comes with the support listed on the Support tab.
-                        </p>
-                        <ul class="mt-6 divide-y divide-white/10 border-y border-white/10">
-                            {awards.map((award) => (
-                                <li class="grid gap-x-8 gap-y-4 py-6 @2xl:grid-cols-[12rem_minmax(0,1fr)]">
-                                    <div>
-                                        <h3 class="text-base/5 font-bold text-violet-50">{award.name}</h3>
-                                        <p class="mt-3 text-sm/4 text-violet-300">Up to</p>
-                                        <p class="text-3xl/9 font-extrabold text-(--a-300)">{award.amount}</p>
-                                    </div>
-                                    <div>
-                                        {award.uses.length > 0 && (
-                                            <>
-                                                <h4 class="text-sm font-semibold text-violet-50">Can be used for</h4>
-                                                <ul class="mt-2 space-y-1.5">
-                                                    {award.uses.map((use) => (
-                                                        <li class="flex items-start gap-2 text-sm/6 text-violet-200">
-                                                            <PhosphorIcon name="check-circle" weight="fill" class="mt-1 shrink-0 text-(--a-300)" />
-                                                            {use}
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            </>
-                                        )}
-                                        <p class:list={["text-sm/6 text-violet-300", award.uses.length > 0 && "mt-4"]}>
-                                            {award.age && (
-                                                <>
-                                                    You must be <span class="font-semibold text-violet-100">{award.age}</span>.{" "}
-                                                </>
-                                            )}
-                                            <a
-                                                href={`/awards/eligibility-criteria#${award.code}`}
-                                                class="underline decoration-(--a-400) underline-offset-4 hover:text-violet-100"
-                                            >
-                                                View full eligibility criteria
-                                            </a>
-                                        </p>
-                                    </div>
-                                </li>
-                            ))}
-                        </ul>
+        {
+            videos.length > 0 && (
+                <section aria-labelledby="stories-heading" class:list={[content.length > 0 && "mt-12"]}>
+                    <h2 id="stories-heading" class="text-2xl font-bold text-violet-50">Stories from award winners</h2>
+                    <div class="mt-6 grid gap-6 @2xl:grid-cols-2">
+                        {videos.map((video) => (
+                            <Video video={video} />
+                        ))}
                     </div>
-                )
-            }
+                </section>
+            )
+        }
 
+        {content.length === 0 && videos.length === 0 && <p class={empty}>{comingSoon.about}</p>}
+    </Fragment>
+
+    {
+        awards.length > 0 && (
             <div
-                id="panel-support"
-                data-panel="support"
+                id="panel-awards"
                 role="tabpanel"
-                aria-labelledby="tab-support"
+                aria-labelledby="tab-awards"
+                data-panel="awards"
                 hidden
                 class="order-4 max-w-3xl"
             >
-                {
-                    services.length > 0 ? (
-                        <>
-                            <h2 class="text-2xl font-bold text-violet-50">The support you get</h2>
-                            <p class="mt-2 text-base/7 text-violet-300">
-                                Our support is personalised, ensuring you get practical help to overcome your specific
-                                challenges and to grow efficiently.
-                                {hasDurations && " Each part shows how long you will receive it for."}
-                            </p>
-                            <ul class="mt-6 divide-y divide-white/10 border-y border-white/10">
-                                {services.map((service) => (
-                                    <li class="flex gap-4 py-5">
-                                        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-(--a-400)/15 text-lg text-(--a-300)">
-                                            <PhosphorIcon name={service.icon} />
-                                        </span>
-                                        <div class="min-w-0 flex-1">
-                                            <h3 class="text-base/5 font-bold text-violet-50">{service.title}</h3>
-                                            {service.subtitle && <p class="mt-1.5 text-sm/6 text-violet-300">{service.subtitle}</p>}
-                                        </div>
-                                        {service.duration && (
-                                            <p class="shrink-0 text-right">
-                                                <span class="block text-xs/4 text-violet-300">You will get this for</span>
-                                                <span class="mt-0.5 block text-sm/5 font-bold text-(--a-300)">{service.duration}</span>
-                                            </p>
-                                        )}
-                                    </li>
-                                ))}
-                            </ul>
-                        </>
-                    ) : (
-                        <p class={empty}>{comingSoon.support}</p>
-                    )
-                }
-            </div>
-
-            <div
-                id="panel-eligibility"
-                role="tabpanel"
-                aria-labelledby="tab-eligibility"
-                data-panel="eligibility"
-                hidden
-                class="order-4 max-w-3xl"
-            >
-                {
-                    criteria.length > 0 ? (
-                        <div class="flex flex-col gap-6">
-                            {criteria.map((group, index) => (
-                                <Criteria id={`criteria-${index}`} heading={group.heading} rows={group.rows} />
-                            ))}
-                        </div>
-                    ) : (
-                        <p class={empty}>{comingSoon.eligibility}</p>
-                    )
-                }
-            </div>
-
-            {
-                sessions.length > 0 && (
-                    <div
-                        id="panel-sessions"
-                        role="tabpanel"
-                        aria-labelledby="tab-sessions"
-                        data-panel="sessions"
-                        hidden
-                        class="order-4 max-w-3xl"
-                    >
-                        <h2 class="text-2xl font-bold text-violet-50">Information sessions</h2>
-                        <p class="mt-2 text-base/7 text-violet-300">
-                            Join the UnLtd team to find out more about this programme and ask your questions.
-                        </p>
-                        <ul class="mt-6 divide-y divide-white/10 border-y border-white/10">
-                            {sessions.map((session) => (
-                                <li class="flex flex-wrap gap-x-4 gap-y-4 py-5">
-                                    <DateTile day={session.day} month={session.month} weekday={session.weekday} />
-                                    <div class="min-w-0 flex-1 basis-64">
-                                        <h3 class="text-base/5 font-bold text-violet-50">{session.name}</h3>
-                                        <p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm/6 text-violet-200">
-                                            <span class="inline-flex items-center gap-1.5">
-                                                <PhosphorIcon name="calendar-dots" class="text-(--a-300)" />
-                                                {session.longDate}
-                                            </span>
-                                            <span class="inline-flex items-center gap-1.5">
-                                                <PhosphorIcon name="clock" class="text-(--a-300)" />
-                                                {session.time}
-                                            </span>
-                                            <span class="inline-flex items-center gap-1.5">
-                                                <PhosphorIcon name={session.where === "Online" ? "video-camera" : "map-pin"} class="text-(--a-300)" />
-                                                {session.where}
-                                            </span>
-                                        </p>
-                                        {session.summary && <p class="mt-2 text-sm/6 text-violet-300">{session.summary}</p>}
-                                    </div>
+                <h2 class="text-2xl font-bold text-violet-50">Awards with this programme</h2>
+                <p class="mt-2 text-base/7 text-violet-300">
+                    You can apply for any of these awards. Each comes with the support listed on the Support tab.
+                </p>
+                <ul class="mt-6 divide-y divide-white/10 border-y border-white/10">
+                    {awards.map((award) => (
+                        <li class="grid gap-x-8 gap-y-4 py-6 @2xl:grid-cols-[12rem_minmax(0,1fr)]">
+                            <div>
+                                <h3 class="text-base/5 font-bold text-violet-50">{award.name}</h3>
+                                <p class="mt-3 text-sm/4 text-violet-300">Up to</p>
+                                <p class="text-3xl/9 font-extrabold text-(--a-300)">{award.amount}</p>
+                            </div>
+                            <div>
+                                {award.uses.length > 0 && (
+                                    <>
+                                        <h4 class="text-sm font-semibold text-violet-50">Can be used for</h4>
+                                        <ul class="mt-2 space-y-1.5">
+                                            {award.uses.map((use) => (
+                                                <li class="flex items-start gap-2 text-sm/6 text-violet-200">
+                                                    <PhosphorIcon name="check-circle" weight="fill" class="mt-1 shrink-0 text-(--a-300)" />
+                                                    {use}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    </>
+                                )}
+                                <p class:list={["text-sm/6 text-violet-300", award.uses.length > 0 && "mt-4"]}>
+                                    {award.age && (
+                                        <>
+                                            You must be <span class="font-semibold text-violet-100">{award.age}</span>.{" "}
+                                        </>
+                                    )}
                                     <a
-                                        href={session.url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        class="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-(--a-300) px-4 py-2 text-sm font-bold text-violet-950 transition-colors hover:bg-(--a-200) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--a-300)"
+                                        href={`/awards/eligibility-criteria#${award.code}`}
+                                        class="underline decoration-(--a-400) underline-offset-4 hover:text-violet-100"
                                     >
-                                        Reserve a place
-                                        <PhosphorIcon name="arrow-square-out" weight="bold" />
-                                        <span class="sr-only">(opens Eventbrite in a new tab)</span>
+                                        View full eligibility criteria
                                     </a>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                )
-            }
-        </div>
+                                </p>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        )
+    }
+
+    <div
+        id="panel-support"
+        data-panel="support"
+        role="tabpanel"
+        aria-labelledby="tab-support"
+        hidden
+        class="order-4 max-w-3xl"
+    >
+        {
+            services.length > 0 ? (
+                <>
+                    <h2 class="text-2xl font-bold text-violet-50">The support you get</h2>
+                    <p class="mt-2 text-base/7 text-violet-300">
+                        Our support is personalised, ensuring you get practical help to overcome your specific
+                        challenges and to grow efficiently.
+                        {hasDurations && " Each part shows how long you will receive it for."}
+                    </p>
+                    <ul class="mt-6 divide-y divide-white/10 border-y border-white/10">
+                        {services.map((service) => (
+                            <li class="flex gap-4 py-5">
+                                <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-(--a-400)/15 text-lg text-(--a-300)">
+                                    <PhosphorIcon name={service.icon} />
+                                </span>
+                                <div class="min-w-0 flex-1">
+                                    <h3 class="text-base/5 font-bold text-violet-50">{service.title}</h3>
+                                    {service.subtitle && <p class="mt-1.5 text-sm/6 text-violet-300">{service.subtitle}</p>}
+                                </div>
+                                {service.duration && (
+                                    <p class="shrink-0 text-right">
+                                        <span class="block text-xs/4 text-violet-300">You will get this for</span>
+                                        <span class="mt-0.5 block text-sm/5 font-bold text-(--a-300)">{service.duration}</span>
+                                    </p>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            ) : (
+                <p class={empty}>{comingSoon.support}</p>
+            )
+        }
     </div>
-</article>
+
+    <div
+        id="panel-eligibility"
+        role="tabpanel"
+        aria-labelledby="tab-eligibility"
+        data-panel="eligibility"
+        hidden
+        class="order-4 max-w-3xl"
+    >
+        {
+            criteria.length > 0 ? (
+                <div class="flex flex-col gap-6">
+                    {criteria.map((group, index) => (
+                        <Criteria id={`criteria-${index}`} heading={group.heading} rows={group.rows} />
+                    ))}
+                </div>
+            ) : (
+                <p class={empty}>{comingSoon.eligibility}</p>
+            )
+        }
+    </div>
+
+    {
+        sessions.length > 0 && (
+            <div
+                id="panel-sessions"
+                role="tabpanel"
+                aria-labelledby="tab-sessions"
+                data-panel="sessions"
+                hidden
+                class="order-4 max-w-3xl"
+            >
+                <h2 class="text-2xl font-bold text-violet-50">Information sessions</h2>
+                <p class="mt-2 text-base/7 text-violet-300">
+                    Join the UnLtd team to find out more about this programme and ask your questions.
+                </p>
+                <ul class="mt-6 divide-y divide-white/10 border-y border-white/10">
+                    {sessions.map((session) => (
+                        <li class="flex flex-wrap gap-x-4 gap-y-4 py-5">
+                            <DateTile day={session.day} month={session.month} weekday={session.weekday} />
+                            <div class="min-w-0 flex-1 basis-64">
+                                <h3 class="text-base/5 font-bold text-violet-50">{session.name}</h3>
+                                <p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm/6 text-violet-200">
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <PhosphorIcon name="calendar-dots" class="text-(--a-300)" />
+                                        {session.longDate}
+                                    </span>
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <PhosphorIcon name="clock" class="text-(--a-300)" />
+                                        {session.time}
+                                    </span>
+                                    <span class="inline-flex items-center gap-1.5">
+                                        <PhosphorIcon name={session.where === "Online" ? "video-camera" : "map-pin"} class="text-(--a-300)" />
+                                        {session.where}
+                                    </span>
+                                </p>
+                                {session.summary && <p class="mt-2 text-sm/6 text-violet-300">{session.summary}</p>}
+                            </div>
+                            <a
+                                href={session.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-(--a-300) px-4 py-2 text-sm font-bold text-violet-950 transition-colors hover:bg-(--a-200) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--a-300)"
+                            >
+                                Reserve a place
+                                <PhosphorIcon name="arrow-square-out" weight="bold" />
+                                <span class="sr-only">(opens Eventbrite in a new tab)</span>
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        )
+    }
+</SheetLayout>

@@ -24,6 +24,8 @@ interface AwardProps {
     code: string;
     name: string;
     description: string;
+    /** The grant's address; the grant block opens the grant when it has one. */
+    grantSlug?: string;
     grant: number;
     programme: Programme;
     grantUsability: GrantUsability;
@@ -35,6 +37,7 @@ const {
     code,
     name,
     description,
+    grantSlug,
     grant,
     programme,
     grantUsability,
@@ -65,6 +68,7 @@ const theme = isStartingUp
           serviceItemText: "text-(--a-700)",
           descriptionText: "text-(--a-700)",
           hoverBg: "hover:bg-(--a-50)",
+          grantHoverBg: "hover:bg-gray-100",
       }
     : {
           badgeBg: "bg-(--a-500)/20",
@@ -73,6 +77,7 @@ const theme = isStartingUp
           serviceItemText: "text-(--a-300)",
           descriptionText: "text-(--a-300)",
           hoverBg: "hover:bg-(--a-500)/10",
+          grantHoverBg: "hover:bg-white/10",
       };
 
 const grantFormatted = new Intl.NumberFormat("en-GB", {
@@ -105,6 +110,16 @@ const excludedText = isStartingUp ? "text-red-800" : "text-red-200";
 const includedText = isStartingUp ? "text-emerald-800" : "text-emerald-200";
 const dividerBorder = isStartingUp ? "border-gray-200" : "border-white/10";
 
+// The grant block opens the grant in the sheet, as the programme block opens the programme
+const GrantBlock = grantSlug ? "a" : "div";
+const grantBlock = grantSlug
+    ? {
+          href: `/awards/grants/${grantSlug}`,
+          "data-grant-sheet": grantSlug,
+          class: `group block -mx-2 px-5 py-2 rounded-xl transition-colors ${theme.grantHoverBg}`,
+      }
+    : {};
+
 // Age eligibility for the card
 const ageLabel = awardAge(eligibility) || null;
 ---
@@ -133,10 +148,11 @@ const ageLabel = awardAge(eligibility) || null;
 
             <!-- Section 2: Grant Information -->
             <div class="p-6">
+                <p class:list={["text-xs uppercase", labelText]}>Grant</p>
+
+                <GrantBlock {...grantBlock}>
                 <div class="flex flex-col gap-1">
-                    <div class:list={["text-xs uppercase", labelText]}>
-                        <p>Up to</p>
-                    </div>
+                    <p class:list={["text-sm", labelText]}>Up to</p>
                     <div class:list={["text-5xl font-semibold", grantText]}>
                         {grantFormatted}
                     </div>
@@ -169,6 +185,7 @@ const ageLabel = awardAge(eligibility) || null;
                         </ul>
                     </div>
                 </div>
+                </GrantBlock>
             </div>
 
             <div

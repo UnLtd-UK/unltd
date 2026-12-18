@@ -4,8 +4,12 @@ import { toCriteria } from "./programme-entry.ts";
 
 /** A grant, as an award needs it. */
 export interface AwardGrant {
+  /** What the grant is found at in the sheet and its address: the title, lower-cased with hyphens. */
+  slug: string;
   title: string;
-  amount: number;
+  subtitle: string;
+  /** The most the grant gives, from its "Maximum" field. */
+  maximum: number;
   usage: string[];
   entrepreneurCriteria: ProgrammeCriterion[];
   ventureCriteria: ProgrammeCriterion[];
@@ -53,9 +57,19 @@ export function awardAge(eligibility: AwardEligibility | undefined): string {
   return eligibility?.entrepreneur.find((row) => normaliseLabel(row.label) === "your age")?.requirement ?? "";
 }
 
+/** A grant's slug in EmDash is not a good address (it can be "8000"), so its title makes one. */
+export const grantSlug = (title: string) =>
+  title
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
 export const toGrant = (data: Record<string, any>): AwardGrant => ({
+  slug: grantSlug(String(data.title ?? "")),
   title: String(data.title ?? ""),
-  amount: Number(data.amount ?? 0),
+  subtitle: String(data.subtitle ?? "").trim(),
+  maximum: Number(data.maximum ?? 0),
   usage: ((data.usage as string[] | null) ?? []).map(String),
   entrepreneurCriteria: toCriteria(data.entrepreneur_criteria),
   ventureCriteria: toCriteria(data.venture_criteria),
@@ -89,10 +103,11 @@ export function toAward(
     id: item.id,
     code,
     name,
+    grantSlug: grant?.slug ?? "",
     grantTitle: grant?.title ?? "",
     grantDescription: (grant?.usage ?? []).join(", "),
     stage,
-    grant: grant?.amount ?? 0,
+    grant: grant?.maximum ?? 0,
     programme: {
       name: programme?.title ?? "",
       code: code.split("-")[1] ?? "",

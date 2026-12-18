@@ -1,0 +1,32 @@
+---
+import AwardsPage from "@components/awards/AwardsPage.astro";
+import { getAwards } from "@lib/awards-runtime";
+import { loadAwardsPageData } from "@lib/awards-page";
+import { getGrant } from "@lib/grants-runtime";
+import { CMS_PAGE_CACHE } from "@lib/route-cache";
+
+// A grant's own address: the awards page with the grant's sheet already open
+// and expanded, so it reads as part of the awards page and closing it leaves
+// the visitor on /awards. Rendered on demand so an edited grant shows without a
+// rebuild.
+export const prerender = false;
+
+const slug = Astro.params.slug;
+if (!slug) return Astro.rewrite("/404");
+
+const { grant, cacheHints: grantHints } = await getGrant(slug);
+if (!grant) return Astro.rewrite("/404");
+
+const [{ awards, cacheHints: awardHints }, data] = await Promise.all([getAwards(), loadAwardsPageData(Astro)]);
+
+if (Astro.cache?.enabled) {
+  const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";
+  if (editing) Astro.cache.set(false);
+  else {
+    [...grantHints, ...awardHints, ...data.cacheHints].forEach((hint) => Astro.cache.set(hint));
+    Astro.cache.set(CMS_PAGE_CACHE);
+  }
+}
+---
+
+<AwardsPage awards={awards} data={data} grant={grant} />

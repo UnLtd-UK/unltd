@@ -1,31 +1,41 @@
 ---
-// The programme sheet on the awards page. A link marked data-programme-sheet
-// opens the programme in a panel that slides in over the page (it is fetched
-// from /programme-sheet/<slug>), so the visitor never leaves the awards page,
-// and the address becomes /awards#<slug>. The panel can expand into the fuller
-// page, and expanded it lives at /awards/programmes/<slug>. That address is what
-// "Copy link" copies, and opening it directly renders the awards page with the
-// sheet already open and expanded. Opening /awards#<slug> opens the sheet too.
+// The sheet on the awards page: a panel that slides in over the page to show a
+// programme or a grant. It is the template for both, and what differs between
+// them is in `KINDS` in the script below. A link marked data-programme-sheet or
+// data-grant-sheet opens it (the content is fetched from /programme-sheet/<slug>
+// or /grant-sheet/<slug>), so the visitor never leaves the awards page, and the
+// address becomes /awards#<slug> (/awards#grants/<slug> for a grant). The panel
+// can expand into the fuller page, and expanded it lives at
+// /awards/programmes/<slug> or /awards/grants/<slug>. That address is what "Copy
+// link" copies, and opening it directly renders the awards page with the sheet
+// already open and expanded. Opening /awards#<slug> opens the sheet too.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
+import GrantView from "@components/awards/grant/GrantView.astro";
 import ProgrammeView from "@components/awards/programme/ProgrammeView.astro";
 import type { Award } from "@data/awards";
 import type { Event } from "@data/eventCollections";
 import type { ProgrammeEntry } from "@data/programmes.ts";
+import { accentFor } from "@lib/accent";
+import type { AwardGrant } from "@lib/award-entry";
 
 interface Props {
     /** The programme to show open and expanded, when its address was opened directly. */
     programme?: ProgrammeEntry;
+    /** The grant to show open and expanded instead, when its address was opened directly. */
+    grant?: AwardGrant;
     /** That programme's upcoming information sessions. */
     sessions?: Event[];
-    /** Every award; the programme shows its own. */
+    /** Every award; the programme or grant shows its own. */
     awards?: Award[];
 }
 
-const { programme, sessions = [], awards = [] } = Astro.props;
+const { programme, grant, sessions = [], awards = [] } = Astro.props;
+const landed = programme ?? grant;
 
-// The programme's colour, so the bar can pick it up (the script sets it for a programme loaded later)
-const accentStyle = programme
-    ? Object.entries(programme.accent)
+// The colour of what is shown, so the bar can pick it up (the script sets it for one loaded later).
+// A grant has no colour of its own, so it is violet.
+const accentStyle = landed
+    ? Object.entries(programme?.accent ?? accentFor("violet"))
           .map(([shade, color]) => `--a-${shade}: ${color}`)
           .join("; ")
     : undefined;
@@ -34,12 +44,12 @@ const button =
     "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-violet-200 transition-colors hover:bg-white/10 hover:text-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200";
 ---
 
-<programme-sheet>
+<award-sheet>
     <dialog
         data-sheet
-        data-landed={programme ? "" : undefined}
-        data-expanded={programme ? "true" : "false"}
-        aria-label={programme?.title ?? "Award programme"}
+        data-landed={landed ? "" : undefined}
+        data-expanded={landed ? "true" : "false"}
+        aria-label={programme?.title ?? grant?.title ?? "Award programme"}
         style={accentStyle}
         class="group/sheet fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-none border-l border-white/10 bg-violet-975 p-0 text-violet-50 shadow-2xl shadow-black/50 sm:w-136 sm:data-[expanded=true]:w-[min(80rem,calc(100vw-3rem))]"
     >
@@ -51,7 +61,7 @@ const button =
                     <PhosphorIcon name="link" weight="bold" />
                     <span data-copy-label>Copy link</span>
                 </button>
-                <button type="button" data-action="expand" aria-pressed={programme ? "true" : "false"} class:list={[button, "max-sm:hidden"]}>
+                <button type="button" data-action="expand" aria-pressed={landed ? "true" : "false"} class:list={[button, "max-sm:hidden"]}>
                     <PhosphorIcon name="arrows-out-simple" weight="bold" class="group-data-[expanded=true]/sheet:hidden" />
                     <PhosphorIcon name="arrows-in-simple" weight="bold" class="hidden group-data-[expanded=true]/sheet:block" />
                     <span class="group-data-[expanded=true]/sheet:hidden">Expand</span>
@@ -64,47 +74,48 @@ const button =
             </div>
             <div data-body>
                 {programme && <ProgrammeView programme={programme} sessions={sessions} awards={awards} />}
+                {grant && <GrantView grant={grant} awards={awards} />}
             </div>
         </div>
     </dialog>
     <noscript>
         <style>
             [data-panel],
-            programme-sheet dialog[data-landed] {
+            award-sheet dialog[data-landed] {
                 display: block !important;
             }
-            programme-sheet dialog[data-landed] {
+            award-sheet dialog[data-landed] {
                 translate: 0 0 !important;
             }
         </style>
     </noscript>
-</programme-sheet>
+</award-sheet>
 
 <style is:global>
     /* Opening: it decelerates into place. @starting-style gives it somewhere to slide in from. */
-    programme-sheet dialog[data-sheet] {
+    award-sheet dialog[data-sheet] {
         translate: 100% 0;
         transition:
             translate 0.34s cubic-bezier(0.32, 0.72, 0, 1),
             width 0.3s cubic-bezier(0.32, 0.72, 0, 1);
     }
-    programme-sheet dialog[data-sheet][open] {
+    award-sheet dialog[data-sheet][open] {
         translate: 0 0;
     }
-    programme-sheet dialog[data-sheet]::backdrop {
+    award-sheet dialog[data-sheet]::backdrop {
         opacity: 0;
         background: rgb(46 16 101 / 0.6);
         backdrop-filter: blur(2px);
         transition: opacity 0.34s ease-out;
     }
-    programme-sheet dialog[data-sheet][open]::backdrop {
+    award-sheet dialog[data-sheet][open]::backdrop {
         opacity: 1;
     }
     @starting-style {
-        programme-sheet dialog[data-sheet][open] {
+        award-sheet dialog[data-sheet][open] {
             translate: 100% 0;
         }
-        programme-sheet dialog[data-sheet][open]::backdrop {
+        award-sheet dialog[data-sheet][open]::backdrop {
             opacity: 0;
         }
     }
@@ -113,26 +124,26 @@ const button =
      * dialog. Browsers differ in animating a dialog that is being closed (Safari and
      * Firefox just remove it), so the slide out is done while it is still open.
      */
-    programme-sheet dialog[data-sheet][open][data-closing] {
+    award-sheet dialog[data-sheet][open][data-closing] {
         translate: 100% 0;
         transition:
             translate 0.26s cubic-bezier(0.4, 0, 1, 1),
             width 0.3s cubic-bezier(0.32, 0.72, 0, 1);
     }
-    programme-sheet dialog[data-sheet][open][data-closing]::backdrop {
+    award-sheet dialog[data-sheet][open][data-closing]::backdrop {
         opacity: 0;
         transition: opacity 0.26s ease-in;
     }
     @media (prefers-reduced-motion: reduce) {
-        programme-sheet dialog[data-sheet],
-        programme-sheet dialog[data-sheet][data-closing],
-        programme-sheet dialog[data-sheet]::backdrop,
-        programme-sheet dialog[data-sheet][data-closing]::backdrop {
+        award-sheet dialog[data-sheet],
+        award-sheet dialog[data-sheet][data-closing],
+        award-sheet dialog[data-sheet]::backdrop,
+        award-sheet dialog[data-sheet][data-closing]::backdrop {
             transition-duration: 0.01ms;
         }
     }
-    /* The bar is frosted glass: a light wash of the programme's colour over the sheet's own violet, so the glow and the content scrolling beneath show through softly */
-    programme-sheet .sheet-bar {
+    /* The bar is frosted glass: a light wash of the item's colour over the sheet's own violet, so the glow and the content scrolling beneath show through softly */
+    award-sheet .sheet-bar {
         background:
             linear-gradient(
                 to bottom,
@@ -145,14 +156,24 @@ const button =
         backdrop-filter: blur(14px);
     }
     /* The page behind a modal sheet should not scroll */
-    html:has(programme-sheet dialog[data-sheet][open]) {
+    html:has(award-sheet dialog[data-sheet][open]) {
         overflow: hidden;
     }
 </style>
 
 <script>
+    type Kind = "programme" | "grant";
+    type Ref = { kind: Kind; slug: string };
+
     /** `base` is the page the sheet sits on, and `landed` marks a sheet that was open when the page was loaded. */
-    type SheetState = { sheet: string; expanded: boolean; base: string; landed?: boolean };
+    type SheetState = { kind?: Kind; sheet: string; expanded: boolean; base: string; landed?: boolean };
+
+    // What differs between the things the sheet can show. To show something new, add it here and give it a
+    // fragment route and a view (and the page that opens it expanded).
+    const KINDS: Record<Kind, { trigger: string; fragment: string; page: string; hash: string; name: string }> = {
+        programme: { trigger: "programmeSheet", fragment: "/programme-sheet/", page: "/awards/programmes/", hash: "", name: "programme" },
+        grant: { trigger: "grantSheet", fragment: "/grant-sheet/", page: "/awards/grants/", hash: "grants/", name: "grant" },
+    };
 
     const SKELETON = `<div class="animate-pulse space-y-4 px-6 pt-28 pb-12 @3xl:px-10" aria-hidden="true">
         <div class="h-4 w-32 rounded bg-white/10"></div>
@@ -161,12 +182,16 @@ const button =
         <div class="h-5 w-2/3 rounded bg-white/10"></div>
     </div>`;
 
-    class ProgrammeSheet extends HTMLElement {
+    const keyOf = ({ kind, slug }: Ref) => `${kind}/${slug}`;
+    const pageOf = ({ kind, slug }: Ref) => `${KINDS[kind].page}${slug}`;
+    const hashOf = ({ kind, slug }: Ref) => `#${KINDS[kind].hash}${slug}`;
+
+    class AwardSheet extends HTMLElement {
         #dialog!: HTMLDialogElement;
         #body!: HTMLElement;
         #scroller!: HTMLElement;
         #cache = new Map<string, Promise<string | null>>();
-        #slug = "";
+        #ref: Ref | null = null;
         #shown = "";
         #base = "/awards";
         #loadId = 0;
@@ -199,10 +224,11 @@ const button =
             });
             this.addEventListener("click", (event) => this.#onClick(event));
             document.addEventListener("click", (event) => this.#onTrigger(event));
+            // Fetched as soon as a link is pointed at, so the sheet is usually ready by the time it is clicked
             for (const type of ["pointerover", "focusin"]) {
                 document.addEventListener(type, (event) => {
-                    const slug = this.#triggerSlug(event);
-                    if (slug) void this.#load(slug);
+                    const ref = this.#triggerRef(event);
+                    if (ref) void this.#load(ref);
                 });
             }
             // Keeps a partner's name tooltip inside the sheet when its logo is near an edge
@@ -213,21 +239,23 @@ const button =
                 const state = history.state as SheetState | null;
                 if (state?.sheet) {
                     this.#base = state.base;
-                    void this.#open(state.sheet, state.expanded);
+                    void this.#open({ kind: state.kind ?? "programme", slug: state.sheet }, state.expanded);
                     return;
                 }
-                const slug = this.#hashSlug();
-                if (slug) this.#openFromHash(slug);
+                const ref = this.#hashRef();
+                if (ref) this.#openFromHash(ref);
                 else this.#hide();
             });
 
-            // Opened directly at /awards/programmes/<slug>: the server rendered the programme in the sheet, to be slid in expanded
-            const view = this.#body.querySelector<HTMLElement>("[data-programme-view]");
+            // Opened directly at /awards/programmes/<slug> or /awards/grants/<slug>: the server rendered it in the sheet, to be slid in expanded
+            const view = this.#body.querySelector<HTMLElement>("[data-sheet-view]");
             if (view && this.#dialog.hasAttribute("data-landed")) {
-                this.#slug = this.#shown = view.dataset.slug ?? "";
-                this.#cache.set(this.#slug, Promise.resolve(this.#body.innerHTML));
+                const ref = { kind: (view.dataset.kind ?? "programme") as Kind, slug: view.dataset.slug ?? "" };
+                this.#ref = ref;
+                this.#shown = keyOf(ref);
+                this.#cache.set(this.#shown, Promise.resolve(this.#body.innerHTML));
                 history.replaceState(
-                    { sheet: this.#slug, expanded: true, base: this.#base, landed: true } satisfies SheetState,
+                    { kind: ref.kind, sheet: ref.slug, expanded: true, base: this.#base, landed: true } satisfies SheetState,
                     "",
                 );
                 this.#dialog.removeAttribute("data-landed");
@@ -237,17 +265,17 @@ const button =
             }
 
             // Opened at /awards#<slug>
-            const slug = this.#hashSlug();
-            if (slug) this.#openFromHash(slug);
+            const ref = this.#hashRef();
+            if (ref) this.#openFromHash(ref);
         }
 
         // The address already has the slug and nothing was pushed for it, so closing has to take the #fragment off
-        async #openFromHash(slug: string) {
-            // A programme with no award card on the page can still be opened by its address
-            if (!(await this.#load(slug))) return this.#hide();
+        async #openFromHash(ref: Ref) {
+            // Something with no card on the page can still be opened by its address
+            if (!(await this.#load(ref))) return this.#hide();
             this.#base = location.pathname + location.search;
-            history.replaceState({ sheet: slug, expanded: false, base: this.#base, landed: true } satisfies SheetState, "");
-            void this.#open(slug, false);
+            history.replaceState({ kind: ref.kind, sheet: ref.slug, expanded: false, base: this.#base, landed: true } satisfies SheetState, "");
+            void this.#open(ref, false);
         }
 
         #placeTooltip(event: Event) {
@@ -263,32 +291,39 @@ const button =
             if (shift) pill.style.transform = `translateX(${Math.round(shift)}px)`;
         }
 
-        // The #fragment of the address, unless it points at something on the page (such as #apply): then it may name a programme
-        #hashSlug() {
-            const slug = decodeURIComponent(location.hash.slice(1));
-            return slug && !document.getElementById(slug) ? slug : "";
+        // The #fragment of the address, unless it points at something on the page (such as #apply): then it may name a programme or, as grants/<slug>, a grant
+        #hashRef(): Ref | null {
+            const hash = decodeURIComponent(location.hash.slice(1));
+            if (!hash || document.getElementById(hash)) return null;
+            const grant = KINDS.grant.hash;
+            return hash.startsWith(grant) ? { kind: "grant", slug: hash.slice(grant.length) } : { kind: "programme", slug: hash };
         }
 
-        #triggerSlug(event: Event) {
-            const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[data-programme-sheet]");
-            return link?.dataset.programmeSheet ?? "";
+        #triggerRef(event: Event): Ref | null {
+            const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[data-programme-sheet], a[data-grant-sheet]");
+            if (!link) return null;
+            for (const kind of Object.keys(KINDS) as Kind[]) {
+                const slug = link.dataset[KINDS[kind].trigger];
+                if (slug) return { kind, slug };
+            }
+            return null;
         }
 
         #onTrigger(event: MouseEvent) {
-            const slug = this.#triggerSlug(event);
-            if (!slug || event.defaultPrevented || event.button !== 0) return;
+            const ref = this.#triggerRef(event);
+            if (!ref || event.defaultPrevented || event.button !== 0) return;
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
-            // From a link inside the sheet (to another programme) it stays as open or expanded as it is
+            // From a link inside the sheet (to a programme from a grant, say) it stays as open or expanded as it is
             const switching = this.#dialog.open;
             const expanded = switching && this.#dialog.dataset.expanded === "true";
             if (!switching) this.#base = location.pathname + location.search;
             history.pushState(
-                { sheet: slug, expanded, base: this.#base } satisfies SheetState,
+                { kind: ref.kind, sheet: ref.slug, expanded, base: this.#base } satisfies SheetState,
                 "",
-                expanded ? `/awards/programmes/${slug}` : `${this.#base}#${slug}`,
+                expanded ? pageOf(ref) : `${this.#base}${hashOf(ref)}`,
             );
-            void this.#open(slug, expanded);
+            void this.#open(ref, expanded);
         }
 
         #onClick(event: MouseEvent) {
@@ -301,61 +336,62 @@ const button =
             const tab = target.closest<HTMLElement>("[data-tab], [data-tab-target]");
             if (!tab) return;
             this.#activate(tab.dataset.tab ?? tab.dataset.tabTarget ?? "about");
-            // A link elsewhere in the programme that opens a tab brings the tabs into view
+            // A link elsewhere in the view that opens a tab brings the tabs into view
             if (tab.dataset.tabTarget) {
                 this.#body.querySelector("[role=tablist]")?.scrollIntoView({ behavior: "smooth", block: "start" });
             }
         }
 
-        // The address follows the sheet: expanded is /awards/programmes/<slug>, collapsed is <page>#<slug>
+        // The address follows the sheet: expanded is /awards/programmes/<slug> (or /awards/grants/<slug>), collapsed is <page>#<slug>
         #setExpanded(expanded: boolean, updateUrl = false) {
             this.#dialog.dataset.expanded = String(expanded);
             this.querySelector("[data-action=expand]")?.setAttribute("aria-pressed", String(expanded));
-            if (!updateUrl || !this.#slug) return;
+            if (!updateUrl || !this.#ref) return;
             const state = history.state as SheetState | null;
             history.replaceState(
-                { sheet: this.#slug, expanded, base: this.#base, landed: state?.landed } satisfies SheetState,
+                { kind: this.#ref.kind, sheet: this.#ref.slug, expanded, base: this.#base, landed: state?.landed } satisfies SheetState,
                 "",
-                expanded ? `/awards/programmes/${this.#slug}` : `${this.#base}#${this.#slug}`,
+                expanded ? pageOf(this.#ref) : `${this.#base}${hashOf(this.#ref)}`,
             );
         }
 
-        async #open(slug: string, expanded: boolean) {
+        async #open(ref: Ref, expanded: boolean) {
             // Opened again while it was still sliding out: bring it back
             this.#stopClosing();
-            this.#slug = slug;
+            this.#ref = ref;
             this.#setExpanded(expanded);
             if (!this.#dialog.open) this.#dialog.showModal();
-            if (this.#shown === slug) return;
+            if (this.#shown === keyOf(ref)) return;
 
             const loadId = ++this.#loadId;
             this.#body.innerHTML = SKELETON;
-            const html = await this.#load(slug);
+            const html = await this.#load(ref);
             if (loadId !== this.#loadId) return;
 
-            this.#shown = html ? slug : "";
+            this.#shown = html ? keyOf(ref) : "";
             this.#body.innerHTML =
                 html ??
-                `<div class="px-6 pt-28 pb-12 @3xl:px-10"><p class="text-lg text-violet-100">This programme could not be loaded.</p>
-                <a class="mt-4 inline-block font-semibold text-violet-300 underline" href="/awards/programmes/${slug}">Open its page</a></div>`;
+                `<div class="px-6 pt-28 pb-12 @3xl:px-10"><p class="text-lg text-violet-100">This ${KINDS[ref.kind].name} could not be loaded.</p>
+                <a class="mt-4 inline-block font-semibold text-violet-300 underline" href="${pageOf(ref)}">Open its page</a></div>`;
             this.#activate("about");
             this.#scroller.scrollTop = 0;
         }
 
-        #load(slug: string) {
-            let html = this.#cache.get(slug);
+        #load(ref: Ref) {
+            const key = keyOf(ref);
+            let html = this.#cache.get(key);
             if (!html) {
-                html = fetch(`/programme-sheet/${encodeURIComponent(slug)}`)
+                html = fetch(`${KINDS[ref.kind].fragment}${encodeURIComponent(ref.slug)}`)
                     .then((response) => (response.ok ? response.text() : null))
                     .catch(() => null);
-                this.#cache.set(slug, html);
-                void html.then((value) => value === null && this.#cache.delete(slug));
+                this.#cache.set(key, html);
+                void html.then((value) => value === null && this.#cache.delete(key));
             }
             return html;
         }
 
         #activate(id: string) {
-            const view = this.#body.querySelector<HTMLElement>("[data-programme-view]");
+            const view = this.#body.querySelector<HTMLElement>("[data-sheet-view]");
             if (!view) return;
             // Wide (expanded), About is not a tab: its text is always on show, so start on the next tab
             const aboutTab = view.querySelector<HTMLElement>("[data-tab=about]");
@@ -363,7 +399,7 @@ const button =
                 id = view.querySelector<HTMLElement>("[data-tab]:not([data-tab=about])")?.dataset.tab ?? id;
             }
             this.#dialog.setAttribute("aria-label", view.dataset.title ?? "Award programme");
-            // The programme's colour reaches the bar, which sits outside the programme
+            // The item's colour reaches the bar, which sits outside the view
             this.#dialog.setAttribute("style", view.getAttribute("style") ?? "");
             for (const tab of view.querySelectorAll<HTMLElement>("[data-tab]")) {
                 tab.setAttribute("aria-selected", String(tab.dataset.tab === id));
@@ -424,7 +460,8 @@ const button =
             const status = this.querySelector<HTMLElement>("[data-status]")!;
             let message = "Link copied";
             try {
-                await navigator.clipboard.writeText(new URL(`/awards/programmes/${this.#slug}`, location.origin).href);
+                if (!this.#ref) throw new Error("Nothing is open");
+                await navigator.clipboard.writeText(new URL(pageOf(this.#ref), location.origin).href);
             } catch {
                 message = "Could not copy the link";
             }
@@ -438,5 +475,5 @@ const button =
         }
     }
 
-    if (!customElements.get("programme-sheet")) customElements.define("programme-sheet", ProgrammeSheet);
+    if (!customElements.get("award-sheet")) customElements.define("award-sheet", AwardSheet);
 </script>

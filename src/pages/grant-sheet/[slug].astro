@@ -1,0 +1,30 @@
+---
+import GrantView from "@components/awards/grant/GrantView.astro";
+import { getAwards } from "@lib/awards-runtime";
+import { getGrant } from "@lib/grants-runtime";
+import { CMS_PAGE_CACHE } from "@lib/route-cache";
+
+// The grant as shown in the sheet on the awards page: just the grant, without
+// the site's header and footer, fetched when a visitor opens it. Not for search
+// engines.
+export const prerender = false;
+export const partial = true;
+
+const slug = Astro.params.slug;
+if (!slug) return new Response(null, { status: 404 });
+
+const [{ grant, cacheHints: grantHints }, { awards, cacheHints: awardHints }] = await Promise.all([getGrant(slug), getAwards()]);
+if (!grant) return new Response(null, { status: 404 });
+
+Astro.response.headers.set("X-Robots-Tag", "noindex");
+if (Astro.cache?.enabled) {
+    const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";
+    if (editing) Astro.cache.set(false);
+    else {
+        [...grantHints, ...awardHints].forEach((hint) => Astro.cache.set(hint));
+        Astro.cache.set(CMS_PAGE_CACHE);
+    }
+}
+---
+
+<GrantView grant={grant} awards={awards} />
