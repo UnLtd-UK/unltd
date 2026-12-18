@@ -94,7 +94,7 @@ export function toAward(
   if (!programme) console.warn(`Product "${title}" has no programme in EmDash`);
   if (!grant) console.warn(`Product "${title}" has no grant in EmDash`);
 
-  // An award is named from its grant and programme ("Starting Up Funding Futures award", see names.ts), so renaming either
+  // An award is named from its programme and grant ("Funding Futures Starting Up award", see names.ts), so renaming either
   // renames the award. The product's own title is only a label for editors, and the name if it has no grant or programme.
   const name = grant && programme ? awardName(grant.title, programme.title) : withKind(title, "award");
   if (!name) {

@@ -241,6 +241,7 @@ export interface Programme {
   end_date?: string;
   runs_indefinitely?: boolean;
   show_in_notice?: boolean;
+  show_in_bar?: boolean;
   about?: PortableTextBlock[];
   service_durations?: { "service"?: string | null; "duration"?: string | null }[];
   entrepreneur_criteria?: { "label"?: string | null; "requirement"?: string | null }[];

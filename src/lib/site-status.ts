@@ -49,6 +49,8 @@ export interface ShowcaseItem {
 export interface SiteStatus {
   rounds: StatusRound[];
   showcase: ShowcaseItem[];
+  /** Programmes ticked "Show in the top bar", each a small card in the bar itself. */
+  bar: ShowcaseItem[];
 }
 
 // How much a round needs attention. "urgent" is closing within three days or almost out of places,
@@ -66,6 +68,8 @@ export interface RoundStatusItem {
   urgency: Urgency;
   /** A short phrase, for example "closes tomorrow". */
   when: string;
+  /** How far off it is, for example "closes in 3 days"; for the bar, beside a tile that has the date. */
+  relative: string;
   /** Days from today to when it opens and closes, for drawing it on the timeline. */
   startDay: number;
   endDay: number;
@@ -96,6 +100,13 @@ export function dateParts(value: Date | string): { weekday: string; day: string;
 
 export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
+function relativeText(state: "open" | "upcoming", days: number) {
+  const verb = state === "open" ? "closes" : "opens";
+  if (days <= 0) return `${verb} today`;
+  if (days === 1) return `${verb} tomorrow`;
+  return `${verb} in ${days} days`;
+}
+
 function whenText(state: "open" | "upcoming", days: number, date: string) {
   const verb = state === "open" ? "closes" : "opens";
   if (days <= 0) return `${verb} today`;
@@ -118,6 +129,8 @@ function nextWindow(windows: ApplyWindow[], now: Date): { window: ApplyWindow; o
 export interface ApplyStatus {
   kind: "open" | "upcoming" | "none";
   text: string;
+  /** The same in a few words, for a small space, or "" when it is not planned. */
+  short: string;
 }
 
 /**
@@ -126,10 +139,12 @@ export interface ApplyStatus {
  */
 export function applyStatus(windows: ApplyWindow[], now: Date = new Date()): ApplyStatus {
   const next = nextWindow(windows, now);
-  if (!next) return { kind: "none", text: "Not open for applications yet" };
+  if (!next) return { kind: "none", text: "Not open for applications yet", short: "" };
+  const closes = formatShortDate(next.window.closes);
+  const opens = formatShortDate(next.window.opens);
   return next.open
-    ? { kind: "open", text: `Applications are open until ${formatShortDate(next.window.closes)}` }
-    : { kind: "upcoming", text: `Applications open ${formatShortDate(next.window.opens)}` };
+    ? { kind: "open", text: `Applications are open until ${closes}`, short: `Open until ${closes}` }
+    : { kind: "upcoming", text: `Applications open ${opens}`, short: `Opens ${opens}` };
 }
 
 /**
@@ -220,6 +235,7 @@ export function roundStatusItems(rounds: StatusRound[], now: Date = new Date()):
       left,
       urgency,
       when: whenText(state, days, state === "open" ? round.closes : round.opens),
+      relative: relativeText(state, days),
       startDay,
       endDay,
     });

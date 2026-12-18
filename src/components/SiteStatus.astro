@@ -1,13 +1,14 @@
 ---
-// One bar at the top of every page for everything worth knowing right now: the application rounds
-// that are open or about to be, and the programmes, grants and awards being promoted. The bar says the
-// most pressing thing in a line, and opens into a panel with every round on a shared timeline (so
-// rounds running at the same time can be seen overlapping) beside what is new.
+// One bar at the top of every page for everything worth knowing right now. Closed, it is two lanes, each
+// a tile and two lines: what can be applied for (the most pressing round, with its date) and what is
+// new (the programme ticked "Show in the top bar", or else whichever promoted thing opens soonest). Open,
+// it grows into a panel with every round on a shared timeline (so rounds running at the same time can
+// be seen overlapping) beside every promoted programme, grant and award.
 //
 // What it shows is read from EmDash when the site is built (see data/siteStatus.ts) and sent with every
 // page, so showing it costs no request; a change in EmDash shows after the next daily build. Only the
 // countdowns are worked out in the browser, so they are right on the day. Programmes, grants and awards
-// are promoted by ticking "Show in site notice" on them in EmDash.
+// are promoted in the panel by ticking "Show in site notice" on them in EmDash.
 //
 // It is built from the same pieces as the programme, grant and award sheets on the awards page (see
 // sheet/SheetLayout.astro and programme/DateTile.astro): the violet surface with its softly glowing
@@ -20,16 +21,11 @@ import type { SiteStatus } from "@lib/site-status";
 
 interface Props {
     status: SiteStatus;
-    awardsUrl?: string;
     /** Whether to promote programmes, grants and awards; the rounds are always shown. */
     showcase?: boolean;
 }
 
-const { status, awardsUrl = "/awards", showcase = true } = Astro.props;
-
-// On the awards pages a link to the awards page has nowhere to go
-const path = Astro.url.pathname.replace(/\/$/, "");
-const onAwards = path === awardsUrl || path.startsWith(`${awardsUrl}/`);
+const { status, showcase = true } = Astro.props;
 
 // Escaped so that nothing in the data can end the script tag it sits in
 const data = JSON.stringify(status).replace(/</g, "\\u003c");
@@ -44,8 +40,6 @@ const pill =
 ---
 
 <site-status
-    data-awards-url={awardsUrl}
-    data-on-awards={onAwards ? "" : undefined}
     data-showcase={showcase ? "" : undefined}
     style={accentStyle}
     class="site-status group/status relative isolate block border-b border-white/10 bg-violet-975 text-violet-50"
@@ -64,11 +58,15 @@ const pill =
     <template data-arrow><PhosphorIcon name="arrow-right" weight="bold" /></template>
     <template data-calendar><PhosphorIcon name="calendar-blank" weight="bold" /></template>
     <section aria-label="Applications and news">
-        <div class="mx-auto flex min-h-14 max-w-7xl items-center gap-x-3 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
-            <!-- Filled in by the script; before then it says what the bar is for -->
-            <div data-lead class="mr-1 flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+        <!-- Two things at a glance: what can be applied for (a date tile and two lines), and what is new (two lines, ruled in its own colour) -->
+        <div class="mx-auto flex min-h-14 max-w-7xl items-center gap-x-4 px-4 py-2 sm:px-6 lg:px-8">
+            <!-- Applications: filled in by the script; before then it says what the bar is for -->
+            <div data-lead class="flex min-w-0 flex-1 items-center gap-3 text-sm">
                 <span class="font-semibold text-violet-50">Award applications</span>
             </div>
+
+            <!-- What is new: the programme ticked "Show in the top bar" in EmDash, or else the soonest to open. Filled in by the script -->
+            <div data-bar class="min-w-0 shrink-0 basis-[26rem] border-l-2 border-l-(--a-400) pl-4 max-lg:hidden empty:hidden"></div>
 
             <button
                 type="button"
@@ -78,37 +76,14 @@ const pill =
                 hidden
                 class:list={["group/toggle shrink-0", pill]}
             >
-                <span
-                    data-new
-                    hidden
-                    class="inline-flex min-w-5 items-center justify-center rounded-full bg-(--a-400)/20 px-1.5 text-xs/5 font-bold text-(--a-300)"
-                >
-                </span>
-                <span class="max-sm:sr-only">Details</span>
+                <!-- Says how many more there is to see than the bar shows, or "Details" when it is the same things in full -->
+                <span data-label class="max-sm:sr-only group-aria-expanded/toggle:hidden">Details</span>
+                <span class="max-sm:sr-only hidden group-aria-expanded/toggle:inline">Hide</span>
                 <PhosphorIcon
                     name="caret-down"
                     weight="bold"
                     class="transition-transform duration-300 group-aria-expanded/toggle:rotate-180"
                 />
-            </button>
-
-            {
-                !onAwards && (
-                    <a href={awardsUrl} class:list={["shrink-0 max-lg:hidden", pill]}>
-                        View awards
-                        <PhosphorIcon name="arrow-right" weight="bold" />
-                    </a>
-                )
-            }
-
-            <!-- Always takes its place (and is only hidden, not removed) so Details doesn't move when the panel opens -->
-            <button
-                type="button"
-                data-close
-                aria-label="Close details"
-                class:list={["invisible shrink-0 group-data-open/status:visible", pill, "px-2"]}
-            >
-                <PhosphorIcon name="x" weight="bold" class="text-sm" />
             </button>
         </div>
 
@@ -166,6 +141,7 @@ const pill =
         MAX_SHOWCASE,
         currentTime,
         availability,
+        applyStatus,
         dateParts,
         monthTicks,
         plural,
@@ -177,8 +153,6 @@ const pill =
         type Urgency,
     } from "../lib/site-status";
 
-    // Remembers which promoted things the visitor has seen, so "new" only counts what they have not
-    const SEEN_KEY = "site-status-seen";
     // The panel's timeline runs from today to this many days ahead
     const WINDOW_DAYS = LOOKAHEAD_DAYS + 30;
 
@@ -217,45 +191,28 @@ const pill =
         grant: "New grant",
         award: "New award",
     };
-    // In the bar's one line the name says the kind already
-    const NEW_LABEL = "New";
     const SHEET_ATTRIBUTE: Record<ShowcaseItem["kind"], string> = {
         programme: "data-programme-sheet",
         grant: "data-grant-sheet",
         award: "data-award-sheet",
     };
 
-    function readSeen(): string[] {
-        try {
-            const seen = JSON.parse(localStorage.getItem(SEEN_KEY) || "[]");
-            return Array.isArray(seen) ? seen.map(String) : [];
-        } catch {
-            return [];
-        }
-    }
-
-    // The ids are only unique within a kind
-    const seenKey = (item: ShowcaseItem) => `${item.kind}/${item.id}`;
-
     class SiteStatusBar extends HTMLElement {
         #lead!: HTMLElement;
         #toggle!: HTMLButtonElement;
-        #newBadge!: HTMLElement;
+        #label!: HTMLElement;
         #inner!: HTMLElement;
+        #bar!: HTMLElement;
         #showcase: ShowcaseItem[] = [];
 
         connectedCallback() {
             this.#lead = this.querySelector("[data-lead]")!;
             this.#toggle = this.querySelector("[data-toggle]")!;
-            this.#newBadge = this.querySelector("[data-new]")!;
+            this.#label = this.querySelector("[data-label]")!;
             this.#inner = this.querySelector("[data-inner]")!;
+            this.#bar = this.querySelector("[data-bar]")!;
 
             this.#toggle.addEventListener("click", () => this.#setOpen(!this.hasAttribute("data-open")));
-            this.querySelector("[data-close]")!.addEventListener("click", () => {
-                this.#setOpen(false);
-                // The close button is hidden once the panel is closed, so focus goes back to Details
-                this.#toggle.focus();
-            });
             // A programme, grant or award opens in its sheet, which would otherwise sit over an open panel
             this.addEventListener("click", (event) => {
                 if ((event.target as Element).closest("[data-programme-sheet], [data-grant-sheet], [data-award-sheet]")) this.#setOpen(false);
@@ -285,42 +242,73 @@ const pill =
                 ? sortShowcase(status.showcase.filter((item) => item.href !== path), now).slice(0, MAX_SHOWCASE)
                 : [];
 
-            if (items.length === 0 && this.#showcase.length === 0) return;
+            // The bar has room for one new thing: the programme pinned in EmDash, or else the one that opens soonest
+            const barItem = this.hasAttribute("data-showcase")
+                ? sortShowcase((status.bar ?? []).filter((item) => item.href !== path), now)[0] ?? this.#showcase[0]
+                : undefined;
+            this.#renderBar(items, barItem, now);
+            // The panel opens up what the bar shows, so the thing in the bar leads its list (in its full form, with its partners, when it is promoted there)
+            if (barItem) {
+                const same = (item: ShowcaseItem) => item.kind === barItem.kind && item.id === barItem.id;
+                this.#showcase = [this.#showcase.find(same) ?? barItem, ...this.#showcase.filter((item) => !same(item))];
+            }
 
-            this.#renderLead(items);
+            if (items.length === 0 && this.#showcase.length === 0) {
+                this.#openLinksInSheet();
+                return;
+            }
+
             this.#renderRounds(items, now);
             this.#renderShowcase(now);
             // Side by side when there is both to show; otherwise the one thing keeps a readable width
             const both = items.length > 0 && this.#showcase.length > 0;
             this.querySelector("[data-grid]")!.classList.add(...(both ? ["lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"] : ["lg:grid-cols-[minmax(0,48rem)]"]));
             this.#toggle.hidden = false;
-            this.#updateBadge();
+            this.#renderLabel(items.length, Boolean(barItem));
             this.#openLinksInSheet();
         }
 
-        #renderLead(items: RoundStatusItem[]) {
-            if (items.length === 0) {
-                const first = this.#showcase[0];
-                this.#lead.innerHTML = `<span class="min-w-0 truncate"><strong class="font-semibold">${NEW_LABEL}:</strong> ${escapeHtml(first.name)}</span>`;
-                return;
+        // A small calendar tile: a band on top that says what, and below it the day
+        #tile(bandClass: string, band: string, body: string) {
+            return `<span aria-hidden="true" class="flex w-10 shrink-0 flex-col overflow-hidden rounded-lg bg-white/5 text-center ring-1 ring-white/15">
+                <span class="${bandClass} py-px text-[0.625rem]/4 font-bold text-violet-950">${escapeHtml(band)}</span>
+                <span class="flex flex-1 items-center justify-center py-0.5 text-base/5 font-extrabold text-violet-50">${body}</span>
+            </span>`;
+        }
+
+        // The bar's two lanes, each a tile and two lines: what can be applied for, and what is new
+        #renderBar(items: RoundStatusItem[], news: ShowcaseItem | undefined, now: Date) {
+            if (items.length > 0) {
+                const first = items[0];
+                const urgent = first.urgency === "urgent" && first.state === "open";
+                const date = dateParts(first.state === "open" ? first.round.closes : first.round.opens);
+                const places = first.urgency !== "normal" && first.left !== null ? `, ${first.left.toLocaleString("en-GB")} places left` : "";
+                this.#lead.innerHTML = `${this.#tile(first.state === "upcoming" ? "bg-(--a-400)" : DOT[first.urgency], date.month, escapeHtml(date.day))}
+                    <span class="min-w-0">
+                        <span class="block text-xs/4 text-violet-300">${first.state === "open" ? "Applications open" : "Applications opening"}</span>
+                        <span class="block truncate text-sm/5">
+                            <span><strong class="font-semibold">${escapeHtml(first.title)}</strong> <span class="${WHEN[first.urgency]} ${urgent ? "font-semibold" : ""}">${escapeHtml(first.relative)}${escapeHtml(places)}</span></span>
+                        </span>
+                    </span>`;
+            } else {
+                this.#lead.hidden = true;
             }
 
-            const chip = (item: RoundStatusItem, index: number) => {
-                const urgent = item.urgency === "urgent" && item.state === "open";
-                const places = index === 0 && item.urgency !== "normal" && item.left !== null ? ` · ${item.left.toLocaleString("en-GB")} places left` : "";
-                return `<span class="${index > 0 ? "hidden sm:flex" : "flex"} min-w-0 items-start gap-2">
-                    <span aria-hidden="true" class="relative mt-[0.45rem] size-2 shrink-0 rounded-full ${dotFor(item)} ${urgent ? "site-status-pulse" : ""}"></span>
-                    <span class="min-w-0 sm:truncate"><strong class="font-semibold">${escapeHtml(item.title)}</strong>
-                    <span class="${WHEN[item.urgency]}">${escapeHtml(item.when)}<span class="hidden sm:inline">${escapeHtml(places)}</span></span></span>
-                </span>`;
-            };
-
-            // Two rounds fit alongside each other from the small breakpoint up; one on a phone
-            const shown = items.slice(0, 2);
-            const more = items.length - shown.length;
-            this.#lead.innerHTML =
-                shown.map(chip).join("") +
-                (more > 0 ? `<span class="text-violet-200">+${more} more</span>` : items.length > 1 ? `<span class="text-violet-200 sm:hidden">+${items.length - 1} more</span>` : "");
+            if (!news) return;
+            const arrow = this.querySelector<HTMLTemplateElement>("template[data-arrow]")!.innerHTML;
+            const when = applyStatus(news.windows, now).short;
+            // With no round to sit beside it the lane has the bar to itself, on every screen
+            if (items.length === 0) this.#bar.classList.remove("max-lg:hidden", "border-l-2", "pl-4", "basis-[26rem]", "shrink-0");
+            if (items.length === 0) this.#bar.classList.add("flex-1");
+            this.#bar.style.setProperty("--a-300", news.accentLight);
+            this.#bar.style.setProperty("--a-400", news.accent);
+            this.#bar.innerHTML = `<a href="${escapeHtml(news.href)}" ${SHEET_ATTRIBUTE[news.kind]}="${escapeHtml(news.id)}" class="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-(--a-300)">
+                    <span class="min-w-0 flex-1">
+                        <span class="flex items-baseline gap-2 text-xs/4"><span class="shrink-0 font-semibold text-(--a-300)">${escapeHtml(KIND_LABEL[news.kind])}</span>${when ? `<span class="truncate text-violet-300">${escapeHtml(when)}</span>` : ""}</span>
+                        <span class="block truncate text-sm/5 font-semibold text-violet-50">${escapeHtml(news.name)}</span>
+                    </span>
+                    <span aria-hidden="true" class="shrink-0 text-base text-(--a-300) transition-transform group-hover:translate-x-0.5">${arrow}</span>
+                </a>`;
         }
 
         #renderRounds(items: RoundStatusItem[], now: Date) {
@@ -334,7 +322,6 @@ const pill =
             // The start of each month as a faint line behind the bars, so a bar is read against the calendar without being cut by it
             const gridlines = ticks.map((tick) => `<span class="absolute inset-y-0 w-px bg-white/10" style="left:${pct(tick.day)}"></span>`).join("");
             const open = items.filter((item) => item.state === "open").length;
-            const awardsUrl = escapeHtml(this.dataset.awardsUrl ?? "/awards");
 
             const rows = items.map((item) => {
                 const start = Math.max(0, item.startDay);
@@ -380,10 +367,7 @@ const pill =
                     <span class="absolute top-0.5 left-0">Today</span>
                     ${ticks.map((tick) => `<span class="absolute top-0.5 pl-1.5 whitespace-nowrap" style="left:${pct(tick.day)}">${escapeHtml(tick.label)}</span>`).join("")}
                 </div>
-                <ol class="mt-2 divide-y divide-white/10 border-y border-white/10">${rows.join("")}</ol>
-                ${this.hasAttribute("data-on-awards") ? "" : `<p class="mt-6 text-base/7 text-violet-300 lg:hidden">
-                    <a href="${awardsUrl}" class="underline decoration-(--a-400) underline-offset-4 hover:text-violet-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--a-300)">See all awards</a>
-                </p>`}`;
+                <ol class="mt-2 divide-y divide-white/10 border-y border-white/10">${rows.join("")}</ol>`;
             host.hidden = false;
         }
 
@@ -434,22 +418,17 @@ const pill =
             }
         }
 
-        #updateBadge() {
-            const seen = readSeen();
-            const unseen = this.#showcase.filter((item) => !seen.includes(seenKey(item))).length;
-            this.#newBadge.textContent = `${unseen} new`;
-            this.#newBadge.hidden = unseen === 0;
+        // What the panel has beyond what the bar shows: the rounds after the first, and the new things but the one in the bar
+        #renderLabel(rounds: number, inBar: boolean) {
+            const more = Math.max(0, rounds - 1) + this.#showcase.length - (inBar ? 1 : 0);
+            this.#label.textContent = more > 0 ? `${more} more` : "Details";
+            this.#label.classList.toggle("max-sm:sr-only", more === 0);
         }
 
         #setOpen(open: boolean) {
             this.toggleAttribute("data-open", open);
             this.#toggle.setAttribute("aria-expanded", String(open));
             this.#inner.toggleAttribute("inert", !open);
-            if (!open) return;
-            try {
-                localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...readSeen(), ...this.#showcase.map(seenKey)])]));
-            } catch {}
-            this.#updateBadge();
         }
     }
 
