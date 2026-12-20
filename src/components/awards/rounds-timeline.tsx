@@ -24,7 +24,6 @@ export function RoundsTimeline({ groups, showPast }: { groups: RoundGroup[]; sho
       past: status.state === "closed" && !status.full,
     }
   })
-  const visible = all.filter((r) => showPast || !r.past)
 
   // A round opens in a sheet when it's chosen, so it's always clear what was selected.
   const selected = groups.find((r) => r.round.roundId === picked)
@@ -37,8 +36,8 @@ export function RoundsTimeline({ groups, showPast }: { groups: RoundGroup[]; sho
         its awards.
       </p>
       <AwardsTimeline
-        rounds={visible}
-        axisRounds={all}
+        rounds={all}
+        showPast={showPast}
         selectedId={selected?.round.roundId}
         onSelect={setPicked}
       />

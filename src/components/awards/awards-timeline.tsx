@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react"
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { CalendarDotIcon } from "@phosphor-icons/react/dist/ssr/CalendarDot"
 import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown"
 import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
@@ -34,6 +34,8 @@ const DAY_MS = 86400000
 const PX_PER_DAY = 4.5
 // The space inside a round card. Bars are offset by it, so they sit exactly on their dates.
 const CARD_PAD = 20
+// How many days into a month a round can open before the axis starts at the month before.
+const EDGE_DAYS = 15
 // About how wide a character of the small dates under each bar is.
 const CHAR_WIDTH = 6
 
@@ -251,29 +253,69 @@ function RoundAwards({ round, awards }: { round: AwardRound; awards: Award[] }) 
   )
 }
 
+// A row of the timeline. A past round grows in from nothing when it appears and folds away when it is
+// hidden. Only its height is clipped, since a clip on both axes would stop the pinned names sticking.
+function TimelineRow({
+  folded,
+  enters,
+  children,
+}: {
+  folded: boolean
+  enters: boolean
+  children: React.ReactNode
+}) {
+  const [grown, setGrown] = useState(!enters)
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setGrown(true))
+    return () => cancelAnimationFrame(frame)
+  }, [])
+  const open = grown && !folded
+  return (
+    <li
+      className={cn(
+        "grid border-b transition-[grid-template-rows,opacity] duration-500 ease-out last:border-b-0 motion-reduce:transition-none",
+        open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+      )}
+    >
+      <div className="flex min-h-0 items-center overflow-y-clip py-0">
+        <div className="flex w-full items-center py-5">{children}</div>
+      </div>
+    </li>
+  )
+}
+
 // Every round on one time axis, so you can see what's open, what's coming and how the rounds
 // overlap. A round is drawn from the day applications open to the day every decision has been sent:
 // first the bar for applying, then a bar for each stage that follows. Selecting a round shows its
 // awards. It's drawn by hand, with bars positioned by date, so there's no charting package to carry.
 export function AwardsTimeline({
-  rounds,
-  axisRounds = rounds,
+  rounds: all,
+  showPast,
   selectedId,
   onSelect,
 }: {
   rounds: TimelineRound[]
-  // The rounds the axis has to span, so it doesn't move when some rounds are hidden.
-  axisRounds?: TimelineRound[]
+  // Rounds that have closed are drawn, and the axis reaches back to them, only while this is on.
+  showPast: boolean
   selectedId?: string
   onSelect: (roundId: string) => void
 }) {
   const scroller = useRef<HTMLDivElement>(null)
   const [today] = useState(() => dayOf(currentTime()))
+  // Past rounds stay drawn for a moment after they are switched off, while they fold away
+  const [pastShown, setPastShown] = useState(showPast)
+  const [leaving, setLeaving] = useState(false)
+  const rounds = useMemo(() => all.filter((r) => pastShown || !r.past), [all, pastShown])
+
+  // The axis starts at this month, or the month the earliest round shown opens in if that is earlier. A
+  // round that opens in the first half of its month starts the axis a month sooner, so its card, which
+  // begins a little before its first day, is drawn whole rather than cut off at the edge.
+  const originOf = (list: TimelineRound[]) =>
+    Math.min(monthStart(today), ...list.map((r) => monthStart(dayOf(r.round.opens) - EDGE_DAYS)))
 
   const axis = useMemo(() => {
-    const opens = axisRounds.map((r) => dayOf(r.round.opens))
-    const ends = axisRounds.map((r) => dayOf(r.round.stages.result.closes))
-    const origin = monthStart(Math.min(today, ...opens))
+    const ends = rounds.map((r) => dayOf(r.round.stages.result.closes))
+    const origin = originOf(rounds)
     const last = monthStart(monthStart(Math.max(today, ...ends)) + 31)
     const months: { day: number; label: string; year?: number }[] = []
     for (let day = origin; day < last;) {
@@ -286,7 +328,7 @@ export function AwardsTimeline({
       day = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / DAY_MS
     }
     return { origin, months, width: (last - origin) * PX_PER_DAY }
-  }, [axisRounds, today])
+  }, [rounds, today])
 
   const todayX = (today - axis.origin) * PX_PER_DAY
 
@@ -296,6 +338,44 @@ export function AwardsTimeline({
       behavior:
         smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto",
     })
+
+  // When the axis grows or shrinks at its left, what is in view stays where it is
+  const origin = useRef(axis.origin)
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (el && origin.current !== axis.origin) {
+      el.scrollLeft = Math.max(0, el.scrollLeft + (origin.current - axis.origin) * PX_PER_DAY)
+    }
+    origin.current = axis.origin
+  }, [axis.origin])
+
+  // Showing the past brings its rounds in and takes the view back to the latest of them. Hiding it
+  // takes the view forward to the start of this month, while they fold away, and then drops them.
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) {
+      first.current = false
+      return
+    }
+    if (showPast) {
+      setLeaving(false)
+      setPastShown(true)
+      const frame = requestAnimationFrame(() => {
+        const past = all.filter((r) => r.past)
+        if (past.length === 0) return
+        const latest = Math.max(...past.map((r) => dayOf(r.round.opens)))
+        scrollTo((latest - origin.current) * PX_PER_DAY - CARD_PAD - 48, true)
+      })
+      return () => cancelAnimationFrame(frame)
+    }
+    setLeaving(true)
+    scrollTo((originOf(all.filter((r) => !r.past)) - origin.current) * PX_PER_DAY, true)
+    const timer = setTimeout(() => {
+      setPastShown(false)
+      setLeaving(false)
+    }, 650)
+    return () => clearTimeout(timer)
+  }, [showPast])
 
   // Open on today, or on the start of a round that is already under way, rather than at the far
   // left. When the next round is still to come, make sure its pinned name has room to show. This waits
@@ -320,7 +400,7 @@ export function AwardsTimeline({
     })
     watcher.observe(el)
     return () => watcher.disconnect()
-  }, [axis.origin, today])
+  }, [today])
 
   const renderRound = ({ round, awardList }: TimelineRound) => {
     const status = getRoundStatus(round)
@@ -550,12 +630,13 @@ export function AwardsTimeline({
 
             <ul>
               {rounds.map((entry) => (
-                <li
+                <TimelineRow
                   key={entry.round.roundId}
-                  className="flex items-center border-b py-5 last:border-b-0"
+                  folded={entry.past === true && leaving}
+                  enters={entry.past === true}
                 >
                   {renderRound(entry)}
-                </li>
+                </TimelineRow>
               ))}
             </ul>
 

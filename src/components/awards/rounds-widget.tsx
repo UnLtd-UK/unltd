@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { ArrowDownIcon } from "@phosphor-icons/react/dist/ssr/ArrowDown"
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight"
+import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 
 import { Sheet, SheetContent } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -126,9 +127,12 @@ function AwardsCount({ awards, onPick }: { awards: Award[]; onPick: () => void }
       <TooltipTrigger
         render={<span />}
         onClick={onPick}
-        className="pointer-events-auto cursor-pointer underline decoration-white/40 decoration-dotted underline-offset-4 transition-colors hover:text-foreground hover:decoration-foreground"
+        className="group/count pointer-events-auto inline-flex cursor-pointer items-center gap-1 align-bottom"
       >
-        {plural(awards.length, "award")}
+        <MedalIcon aria-hidden="true" weight="fill" className="size-3 shrink-0 text-primary" />
+        <span className="underline decoration-white/40 decoration-dotted underline-offset-4 transition-colors group-hover/count:text-foreground group-hover/count:decoration-foreground">
+          {plural(awards.length, "award")}
+        </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-80">
         <p className="font-semibold">{plural(awards.length, "award")} in this round</p>
