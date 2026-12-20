@@ -94,17 +94,23 @@ const PROGRESS_STYLES: Record<Progress, string> = {
   next: "border-2 border-dashed",
 }
 
-const barStyle = (stage: StageId, progress: Progress) =>
+export const barStyle = (stage: StageId, progress: Progress) =>
   cn(progress === "next" ? STAGES[stage].coming : STAGES[stage].solid, PROGRESS_STYLES[progress])
 
 // The same three states, drawn in neutral grey for the key.
-const STATE_KEY: { label: string; swatch: string }[] = [
+export const STATE_KEY: { progress: Progress; label: string; swatch: string }[] = [
   {
+    progress: "current",
     label: "Under way",
     swatch: "border-muted-foreground bg-muted-foreground ring-2 ring-foreground/80",
   },
-  { label: "Finished", swatch: "border-muted-foreground bg-muted-foreground opacity-60" },
   {
+    progress: "done",
+    label: "Finished",
+    swatch: "border-muted-foreground bg-muted-foreground opacity-60",
+  },
+  {
+    progress: "next",
     label: "To come",
     swatch: "border-2 border-dashed border-muted-foreground bg-muted-foreground/20",
   },

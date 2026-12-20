@@ -21,30 +21,18 @@ import {
 import { cn } from "@lib/utils"
 import { watchScrollFade } from "@lib/scroll-fade"
 import { currentTime, formatShortDate, londonDay as dayOf } from "@lib/site-status"
-import { STAGES, statusText, type Progress, type StageId } from "./awards-timeline"
+import {
+  STAGES,
+  STATE_KEY,
+  barStyle,
+  statusText,
+  type Progress,
+  type StageId,
+} from "./awards-timeline"
 import { RoundApplyButton } from "./round-apply-button"
 import { RoundDetail } from "./rounds-timeline"
 
 const DAY_MS = 86400000
-
-// Each stage keeps the colour it has on the full timeline. What state it is in shows in how it is
-// drawn: solid with a ring while it is under way, muted once it is over, and a light tint to come.
-const SEGMENT: Record<Progress, string> = {
-  current: "ring-2 ring-foreground/80",
-  done: "brightness-75 saturate-50",
-  next: "",
-}
-
-// Written out in full, so that the styles are found
-const COMING: Record<StageId, string> = {
-  applications: "border-amber-400 bg-amber-400/35",
-  review: "border-sky-400 bg-sky-400/35",
-  panel: "border-pink-400 bg-pink-400/35",
-  result: "border-emerald-400 bg-emerald-400/35",
-}
-
-const stageClass = (stage: StageId, progress: Progress) =>
-  progress === "next" ? COMING[stage] : cn(STAGES[stage].solid, SEGMENT[progress])
 
 const stageDate = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
@@ -227,6 +215,32 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
     months.push({ day, label: name })
   }
 
+  // Each round with where it has got to, and what each of its stages is doing
+  const timeline = shown.map(({ round, rows }) => {
+    const status = getRoundStatus(round)
+    const urgency = urgencyOf(round, status)
+    const stages = windows(round).map((stage) => {
+      const progress: Progress =
+        today > dayOf(stage.closes) ? "done" : today >= dayOf(stage.opens) ? "current" : "next"
+      return {
+        ...stage,
+        // The first stage is only live while the round is open
+        progress:
+          stage.id === "applications"
+            ? status.state === "open"
+              ? ("current" as const)
+              : status.state === "upcoming"
+                ? ("next" as const)
+                : ("done" as const)
+            : progress,
+        from: at(dayOf(stage.opens)),
+        to: at(dayOf(stage.closes) + 1),
+      }
+    })
+    return { round, rows, status, urgency, stages }
+  })
+  const present = new Set(timeline.flatMap(({ stages }) => stages.map((stage) => stage.progress)))
+
   const columns = "sm:grid-cols-[12.5rem_minmax(0,1fr)]"
 
   return (
@@ -265,31 +279,7 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
             ref={list}
             className="scroll-fade max-h-80 overflow-x-hidden sm:max-h-64 overflow-y-auto overscroll-contain"
           >
-            {shown.map(({ round, rows }) => {
-              const status = getRoundStatus(round)
-              const urgency = urgencyOf(round, status)
-              const stages = windows(round).map((stage) => {
-                const progress: Progress =
-                  today > dayOf(stage.closes)
-                    ? "done"
-                    : today >= dayOf(stage.opens)
-                      ? "current"
-                      : "next"
-                return {
-                  ...stage,
-                  // The first stage is only live while the round is open
-                  progress:
-                    stage.id === "applications"
-                      ? status.state === "open"
-                        ? ("current" as const)
-                        : status.state === "upcoming"
-                          ? ("next" as const)
-                          : ("done" as const)
-                      : progress,
-                  from: at(dayOf(stage.opens)),
-                  to: at(dayOf(stage.closes) + 1),
-                }
-              })
+            {timeline.map(({ round, rows, status, urgency, stages }) => {
               return (
                 <li key={round.roundId} className="relative">
                   {/* The whole row opens the round, as a card does on the full timeline. */}
@@ -366,7 +356,7 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
                                 // Only the ends of the whole round are rounded, so the stages read as one bar.
                                 i === 0 && "rounded-l-full",
                                 i === stages.length - 1 && "rounded-r-full",
-                                stageClass(stage.id, stage.progress),
+                                barStyle(stage.id, stage.progress),
                               )}
                               style={{
                                 left: `${stage.from}%`,
@@ -423,11 +413,26 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
               <li key={id} className="flex items-center gap-1.5">
                 <span
                   aria-hidden="true"
-                  className={cn("h-2 w-4 rounded-full border", STAGES[id].solid)}
+                  className={cn("h-3 w-5 rounded-sm border", STAGES[id].solid)}
                 />
                 {STAGES[id].label}
               </li>
             ))}
+            {/* How a stage is drawn, as on the full timeline: only the states there are to be seen */}
+            {STATE_KEY.filter(({ progress }) => present.has(progress)).map(
+              ({ label, swatch }, i) => (
+                <li key={label} className="flex items-center gap-1.5">
+                  {i === 0 && (
+                    <span
+                      aria-hidden="true"
+                      className="mr-1.5 hidden h-4 w-px bg-white/15 sm:block"
+                    />
+                  )}
+                  <span aria-hidden="true" className={cn("h-3 w-5 rounded-sm border", swatch)} />
+                  {label}
+                </li>
+              ),
+            )}
           </ul>
           <a
             href="/awards"
