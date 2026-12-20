@@ -387,7 +387,7 @@ const button =
             if (shift) pill.style.transform = `translateX(${Math.round(shift)}px)`;
         }
 
-        // The #fragment of the address, unless it points at something on the page (such as #apply): then it names what to
+        // The #fragment of the address, unless it points at something on the page (such as #faq): then it names what to
         // open. It is the full address after /awards: programmes/<slug>, grants/<slug>, or just an award's <slug>.
         #hashRef(): Ref | null {
             const hash = decodeURIComponent(location.hash.slice(1));

@@ -23,9 +23,21 @@ export interface AwardRound {
   applicationLimit: number
   applicationsReceived: number
   supportsDrafts: boolean
-  panel?: string
-  results: string
-  end: string
+  // Where this round is applied for. Rounds without a route have no apply button.
+  route?: { name: string; url: string }
+  // What happens after applications close, up to the day every decision has been sent.
+  stages: RoundStages
+}
+
+export interface StageWindow {
+  opens: string
+  closes: string
+}
+
+export interface RoundStages {
+  review: StageWindow
+  panel: StageWindow
+  result: StageWindow
 }
 
 export interface Catalogue {
@@ -199,11 +211,11 @@ export function getRoundStatus(
   return { state: "open", days: londonDay(round.closes) - londonDay(now) }
 }
 
-function closedPhase(round: AwardRound, now: Date) {
-  const day = new Date(londonDay(now) * 86400000).toISOString().slice(0, 10)
-  if (day > round.end) return "complete"
-  if (day >= round.results) return "result"
-  if (round.panel && day >= round.panel) return "panel"
+function closedPhase({ stages }: AwardRound, now: Date) {
+  const day = londonDay(now)
+  if (day > londonDay(stages.result.closes)) return "complete"
+  if (day >= londonDay(stages.result.opens)) return "result"
+  if (day >= londonDay(stages.panel.opens)) return "panel"
   return "review"
 }
 

@@ -44,7 +44,6 @@ import Container from "@components/Container.astro";
 
 // COMPONENTS
 import AwardsLane from "./award-lanes";
-import EligibilityChecker from "@components/awards/EligibilityChecker.astro";
 import Faq from "@components/Faq.astro";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import AwardsCompare from "@components/awards/AwardsCompare.astro";
@@ -62,18 +61,12 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
                 client:only="react"
                 catalogue={catalogue}
                 sessions={sessions}
-                cta={{
-                    label: "Check your eligibility",
-                    href: "#apply",
-                    note: "Find out which awards you can apply for. You don't need an account to check.",
-                }}
             >
                 <div slot="fallback" class="min-h-screen space-y-4">
                     <h1 class="flex items-center gap-3 text-2xl font-semibold tracking-tight">
                         <PhosphorIcon name="medal" weight="fill" class="size-6 text-primary" />
                         Awards
                     </h1>
-                    <a class="underline" href="#apply">Check your eligibility</a>
                     <ul class="space-y-3">
                         {catalogue.awards.map((item) => <li><a class="underline" href={`/awards/${item.id}`}>{item.name}</a></li>)}
                     </ul>
@@ -103,9 +96,6 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
                     )}
                 </div>
             </AwardsLane>
-            <div id="apply" class="mt-12 scroll-mt-12 border-t pt-12">
-                <EligibilityChecker />
-            </div>
         </div>
     </div>
     <Container id="faq" class="bg-violet-900 py-12">

@@ -1,15 +1,11 @@
-import { createContext, useContext, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr/CaretRight"
+import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr/ArrowSquareOut"
 import { ChartBarHorizontalIcon } from "@phosphor-icons/react/dist/ssr/ChartBarHorizontal"
 import { ListBulletsIcon } from "@phosphor-icons/react/dist/ssr/ListBullets"
 import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 
-import {
-  AwardsTimeline,
-  TimelineLegend,
-  statusText,
-  type TimelineRound,
-} from "./awards-timeline"
+import { AwardsTimeline, statusText, type TimelineRound } from "./awards-timeline"
 import { AwardsSidebarExtras, type InfoSession } from "./awards-sidebar"
 import { HowApplyingWorks } from "./application-stages"
 import { RoundProgress } from "./round-progress"
@@ -53,16 +49,6 @@ import {
 } from "@lib/awards"
 import { cn } from "@lib/utils"
 
-// Where every "apply" button on the page leads.
-export interface AwardsCta {
-  label: string
-  href: string
-  // A line under the main button, such as saying no account is needed.
-  note?: string
-}
-
-const CtaContext = createContext<AwardsCta | null>(null)
-
 const COPY = {
   title: "Awards",
   rule: "Grants you don't pay back, with support alongside them. Choose a round and make one application in it. We consider you for every award in that round you qualify for, and match you to one. The awards in a round share its places. You can only apply in one open round at a time, so if two are open, choose one.",
@@ -73,11 +59,10 @@ const COPY = {
 interface Props {
   catalogue: Catalogue
   sessions: InfoSession[]
-  cta: AwardsCta
   children: React.ReactNode
 }
 
-export default function AwardsPage({ catalogue, cta, children, sessions }: Props) {
+export default function AwardsPage({ catalogue, children, sessions }: Props) {
   const [view, setView] = useState<LaneView>("timeline")
   const [group, setGroup] = useState("all")
   const [grant, setGrant] = useState("all")
@@ -87,7 +72,7 @@ export default function AwardsPage({ catalogue, cta, children, sessions }: Props
   useEffect(() => {
     const target = location.hash.slice(1)
     if (target === "how-applying-works") document.getElementById(target)?.click()
-    else if (["apply", "our-award-winners", "application-assistance"].includes(target)) {
+    else if (["our-award-winners", "application-assistance"].includes(target)) {
       document.getElementById(target)?.scrollIntoView({ behavior: "instant" })
     }
   }, [])
@@ -127,11 +112,7 @@ export default function AwardsPage({ catalogue, cta, children, sessions }: Props
       <p role="status" className="text-sm font-medium">
         {status}
       </p>
-      <div className="flex flex-col items-start gap-2">
-        <LinkButton href={cta.href}>{cta.label}</LinkButton>
-        {cta.note && <p className="max-w-prose text-sm text-muted-foreground">{cta.note}</p>}
-        <HowApplyingWorks className="text-sm text-muted-foreground hover:text-foreground" />
-      </div>
+      <HowApplyingWorks className="w-fit text-sm text-muted-foreground hover:text-foreground" />
     </header>
   )
 
@@ -165,13 +146,13 @@ export default function AwardsPage({ catalogue, cta, children, sessions }: Props
           className="ml-auto"
         >
           <TabsList aria-label="How to show the awards">
-            <TabsTrigger value="list">
-              <ListBulletsIcon />
-              List
-            </TabsTrigger>
             <TabsTrigger value="timeline">
               <ChartBarHorizontalIcon />
               Timeline
+            </TabsTrigger>
+            <TabsTrigger value="list">
+              <ListBulletsIcon />
+              List
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -253,20 +234,18 @@ export default function AwardsPage({ catalogue, cta, children, sessions }: Props
   // The introduction and what helps people decide sit in a column beside the rounds. On narrow
   // screens the rounds come first and the extras follow them.
   return (
-    <CtaContext.Provider value={cta}>
-      <section
-        aria-labelledby="awards-lane"
-        className="flex flex-col gap-10 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-x-12"
-      >
-        <div className="contents lg:flex lg:flex-col lg:gap-10">
-          <div className="order-1">{header}</div>
-          <div className="order-3">
-            <AwardsSidebarExtras sessions={sessions}>{children}</AwardsSidebarExtras>
-          </div>
+    <section
+      aria-labelledby="awards-lane"
+      className="flex flex-col gap-10 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-x-12"
+    >
+      <div className="contents lg:flex lg:flex-col lg:gap-10">
+        <div className="order-1">{header}</div>
+        <div className="order-3">
+          <AwardsSidebarExtras sessions={sessions}>{children}</AwardsSidebarExtras>
         </div>
-        <div className="order-2 flex min-w-0 flex-col gap-6">{content}</div>
-      </section>
-    </CtaContext.Provider>
+      </div>
+      <div className="order-2 flex min-w-0 flex-col gap-6">{content}</div>
+    </section>
   )
 }
 
@@ -280,7 +259,6 @@ function TimelineView({ groups, showPast }: { groups: RoundGroup[]; showPast: bo
     return {
       round,
       awards: rows.length,
-      eligible: true,
       past: status.state === "closed" && !status.full,
     }
   })
@@ -292,9 +270,10 @@ function TimelineView({ groups, showPast }: { groups: RoundGroup[]; showPast: bo
   return (
     <div className="flex flex-col gap-4">
       <p className="max-w-prose text-sm text-muted-foreground">
-        Each bar is the time a round takes applications. Select a round to see its awards.
+        Each round runs from the day applications open until every decision has been sent. The first
+        bar is when you can apply. The bars after it are what happens next. Select a round to see
+        its awards.
       </p>
-      <TimelineLegend unavailable={false} />
       <AwardsTimeline
         rounds={visible}
         axisRounds={all}
@@ -537,12 +516,20 @@ function LaneFilter({
 }
 
 // The way into applying for a round. Awards in a round are applied for together, so the button
-// belongs to the round. Every button leads to the same place, set by the page.
+// belongs to the round and leads to that round's own application route. A round with no route has
+// no button.
 function RoundApplyButton({ round, size = "sm" }: { round: AwardRound; size?: "sm" | "default" }) {
-  const cta = useContext(CtaContext)!
+  if (!round.route) return null
   return (
-    <LinkButton href={cta.href} size={size} aria-label={`${cta.label}: ${titleOf(round)} round`}>
-      {cta.label}
+    <LinkButton
+      href={round.route.url}
+      size={size}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`Check your eligibility: ${titleOf(round)} round (opens in a new tab)`}
+    >
+      Check your eligibility
+      <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />
     </LinkButton>
   )
 }

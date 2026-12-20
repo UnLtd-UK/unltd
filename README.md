@@ -30,7 +30,7 @@ The MCP server is for connecting an AI client (such as VS Code) to the CMS. Sign
 
 The home page content is not in EmDash; edit [src/data/home.ts](src/data/home.ts). The shared EmDash client is in [src/lib/emdash.ts](src/lib/emdash.ts).
 
-The `/awards` list and timeline show published products with **Show on the awards page** enabled and a linked round. The round owns the shared application limit and dates. The tabbed drawers and comparison still include unlisted products. Information sessions come from Eventbrite at build time. In development, use `/awards?status-now=2027-01-15` to preview the list and timeline on a different date.
+The `/awards` list and timeline show every published product (with a grant, a programme and a round). The timeline is the default view. The round owns the shared application limit and dates. Information sessions come from Eventbrite at build time. In development, use `/awards?status-now=2027-01-15` to preview the list and timeline on a different date.
 
 ## Setup
 

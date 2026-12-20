@@ -20,9 +20,8 @@ export function catalogueFromCms(products: Award[], entries: PublicRound[]): Cat
       applicationLimit: entry.capacity,
       applicationsReceived: entry.capacity_status,
       supportsDrafts: entry.supportsDrafts,
-      panel: entry.interview_starts?.slice(0, 10),
-      results: entry.results_start.slice(0, 10),
-      end: entry.results_end.slice(0, 10),
+      route: entry.route,
+      stages: entry.stages,
     }];
   });
   const listed = new Set(rounds.flatMap((round) => round.awardIds));
