@@ -59,6 +59,7 @@ export interface Award {
     stage: 'starting-up' | 'scaling-up';
     /** The most the award's grant gives. */
     grant: number;
+    minimum: number;
     programme: Programme;
     grantUsability: Record<string, boolean>;
     programmeServices: ProgrammeService[];

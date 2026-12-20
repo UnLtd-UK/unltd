@@ -1,7 +1,24 @@
-import { getEmDashCollection as readCollection, getEmDashEntry as readEntry, getEmDashReferences } from "emdash";
+import {
+  getEmDashCollection as readCollection,
+  getEmDashEntry as readEntry,
+  getEmDashReferences as readReferences,
+} from "emdash";
+import { getRequestContext, runWithContext } from "emdash/request-context";
 import { includeDrafts } from "./drafts-mode.ts";
 
 // Drafts mode (pnpm dev:draft) for what is read on demand: see lib/drafts-mode.ts.
+
+/**
+ * getEmDashReferences, which also follows the links of a draft, and links to a draft, when drafts mode is on.
+ * EmDash returns nothing for a reference field of an entry that isn't published, and leaves unpublished
+ * entries out of the ones it does return, unless it is in edit mode. Without this a draft award has no
+ * grant, programme or round.
+ */
+export const getEmDashReferences = ((type, id, field, options) => {
+  const context = getRequestContext();
+  if (!includeDrafts || !context) return readReferences(type, id, field, options);
+  return runWithContext({ ...context, editMode: true }, () => readReferences(type, id, field, options));
+}) as typeof readReferences;
 /**
  * getEmDashCollection, which also returns the drafts of a collection when drafts mode is on and
  * the published entries are what is asked for. Anything else is passed through.

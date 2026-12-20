@@ -4,6 +4,7 @@ import { toGrant } from "../lib/award-entry.ts";
 import { toPartner, type Partner } from "../lib/partners.ts";
 import { awardSummary, grantName, programmeName } from "../lib/names.ts";
 import { roundName } from "../lib/round-name.ts";
+import { catalogueFromCms, type CatalogueRound } from "../lib/awards-from-cms.ts";
 import { type ApplyWindow, type ShowcaseItem, type SiteStatus, type StatusRound } from "../lib/site-status.ts";
 import { awards } from "./awards.ts";
 import { programmes } from "./programmes.ts";
@@ -15,6 +16,7 @@ import { programmes } from "./programmes.ts";
  */
 
 const PROGRAMME_ORGANISATIONS = "programmes_organisations";
+const ROUTE_ROUNDS = "application_routes_rounds";
 
 const money = (amount: number) => `£${amount.toLocaleString("en-GB")}`;
 
@@ -27,17 +29,48 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
   const rounds: StatusRound[] = [];
   // The rounds each award can be applied for in, by the award's address
   const windowsByAward = new Map<string, ApplyWindow[]>();
+
+  // Where each round is applied for: the route that lists it. A round is applied for through one route,
+  // so if it is listed by several the first wins.
+  const routeOf = new Map<string, { name: string; url: string }>();
+  for await (const item of client.listAll("application_routes", { status: "published", limit: 100 })) {
+    const url = String(item.data.url ?? "");
+    if (!/^https?:\/\//i.test(url)) continue;
+    for (const roundId of await referenceChildIds(client, "application_routes", item.id, ROUTE_ROUNDS)) {
+      if (!routeOf.has(roundId)) routeOf.set(roundId, { name: String(item.data.name ?? "").trim(), url });
+    }
+  }
+
+  // Every round, for the timeline in the panel, which draws the ones that are over as well as the ones
+  // that are coming (it decides from the visitor's day which to show)
+  const catalogueRounds: CatalogueRound[] = [];
   for await (const item of client.listAll("rounds", { status: "published", limit: 100 })) {
     const opens = String(item.data.apply_open ?? "");
     const closes = String(item.data.apply_close ?? "");
-    // A round that has already closed has nothing left to say
-    if (!opens || !closes || Date.parse(closes) < Date.now()) continue;
+    if (!opens || !closes) continue;
 
     const { parents } = await emdashRequest<{ parents: { id: string }[] }>(
       client,
       "GET",
       `/content/rounds/${encodeURIComponent(item.id)}/references/products_rounds/parents`,
     );
+    catalogueRounds.push({
+      id: item.id,
+      productIds: parents.map((parent) => parent.id),
+      applyOpen: opens,
+      applyClose: closes,
+      capacity: Number(item.data.capacity ?? 0),
+      capacity_status: Number(item.data.applications ?? 0),
+      route: routeOf.get(item.id),
+      stages: {
+        review: { opens: String(item.data.application_review_open), closes: String(item.data.application_review_close) },
+        panel: { opens: String(item.data.panel_recommendation_open), closes: String(item.data.panel_recommendation_close) },
+        result: { opens: String(item.data.result_open), closes: String(item.data.result_close) },
+      },
+    });
+
+    // A round that has already closed has nothing left to say in the bar
+    if (Date.parse(closes) < Date.now()) continue;
     const roundAwards = parents.flatMap((parent) => awardsById.get(parent.id) ?? []);
     const capacity = Number(item.data.capacity ?? 0);
     const applications = Number(item.data.applications ?? 0);
@@ -135,7 +168,7 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
   // Every promoted item: the bar puts them in order of when they open and keeps the first few (see sortShowcase)
   const showcase = [...programmeItems, ...awardItems, ...grantItems];
   console.log(`Loaded the status bar: ${rounds.length} open or upcoming rounds, ${showcase.length} promoted, ${barItems.length} in the bar`);
-  return { rounds, showcase, bar: barItems };
+  return { rounds, timeline: catalogueFromCms(awards, catalogueRounds), showcase, bar: barItems };
 }
 
 export const siteStatus: SiteStatus = await fetchSiteStatus();

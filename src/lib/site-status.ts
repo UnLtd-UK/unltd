@@ -3,6 +3,8 @@
 // (see data/siteStatus.ts) and sent with every page; the visitor's browser works out the countdowns
 // with these functions, so a page built yesterday never says "closes tomorrow" a day late.
 
+import type { Catalogue } from "./awards.ts";
+
 export interface StatusRound {
   id: string;
   /** Named from when it opens and its awards (see roundName), not from the round's title in EmDash. */
@@ -48,6 +50,8 @@ export interface ShowcaseItem {
 
 export interface SiteStatus {
   rounds: StatusRound[];
+  /** Every round with its stages, awards and application route: what the timeline in the panel draws. */
+  timeline: Catalogue;
   showcase: ShowcaseItem[];
   /** Programmes ticked "Show in the top bar", each a small card in the bar itself. */
   bar: ShowcaseItem[];
@@ -248,19 +252,4 @@ export function roundStatusItems(rounds: StatusRound[], now: Date = new Date()):
       Number(a.state === "upcoming") - Number(b.state === "upcoming") ||
       a.days - b.days,
   );
-}
-
-/** The first of each month inside the next `days` days, as days from today, for the timeline's axis. */
-export function monthTicks(now: Date, days: number): { day: number; label: string }[] {
-  const today = londonDay(now);
-  const month = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "short" });
-  const ticks: { day: number; label: string }[] = [];
-  const start = new Date(today * DAY_MS);
-  for (let i = 1; i <= 6; i++) {
-    const first = Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + i, 1);
-    const day = first / DAY_MS - today;
-    if (day > days) break;
-    ticks.push({ day, label: month.format(first) });
-  }
-  return ticks;
 }
