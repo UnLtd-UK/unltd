@@ -7,15 +7,15 @@ import { benefits, checkerUrl } from "@data/eligibilityChecker";
 const typeformEmbedUrl = `${checkerUrl}?typeform-embed=embed-widget`;
 ---
 
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="text-center mb-12 flex flex-col gap-5">
+<div class="max-w-4xl mx-auto">
+    <div class="mb-6 flex flex-col gap-3">
         <h2
-            class="text-3xl md:text-4xl font-bold text-violet-900 dark:text-violet-100 mb-4"
+            class="text-2xl font-semibold tracking-tight"
         >
             Check your eligibility
         </h2>
         <p
-            class="text-lg text-violet-700 dark:text-violet-300 max-w-2xl mx-auto"
+            class="text-sm text-muted-foreground max-w-prose"
         >
             Everyone must complete the eligibility checker to begin the
             application process. It's the fastest way to find out which awards
@@ -24,31 +24,26 @@ const typeformEmbedUrl = `${checkerUrl}?typeform-embed=embed-widget`;
             resources to help you apply.
         </p>
 
-        <div class="flex flex-wrap justify-center gap-6">
+        <div class="flex flex-wrap gap-4">
             {
                 benefits.map((item) => (
                     <div class="flex items-center gap-2 text-sm">
                         <PhosphorIcon
                             name={item.iconName}
-                            class="h-4 w-4 text-violet-400"
+                            class="h-4 w-4 text-primary"
                         />
-                        <span class="text-violet-300">{item.text}</span>
+                        <span>{item.text}</span>
                     </div>
                 ))
             }
         </div>
     </div>
 
-    <div class="bg-white rounded-2xl overflow-hidden shadow-2xl">
+    <div class="bg-card rounded-xl overflow-hidden border">
         <div
-            class="bg-violet-100 px-4 py-3 border-b border-violet-200 flex items-center justify-between"
+            class="bg-muted/40 px-4 py-3 border-b flex flex-wrap gap-2 items-center justify-between"
         >
-            <span
-                class="inline-flex items-center rounded-full bg-amber-500 text-amber-950 px-3 py-1 text-sm font-semibold"
-            >
-                Required First Step
-            </span>
-            <span class="text-sm font-medium text-violet-700"
+            <span class="text-sm font-medium"
                 >Eligibility Checker</span
             >
 
@@ -56,7 +51,7 @@ const typeformEmbedUrl = `${checkerUrl}?typeform-embed=embed-widget`;
                 href={checkerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold text-violet-600 hover:text-violet-900"
+                class="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
             >
                 Open in new tab
                 <PhosphorIcon
@@ -66,12 +61,12 @@ const typeformEmbedUrl = `${checkerUrl}?typeform-embed=embed-widget`;
             </a>
         </div>
 
-        <div class="relative bg-violet-975" style="min-height: 500px;">
+        <div class="relative min-h-[500px] bg-muted">
             <EmbedLoader
                 client:load
                 src={typeformEmbedUrl}
                 title="Eligibility Checker"
-                className="w-full h-full"
+                className="awards-embed"
             />
         </div>
     </div>

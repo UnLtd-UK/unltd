@@ -7,8 +7,9 @@ import type { ProgrammeEntry } from "@data/programmes.ts";
 import type { AwardGrant } from "@lib/award-entry";
 import type { CompareColumn } from "@lib/criteria-compare";
 import type { AwardsPageData } from "@lib/awards-page";
-import { sessionsForProgramme } from "@lib/event-helpers";
+import { sessionsForProgramme, sortEvents } from "@lib/event-helpers";
 import { grantName, programmeName } from "@lib/names";
+import { catalogueFromCms } from "@lib/awards-from-cms";
 
 interface Props {
     awards: Award[];
@@ -32,21 +33,20 @@ const { faqs, rounds, programmeEvents, welshGovernmentLogo } = data;
 const description =
     "You have an idea, or you are already creating positive social impact with your venture and are looking to develop. We combine funding and support specifically tailored to you.";
 
-const breadcrumbs = [{ name: "Awards", path: "/awards", icon: "medal" }];
+const catalogue = catalogueFromCms(awards, rounds);
+const sessions = sortEvents(programmeEvents).map(({ id, name, url, start, end, online_event, venue }) => ({
+    id, url, start, end, title: name.text, format: online_event ? "Online" : (venue?.name ?? "Venue to be confirmed"),
+}));
 
 // LAYOUT
 import Template from "@layouts/Template.astro";
 import Container from "@components/Container.astro";
-import Breadcrumbs from "@components/Breadcrumbs.astro";
 
 // COMPONENTS
-import HeroWithChecker from "@components/awards/HeroWithChecker.astro";
-import Awards from "@components/awards/Awards.astro";
-import RoundTable from "@components/awards/RoundTable.astro";
-import RoundStages from "@components/awards/RoundStage.astro";
+import AwardsLane from "./award-lanes";
 import EligibilityChecker from "@components/awards/EligibilityChecker.astro";
-import Sessions from "@components/awards/Sessions.astro";
-import VideoShowcase from "@components/awards/VideoShowcase.astro";
+import Faq from "@components/Faq.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import AwardsCompare from "@components/awards/AwardsCompare.astro";
 import Sheet from "@components/awards/sheet/Sheet.astro";
 ---
@@ -56,39 +56,69 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
     description={programme?.summary || grant?.subtitle || (award ? `The criteria and support for the ${award.name}.` : compare ? "Every UnLtd Award's eligibility criteria side by side." : description)}
     rounds={rounds}
 >
-    <Container>
-        <Breadcrumbs breadcrumbs={breadcrumbs} />
-    </Container>
-    <Container id="hero" class="bg-violet-975 py-16 mt-8">
-        <HeroWithChecker />
-    </Container>
-    <Container id="our-award-winners" class="bg-violet-900 py-16 mt-8">
-        <VideoShowcase />
-    </Container>
-    <Container id="our-awards" class="bg-violet-975 py-16 mt-8">
-        <Awards awards={awards} pastProgrammes={data.pastProgrammes} />
-    </Container>
-    <Container id="how-applying-works" class="bg-violet-900 py-16 mt-8">
-        <div class="flex flex-col gap-8">
-            <div class="text-center">
-                <h2 class="text-3xl md:text-4xl font-bold text-violet-100 mb-4">
-                    How applying works
-                </h2>
-                <p class="text-lg text-violet-300 max-w-2xl mx-auto">
-                    Our application process has clear stages so you know exactly
-                    what to expect at every step.
-                </p>
+    <div id="hero" class="awards-theme bg-background text-foreground">
+        <div id="our-awards" class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+            <AwardsLane
+                client:only="react"
+                catalogue={catalogue}
+                sessions={sessions}
+                cta={{
+                    label: "Check your eligibility",
+                    href: "#apply",
+                    note: "Find out which awards you can apply for. You don't need an account to check.",
+                }}
+            >
+                <div slot="fallback" class="min-h-screen space-y-4">
+                    <h1 class="flex items-center gap-3 text-2xl font-semibold tracking-tight">
+                        <PhosphorIcon name="medal" weight="fill" class="size-6 text-primary" />
+                        Awards
+                    </h1>
+                    <a class="underline" href="#apply">Check your eligibility</a>
+                    <ul class="space-y-3">
+                        {catalogue.awards.map((item) => <li><a class="underline" href={`/awards/${item.id}`}>{item.name}</a></li>)}
+                    </ul>
+                </div>
+                <div class="flex flex-col items-start gap-4 text-sm">
+                    <div class="flex w-full flex-col items-start gap-3 rounded-xl bg-muted/60 p-4">
+                        <h3 class="text-base font-medium">Additional support in Wales</h3>
+                        <a class="underline underline-offset-4" href="/resources/additional-support/assistance-for-those-living-in-wales">
+                            Find out about support for people living in Wales
+                        </a>
+                        <div class="flex items-center gap-3 text-xs text-muted-foreground">
+                            Supported by
+                            <img src={welshGovernmentLogo.url} alt={welshGovernmentLogo.alt} width={welshGovernmentLogo.width} height={welshGovernmentLogo.height} loading="lazy" class="h-10 w-auto" />
+                        </div>
+                    </div>
+                    <a class="underline underline-offset-4" href="#faq">Frequently asked questions</a>
+                    <a class="underline underline-offset-4" href="/awards/eligibility-criteria" data-compare-trigger>Compare eligibility criteria</a>
+                    {data.pastProgrammes.length > 0 && (
+                        <details>
+                            <summary class="cursor-pointer font-medium">Past programmes</summary>
+                            <ul class="mt-3 space-y-2">
+                                {data.pastProgrammes.map((item) => (
+                                    <li><a class="underline underline-offset-4" href={`/awards/programmes/${item.slug}`} data-programme-sheet={item.slug}>{item.title}</a></li>
+                                ))}
+                            </ul>
+                        </details>
+                    )}
+                </div>
+            </AwardsLane>
+            <div id="apply" class="mt-12 scroll-mt-12 border-t pt-12">
+                <EligibilityChecker />
             </div>
-            <RoundStages rounds={rounds} />
-            <RoundTable rounds={rounds} />
+        </div>
+    </div>
+    <Container id="faq" class="bg-violet-900 py-12">
+        <div class="mx-auto max-w-4xl">
+            <h2 class="text-2xl font-bold text-violet-100">Frequently asked questions</h2>
+            <dl class="my-8 divide-y divide-white/10">
+                {faqs.map((item, i) => <Faq question={item.question} answer={item.answer} i={i} />)}
+            </dl>
+            <a href="/contact/awards-enquiries" class="text-violet-100 underline underline-offset-4">Make an Award enquiry</a>
         </div>
     </Container>
-    <Container id="apply" class="bg-violet-975 py-16 mt-8 scroll-mt-24">
-        <EligibilityChecker />
-    </Container>
-    <Container id="application-assistance" class="bg-violet-900 py-16 mt-8">
-        <Sessions faqs={faqs} programmeEvents={programmeEvents} welshGovernmentLogo={welshGovernmentLogo} />
-    </Container>
-    <Sheet programme={programme} grant={grant} award={award} grantColumns={grantColumns} programmeColumns={programmeColumns} sessions={programme ? sessionsForProgramme(programme.title, programmeEvents) : []} awards={awards} />
-    <AwardsCompare awards={awards} open={compare} />
+    <div class="awards-theme">
+        <Sheet programme={programme} grant={grant} award={award} grantColumns={grantColumns} programmeColumns={programmeColumns} sessions={programme ? sessionsForProgramme(programme.title, programmeEvents) : []} awards={awards} />
+        <div id="eligibility-criteria"><AwardsCompare awards={awards} open={compare} /></div>
+    </div>
 </Template>

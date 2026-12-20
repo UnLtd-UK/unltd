@@ -9,6 +9,7 @@ export interface AwardGrant {
   slug: string;
   title: string;
   subtitle: string;
+  minimum: number;
   /** The most the grant gives, from its "Maximum" field. */
   maximum: number;
   usage: string[];
@@ -73,6 +74,7 @@ export const toGrant = (data: Record<string, any>): AwardGrant => ({
   slug: grantSlug(String(data.title ?? "")),
   title: String(data.title ?? ""),
   subtitle: String(data.subtitle ?? "").trim(),
+  minimum: Number(data.minimum ?? 0),
   maximum: Number(data.maximum ?? 0),
   usage: ((data.usage as string[] | null) ?? []).map(String),
   entrepreneurCriteria: toCriteria(data.entrepreneur_criteria),
@@ -116,6 +118,7 @@ export function toAward(
     grantDescription: (grant?.usage ?? []).join(", "),
     stage,
     grant: grant?.maximum ?? 0,
+    minimum: grant?.minimum ?? 0,
     programme: {
       name: programme?.title ?? "",
       slug: programme?.slug ?? "",

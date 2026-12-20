@@ -20,8 +20,8 @@ The MCP server is for connecting an AI client (such as VS Code) to the CMS. Sign
 | Resources                  | `resources`                          | [src/lib/resources-runtime.ts](src/lib/resources-runtime.ts) (on demand; the application PDFs use [src/data/resources.ts](src/data/resources.ts)) |
 | Newsletters                | `newsletters`                        | [src/lib/newsletters-runtime.ts](src/lib/newsletters-runtime.ts) (on demand; the archive is `/newsletters`) |
 | Programmes and services    | `programmes`, `services`             | [src/data/programmes.ts](src/data/programmes.ts)     |
-| Awards                     | `products`, `grants`                 | [src/data/awards.ts](src/data/awards.ts)             |
-| Award rounds               | `rounds`                             | [src/data/rounds.ts](src/data/rounds.ts)             |
+| Awards                     | `products`, `grants`, `programmes`, `services` | [src/lib/awards-runtime.ts](src/lib/awards-runtime.ts) (on demand) |
+| Award rounds               | `rounds`, `application_routes`       | [src/lib/rounds-runtime.ts](src/lib/rounds-runtime.ts) (on demand) |
 | Application forms and PDFs | `applications`, `sections`, `fields` | [src/data/applications.ts](src/data/applications.ts) |
 | Award panels               | `panels`, `people`, `social_entrepreneurs` | [src/lib/panels-runtime.ts](src/lib/panels-runtime.ts) (on demand; saving a panel or anyone on it refreshes the page) |
 | People and teams           | `people`, `teams`, `organisations`   | [src/data/people.ts](src/data/people.ts)             |
@@ -29,6 +29,8 @@ The MCP server is for connecting an AI client (such as VS Code) to the CMS. Sign
 | Emails (contact pages)     | `forms`                              | [src/lib/emails-runtime.ts](src/lib/emails-runtime.ts) (on demand; the menu uses [src/data/forms.ts](src/data/forms.ts)) |
 
 The home page content is not in EmDash; edit [src/data/home.ts](src/data/home.ts). The shared EmDash client is in [src/lib/emdash.ts](src/lib/emdash.ts).
+
+The `/awards` list and timeline show published products with **Show on the awards page** enabled and a linked round. The round owns the shared application limit and dates. The tabbed drawers and comparison still include unlisted products. Information sessions come from Eventbrite at build time. In development, use `/awards?status-now=2027-01-15` to preview the list and timeline on a different date.
 
 ## Setup
 
@@ -75,7 +77,7 @@ pnpm preview
 ```
 
 ### Drafts
-Only `published` content is read at build time. Drafts are previewed in EmDash itself: the blog, pages, resources and contact pages are rendered on demand, so open a draft with EmDash's preview link (see [Pages](#pages) and [Blog posts](#blog-posts)). Content that is built into the static pages (programmes, awards, people and so on) has no preview: it appears after it is published and the site is next deployed.
+Only `published` content is read at build time. Drafts are previewed in EmDash itself: the blog, pages, resources and contact pages are rendered on demand, so open a draft with EmDash's preview link (see [Pages](#pages) and [Blog posts](#blog-posts)). Content that is built into the static pages (people and the site-wide status bar, for example) has no preview: it appears after it is published and the site is next deployed.
 
 ## Redirects
 
