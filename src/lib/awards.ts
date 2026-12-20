@@ -22,7 +22,6 @@ export interface AwardRound {
   closes: string
   applicationLimit: number
   applicationsReceived: number
-  supportsDrafts: boolean
   // Where this round is applied for. Rounds without a route have no apply button.
   route?: { name: string; url: string }
   // What happens after applications close, up to the day every decision has been sent.

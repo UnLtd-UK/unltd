@@ -1,16 +1,8 @@
 import { useEffect, useState } from "react"
-import { CaretRightIcon } from "@phosphor-icons/react/dist/ssr/CaretRight"
-import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr/ArrowSquareOut"
 import { ChartBarHorizontalIcon } from "@phosphor-icons/react/dist/ssr/ChartBarHorizontal"
 import { ListBulletsIcon } from "@phosphor-icons/react/dist/ssr/ListBullets"
 import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 
-import { AwardsTimeline, statusText, type TimelineRound } from "./awards-timeline"
-import { AwardsSidebarExtras, type InfoSession } from "./awards-sidebar"
-import { HowApplyingWorks } from "./application-stages"
-import { RoundProgress } from "./round-progress"
-import { LinkButton } from "./link-button"
-import { Badge } from "@/components/ui/badge"
 import {
   Select,
   SelectContent,
@@ -19,41 +11,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { InfoIcon } from "@phosphor-icons/react/dist/ssr/Info"
-import { ListChecksIcon } from "@phosphor-icons/react/dist/ssr/ListChecks"
-import { SHEET_LINK } from "./sheet-link"
-import { grantName, programmeName } from "@lib/names"
-import {
-  applicationsLeft,
-  capacityTier,
-  formatMoney,
-  formatShortDate,
-  getRoundStatus,
-  groupRounds,
-  isNearlyFull,
-  plural,
-  roundTitle as titleOf,
-  type Award,
-  type AwardRound,
-  type Catalogue,
-  type RoundGroup,
-} from "@lib/awards"
+import { groupRounds, plural, type Catalogue, type RoundGroup } from "@lib/awards"
 import { cn } from "@lib/utils"
+import { HowApplyingWorks } from "./application-stages"
+import { AwardsSidebarExtras, type InfoSession } from "./awards-sidebar"
+import { AwardRow, RoundBlock } from "./round-block"
+import { RoundsTimeline } from "./rounds-timeline"
 
 const COPY = {
   title: "Awards",
   rule: "Grants you don't pay back, with support alongside them. Choose a round and make one application in it. We consider you for every award in that round you qualify for, and match you to one. The awards in a round share its places. You can only apply in one open round at a time, so if two are open, choose one.",
   full: "These rounds have had all the applications they take, so they closed early. Awards with a next round are also listed under Opening soon.",
-  soon: "Not open yet. Check your eligibility now, and apply once the round opens.",
+  soon: "Not open yet. You can check your eligibility once the round opens.",
 }
 
 interface Props {
@@ -75,6 +46,13 @@ export default function AwardsPage({ catalogue, children, sessions }: Props) {
     else if (["our-award-winners", "application-assistance"].includes(target)) {
       document.getElementById(target)?.scrollIntoView({ behavior: "instant" })
     }
+  }, [])
+
+  // The status bar's "See the full timeline" asks for the timeline, whichever view is showing
+  useEffect(() => {
+    const show = () => setView("timeline")
+    window.addEventListener("awards:show-timeline", show)
+    return () => window.removeEventListener("awards:show-timeline", show)
   }, [])
 
   const matching = catalogue.awards.filter(
@@ -159,7 +137,7 @@ export default function AwardsPage({ catalogue, children, sessions }: Props) {
       </div>
 
       {view === "timeline" ? (
-        <TimelineView groups={groups} showPast={showPast} />
+        <RoundsTimeline groups={groups} showPast={showPast} />
       ) : (
         <div className="flex flex-col gap-10">
           <LaneSection
@@ -168,16 +146,7 @@ export default function AwardsPage({ catalogue, children, sessions }: Props) {
             description="Rounds taking applications today."
             rounds={available}
           />
-          <LaneSection
-            tone="soon"
-            title="Opening soon"
-            description={
-              upcoming.every(({ round }) => round.supportsDrafts)
-                ? "Not open yet. Check your eligibility now, and start a draft once the round opens."
-                : COPY.soon
-            }
-            rounds={upcoming}
-          />
+          <LaneSection tone="soon" title="Opening soon" description={COPY.soon} rounds={upcoming} />
           <LaneSection
             tone="full"
             title="Full this round"
@@ -244,80 +213,14 @@ export default function AwardsPage({ catalogue, children, sessions }: Props) {
           <AwardsSidebarExtras sessions={sessions}>{children}</AwardsSidebarExtras>
         </div>
       </div>
-      <div className="order-2 flex min-w-0 flex-col gap-6">{content}</div>
+      <div id="timeline" className="order-2 flex min-w-0 scroll-mt-6 flex-col gap-6">
+        {content}
+      </div>
     </section>
   )
 }
 
 type LaneView = "list" | "timeline"
-
-// The same rounds as the list, laid out by date. Select a round to see its awards.
-function TimelineView({ groups, showPast }: { groups: RoundGroup[]; showPast: boolean }) {
-  const [picked, setPicked] = useState<string>()
-  const all: TimelineRound[] = groups.map(({ round, rows }) => {
-    const status = getRoundStatus(round)
-    return {
-      round,
-      awards: rows.length,
-      past: status.state === "closed" && !status.full,
-    }
-  })
-  const visible = all.filter((r) => showPast || !r.past)
-
-  // A round opens in a sheet when it's chosen, so it's always clear what was selected.
-  const selected = groups.find((r) => r.round.roundId === picked)
-
-  return (
-    <div className="flex flex-col gap-4">
-      <p className="max-w-prose text-sm text-muted-foreground">
-        Each round runs from the day applications open until every decision has been sent. The first
-        bar is when you can apply. The bars after it are what happens next. Select a round to see
-        its awards.
-      </p>
-      <AwardsTimeline
-        rounds={visible}
-        axisRounds={all}
-        selectedId={selected?.round.roundId}
-        onSelect={setPicked}
-      />
-      <Sheet
-        open={selected !== undefined}
-        onOpenChange={(open) => {
-          if (!open) setPicked(undefined)
-        }}
-      >
-        <SheetContent
-          className="data-[side=right]:w-full gap-0 data-[side=right]:sm:max-w-xl"
-          onClickCapture={(event) => {
-            if (event.target instanceof Element && event.target.closest("a")) setPicked(undefined)
-          }}
-        >
-          {selected && <RoundDetail group={selected} />}
-        </SheetContent>
-      </Sheet>
-    </div>
-  )
-}
-
-// A round chosen on the timeline, with its awards. It's the same round card as in the list.
-function RoundDetail({ group }: { group: RoundGroup }) {
-  const { round } = group
-  const status = getRoundStatus(round)
-  const state = status.full ? "full" : status.state
-  return (
-    <>
-      <SheetHeader className="gap-1 border-b p-6 pr-14">
-        <SheetTitle className="text-2xl font-semibold tracking-tight">
-          {titleOf(round)} round
-        </SheetTitle>
-        <SheetDescription className="text-base">{statusText(round)}</SheetDescription>
-      </SheetHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        <RoundBlock group={group} state={state} hideTitle />
-      </div>
-    </>
-  )
-}
 
 const TONES = {
   open: "bg-emerald-500",
@@ -394,92 +297,6 @@ function LaneSection({
   )
 }
 
-// A round and the awards in it. A round has one pool of places that all its awards share, so the
-// places are shown once, on the round, and not repeated on every award.
-function RoundBlock({
-  group,
-  state,
-  hideTitle = false,
-}: {
-  group: RoundGroup
-  state: "open" | "upcoming" | "full" | "closed"
-  // Leaves the round's name to whatever surrounds the card, such as a sheet's title.
-  hideTitle?: boolean
-}) {
-  const { round, rows } = group
-  const total = round.awardIds.length
-
-  // A round of invite-only awards has nothing to apply for.
-  const inviteOnly = rows.every((award) => award.access === "invite-only")
-  const past = state === "closed"
-  const nearlyFull = state === "open" && isNearlyFull(round)
-  const when =
-    state === "full"
-      ? "Round full"
-      : past
-        ? `Closed ${formatShortDate(round.closes)}`
-        : state === "open"
-          ? `Closes ${formatShortDate(round.closes)}`
-          : `Opens ${formatShortDate(round.opens)}`
-  return (
-    <section
-      aria-labelledby={`round-${state}-${round.roundId}`}
-      className="flex flex-col overflow-hidden rounded-xl border bg-card"
-    >
-      <div className="flex flex-col gap-2 bg-muted/40 px-5 py-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <h3
-            id={`round-${state}-${round.roundId}`}
-            className={cn(
-              "font-heading text-base font-medium text-balance",
-              hideTitle && "sr-only",
-            )}
-          >
-            {titleOf(round)} round
-          </h3>
-          <span
-            className={cn(
-              "text-sm tabular-nums",
-              nearlyFull ? "font-medium text-destructive" : "text-muted-foreground",
-            )}
-          >
-            {when}
-          </span>
-        </div>
-        {state !== "closed" && round.applicationLimit > 0 && (
-          <ApplicationsMeter round={round} state={state === "upcoming" ? "upcoming" : "open"} />
-        )}
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p className="max-w-prose text-xs text-muted-foreground">
-            {past
-              ? `${total === 1 ? "This round held one award" : `${total} awards shared this round's places`}. It received ${round.applicationsReceived} of ${round.applicationLimit} applications.`
-              : `${total === 1 ? "This round holds one award." : `${total} awards share this round's places, so any of them can fill it.`} ${
-                  inviteOnly
-                    ? `${total === 1 ? "This award is" : "These awards are"} by invitation only. We contact the social ventures we'd like to invite.`
-                    : ""
-                }`}
-          </p>
-          {(state === "open" || state === "upcoming") && !inviteOnly && (
-            <RoundApplyButton round={round} />
-          )}
-        </div>
-        {(past || state === "full") && (
-          <div className="border-t pt-3">
-            <RoundProgress round={round} />
-          </div>
-        )}
-      </div>
-      <ul className="divide-y border-t">
-        {rows.map((row) => (
-          <li key={row.id}>
-            <AwardRow award={row} />
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
 function LaneFilter({
   label,
   value,
@@ -512,145 +329,5 @@ function LaneFilter({
         </SelectGroup>
       </SelectContent>
     </Select>
-  )
-}
-
-// The way into applying for a round. Awards in a round are applied for together, so the button
-// belongs to the round and leads to that round's own application route. A round with no route has
-// no button.
-function RoundApplyButton({ round, size = "sm" }: { round: AwardRound; size?: "sm" | "default" }) {
-  if (!round.route) return null
-  return (
-    <LinkButton
-      href={round.route.url}
-      size={size}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={`Check your eligibility: ${titleOf(round)} round (opens in a new tab)`}
-    >
-      Check your eligibility
-      <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />
-    </LinkButton>
-  )
-}
-
-function AwardRow({ award }: { award: Award }) {
-  const { grant, programme } = award
-  const href = `/awards/${award.id}`
-  const link = cn(SHEET_LINK, "hover:text-foreground")
-  return (
-    <div className="relative flex flex-col gap-2 px-5 py-3.5">
-      <div className="grid gap-x-4 gap-y-1 sm:grid-cols-[1fr_auto]">
-        <a
-          href={href}
-          data-award-sheet={award.id}
-          className="group/row flex min-w-0 items-start gap-2.5 rounded-md text-left after:absolute after:inset-0 hover:text-primary"
-        >
-          <CaretRightIcon
-            aria-hidden="true"
-            className="mt-1 size-3.5 shrink-0 text-muted-foreground motion-safe:transition-transform group-hover/row:translate-x-0.5"
-          />
-          <span className="font-heading text-base font-medium">{award.name}</span>
-          {award.access === "invite-only" && <Badge variant="outline">By invitation</Badge>}
-        </a>
-        <span className="pl-6 text-sm font-medium tabular-nums sm:pl-0 sm:text-right">
-          {award.minimum ? `${formatMoney(award.minimum)} to ` : "Up to "}
-          {formatMoney(award.maximum)}
-        </span>
-      </div>
-      <div className="pointer-events-none relative flex flex-wrap items-start gap-x-3 gap-y-1 pl-6 text-sm text-muted-foreground *:pointer-events-auto">
-        <a href={`/awards/grants/${grant.id}`} data-grant-sheet={grant.id} className={link}>
-          {grantName(grant.name)}
-          <InfoIcon aria-hidden="true" className="size-3.5 shrink-0" />
-          <span className="sr-only">. See how much it pays and what it's for</span>
-        </a>
-        <a
-          href={`/awards/programmes/${programme.id}`}
-          data-programme-sheet={programme.id}
-          className={link}
-        >
-          {programmeName(programme.name)}
-          <InfoIcon aria-hidden="true" className="size-3.5 shrink-0" />
-          <span className="sr-only">. See what this programme offers</span>
-        </a>
-        <a
-          href={`${href}#eligibility`}
-          data-award-sheet={award.id}
-          data-sheet-tab="eligibility"
-          className={cn(link, "sm:ml-auto")}
-        >
-          Eligibility criteria
-          <ListChecksIcon aria-hidden="true" className="size-3.5 shrink-0" />
-          <span className="sr-only">. See who can apply for the {award.name}</span>
-        </a>
-      </div>
-    </div>
-  )
-}
-
-// The colour of each dash, by which third of the round's applications it stands for.
-const dashColour = (index: number, total: number) =>
-  index < total / 3 ? "bg-emerald-500" : index < (total * 2) / 3 ? "bg-amber-500" : "bg-destructive"
-
-// Rounds that take more applications than this share dashes, so each one stands for several.
-const MAX_DASHES = 200
-
-// How full a round is, with one dash for each application it takes, up to MAX_DASHES. Dashes fill
-// from the left as applications arrive: the first third are green, the second amber and the last red, so the
-// colour shows how far along the round is.
-function ApplicationsMeter({ round, state }: { round: AwardRound; state: "open" | "upcoming" }) {
-  if (state === "upcoming") {
-    return (
-      <span className="text-xs text-muted-foreground sm:col-span-2">
-        Takes up to {round.applicationLimit} applications
-      </span>
-    )
-  }
-  const total = Math.min(round.applicationLimit, MAX_DASHES)
-  // A full round has lost its urgency, so it drops the colours and shows as plainly full.
-  const isFull = round.applicationsReceived >= round.applicationLimit
-  const label = isFull
-    ? `Full: all ${round.applicationLimit} applications received`
-    : `${applicationsLeft(round)} of ${round.applicationLimit} applications left`
-  const received = Math.min(round.applicationsReceived, round.applicationLimit)
-  // A round that has started shows at least one dash, and only a full round fills them all.
-  const filled =
-    received === 0
-      ? 0
-      : received >= round.applicationLimit
-        ? total
-        : Math.min(total - 1, Math.max(1, Math.round((received / round.applicationLimit) * total)))
-  return (
-    <span className="flex flex-col gap-1.5 sm:col-span-2">
-      <span
-        role="img"
-        aria-label={label}
-        className="grid h-2"
-        style={{
-          gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))`,
-          gap: total > 100 ? "min(1px, 0.2%)" : "min(2px, 0.5%)",
-        }}
-      >
-        {Array.from({ length: total }, (_, i) => (
-          <span
-            key={i}
-            className={cn(
-              "rounded-[1px]",
-              i < filled ? (isFull ? "bg-muted-foreground/50" : dashColour(i, total)) : "bg-muted",
-            )}
-          />
-        ))}
-      </span>
-      <span
-        className={cn(
-          "text-xs tabular-nums",
-          !isFull && capacityTier(round) === "low"
-            ? "font-medium text-destructive"
-            : "text-muted-foreground",
-        )}
-      >
-        {label}
-      </span>
-    </span>
   )
 }

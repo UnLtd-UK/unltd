@@ -15,7 +15,6 @@ export interface RoundRoute {
 
 export interface PublicRound extends RoundEntry {
   productIds: string[];
-  supportsDrafts: boolean;
   route?: RoundRoute;
   // The existing round table uses London wall time; the catalogue needs the exact instants too.
   applyOpen: string;
@@ -28,7 +27,6 @@ export interface PublicRound extends RoundEntry {
   };
 }
 
-const isTicked = (value: unknown) => value === true || value === 1 || value === "1";
 const isWebAddress = (value: unknown): value is string => typeof value === "string" && /^https?:\/\//i.test(value);
 
 /** Every published round, earliest first. */
@@ -43,11 +41,11 @@ export async function getRounds(): Promise<{ rounds: PublicRound[]; cacheHints: 
     Promise.all(routes.map(({ id }) => referencedIds("application_routes", id, "rounds", cacheHints))),
   ]);
   // A round is applied for through one route; if it is linked to several, the first one wins.
-  const routeOf = new Map<string, { route?: RoundRoute; supportsDrafts: boolean }>();
+  const routeOf = new Map<string, RoundRoute | undefined>();
   routes.forEach(({ data }, index) => {
     const route = isWebAddress(data.url) ? { name: String(data.name ?? "").trim(), url: data.url } : undefined;
     for (const roundId of routeRounds[index]) {
-      if (!routeOf.has(roundId)) routeOf.set(roundId, { route, supportsDrafts: isTicked(data.supports_drafts) });
+      if (!routeOf.has(roundId)) routeOf.set(roundId, route);
     }
   });
   const rounds = entries.flatMap(({ id, data }, index) => {
@@ -55,8 +53,7 @@ export async function getRounds(): Promise<{ rounds: PublicRound[]; cacheHints: 
     return round ? [{
       ...round,
       productIds: products[index],
-      supportsDrafts: routeOf.get(id)?.supportsDrafts ?? false,
-      route: routeOf.get(id)?.route,
+      route: routeOf.get(id),
       applyOpen: String(data.apply_open),
       applyClose: String(data.apply_close),
       stages: {
