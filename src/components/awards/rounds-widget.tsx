@@ -464,7 +464,7 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
             }}
             className="group/full inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] py-1 pr-2.5 pl-3 text-xs font-medium outline-none transition-colors hover:border-primary/60 hover:bg-white/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            See the full timeline
+            {timelineHere ? "See the full timeline" : "Go to awards page"}
             {/* Down on the awards page, where the timeline is further down the page */}
             {timelineHere ? (
               <ArrowDownIcon
