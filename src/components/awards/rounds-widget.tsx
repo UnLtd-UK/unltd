@@ -29,9 +29,9 @@ import {
   statusText,
   type Progress,
   type StageId,
-} from "./awards-timeline"
+} from "./timeline-stages"
 import { RoundApplyButton } from "./round-apply-button"
-import { RoundDetail } from "./rounds-timeline"
+import { RoundDetail } from "./round-detail"
 
 const DAY_MS = 86400000
 
@@ -158,8 +158,15 @@ function AwardsCount({ awards, onPick }: { awards: Award[]; onPick: () => void }
 function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
   const [picked, setPicked] = useState<string>()
   const [today] = useState(() => dayOf(currentTime()))
-  // The widget only mounts in the browser, so the page it is on is known
-  const [onAwardsPage] = useState(() => location.pathname.replace(/\/$/, "") === "/awards")
+  // Where the page has the full timeline, the link goes down to it rather than to another page. The
+  // awards page says when its timeline has been drawn, which can be after this has.
+  const [timelineHere, setTimelineHere] = useState(false)
+  useEffect(() => {
+    const check = () => setTimelineHere(document.getElementById("timeline") !== null)
+    check()
+    window.addEventListener("awards:timeline-ready", check)
+    return () => window.removeEventListener("awards:timeline-ready", check)
+  }, [])
   const list = useRef<HTMLUListElement>(null)
   useEffect(() => (list.current ? watchScrollFade(list.current) : undefined), [groups])
   // How wide the axis is, to tell whether a month's name would run into "Today"
@@ -441,8 +448,7 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
           <a
             href="/awards"
             onClick={(event) => {
-              // On the awards page the timeline is further down the same page, so go to it
-              if (!onAwardsPage) return
+              if (!timelineHere) return
               event.preventDefault()
               window.dispatchEvent(new Event("awards:show-timeline"))
               document.querySelector("site-status")?.dispatchEvent(new Event("site-status:close"))
@@ -460,7 +466,7 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
           >
             See the full timeline
             {/* Down on the awards page, where the timeline is further down the page */}
-            {onAwardsPage ? (
+            {timelineHere ? (
               <ArrowDownIcon
                 aria-hidden="true"
                 weight="bold"
