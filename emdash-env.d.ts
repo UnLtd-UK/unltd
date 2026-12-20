@@ -157,6 +157,7 @@ export interface ApplicationRoute {
   slug: string | null;
   status: string;
   name?: string;
+  url: string;
   eligibility_where?: "UnLtd Portal" | "Typeform";
   apply_where?: "UnLtd Portal" | "Typeform";
   tracked_in_portal?: boolean;
@@ -384,6 +385,7 @@ export interface ApplicationRouteReferences {
 
 export interface RoundReferences {
   products: ReferencePage<Product>;
+  application_routes: ReferencePage<ApplicationRoute>;
 }
 
 export interface ProductReferences {

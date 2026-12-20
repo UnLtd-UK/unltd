@@ -9,7 +9,7 @@ export function catalogueFromCms(products: Award[], entries: PublicRound[]): Cat
   const byId = new Map(products.map((award) => [award.id, award]));
   const rounds = entries.flatMap((entry) => {
     const all = entry.productIds.flatMap((id) => byId.get(id) ?? []);
-    const awardIds = all.filter((a) => a.listed && a.grantSlug && a.programme.slug).map((a) => a.slug);
+    const awardIds = all.filter((a) => a.grantSlug && a.programme.slug).map((a) => a.slug);
     if (!awardIds.length) return [];
     return [{
       roundId: entry.id,

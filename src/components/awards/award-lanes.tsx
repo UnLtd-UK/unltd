@@ -78,7 +78,7 @@ interface Props {
 }
 
 export default function AwardsPage({ catalogue, cta, children, sessions }: Props) {
-  const [view, setView] = useState<LaneView>("list")
+  const [view, setView] = useState<LaneView>("timeline")
   const [group, setGroup] = useState("all")
   const [grant, setGrant] = useState("all")
   const [showPast, setShowPast] = useState(false)
