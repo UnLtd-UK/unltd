@@ -22,8 +22,9 @@ export interface AwardRound {
   closes: string
   applicationLimit: number
   applicationsReceived: number
-  // Where this round is applied for. Rounds without a route have no apply button.
-  route?: { name: string; url: string }
+  // Where this round is applied for. Rounds without a route have no apply button. Where the eligibility
+  // check is a separate step from the application, it can be done before the round opens.
+  route?: { name: string; url: string; eligibilityAnytime?: boolean }
   // What happens after applications close, up to the day every decision has been sent.
   stages: RoundStages
 }
@@ -45,6 +46,20 @@ export interface Catalogue {
 }
 
 export const roundTitle = (round: AwardRound) => round.round
+
+/** Whether a route keeps the eligibility check apart from the application, from where each is done. */
+export const separateEligibility = (data: Record<string, unknown>) => {
+  const where = String(data.eligibility_where ?? "").trim()
+  const applyWhere = String(data.apply_where ?? "").trim()
+  return where !== "" && applyWhere !== "" && where !== applyWhere
+}
+
+/** Whether the eligibility check can be started: while the round is open, or before it if the route allows. */
+export function canCheckEligibility(round: AwardRound, now = currentTime()) {
+  if (!round.route) return false
+  const { state } = getRoundStatus(round, now)
+  return state === "open" || (state === "upcoming" && round.route.eligibilityAnytime === true)
+}
 
 export interface RoundGroup {
   round: AwardRound

@@ -1,6 +1,7 @@
 import type { CacheHint } from "emdash";
 import { listAll, referencedIds } from "./emdash-runtime.ts";
 import type { RoundEntry } from "../data/rounds.ts";
+import { separateEligibility } from "./awards.ts";
 import { toRoundEntry } from "./round-entry.ts";
 
 // Reads rounds straight from EmDash's database in the Worker. Do not import
@@ -11,6 +12,8 @@ import { toRoundEntry } from "./round-entry.ts";
 export interface RoundRoute {
   name: string;
   url: string;
+  // The eligibility check is done somewhere other than the application, so it needn't wait for the round to open.
+  eligibilityAnytime?: boolean;
 }
 
 export interface PublicRound extends RoundEntry {
@@ -46,7 +49,9 @@ export async function getRounds(): Promise<{ rounds: PublicRound[]; cacheHints: 
   // A round is applied for through one route; if it is linked to several, the first one wins.
   const routeOf = new Map<string, RoundRoute | undefined>();
   routes.forEach(({ data }, index) => {
-    const route = isWebAddress(data.url) ? { name: String(data.name ?? "").trim(), url: data.url } : undefined;
+    const route = isWebAddress(data.url)
+      ? { name: String(data.name ?? "").trim(), url: data.url, eligibilityAnytime: separateEligibility(data) }
+      : undefined;
     for (const roundId of routeRounds[index]) {
       if (!routeOf.has(roundId)) routeOf.set(roundId, route);
     }

@@ -21,8 +21,10 @@ export function weekdayDate(value: string | Date) {
 // The way into applying for a round. Awards in a round are applied for together, so the button
 // belongs to the round and leads to that round's own application route: the eligibility check is
 // the first step. While the round is open it is a link. With `always`, a round that is not open
-// shows the button too, but as something that can't be pressed yet (or any more), and says when it
-// can be: from the day it opens, or that it has closed. A round with no route has no link.
+// shows the button too. Where the eligibility check is its own step, before the application, it can
+// be started before the round opens, and a note says when applying can start. Otherwise it can't be
+// pressed yet (or any more), and says when it can be: from the day it opens, or that it has closed.
+// A round with no route has no link.
 export function RoundApplyButton({
   round,
   size = "sm",
@@ -49,6 +51,26 @@ export function RoundApplyButton({
     )
   }
   if (!always) return null
+
+  if (status.state === "upcoming" && round.route?.eligibilityAnytime) {
+    return (
+      <span className="flex flex-col items-start gap-1.5">
+        <LinkButton
+          href={round.route.url}
+          size={size}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Check your eligibility: ${roundTitle(round)} round (opens in a new tab). You can't apply until ${weekdayDate(round.opens)}.`}
+        >
+          Check your eligibility
+          <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />
+        </LinkButton>
+        <span className="text-xs text-muted-foreground">
+          You can't apply until {weekdayDate(round.opens)}
+        </span>
+      </span>
+    )
+  }
 
   const label =
     status.state === "upcoming"

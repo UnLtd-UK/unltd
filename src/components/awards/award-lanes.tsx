@@ -78,7 +78,7 @@ export default function AwardsPage({ catalogue, children, sessions }: Props) {
           upcoming.length > 0 ? `, ${upcoming.length} opening soon` : ""
         }.`
       : upcoming.length > 0
-        ? `Nothing is open right now. ${plural(upcoming.length, "round")} opening soon.`
+        ? `Applications aren't open right now. ${plural(upcoming.length, "round")} opening soon.`
         : "Nothing is open or planned right now."
 
   const header = (

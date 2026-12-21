@@ -4,6 +4,7 @@ import { toGrant } from "../lib/award-entry.ts";
 import { toPartner, type Partner } from "../lib/partners.ts";
 import { awardSummary, grantName, programmeName } from "../lib/names.ts";
 import { roundName } from "../lib/round-name.ts";
+import { separateEligibility } from "../lib/awards.ts";
 import { catalogueFromCms, type CatalogueRound } from "../lib/awards-from-cms.ts";
 import { type ApplyWindow, type ShowcaseItem, type SiteStatus, type StatusRound } from "../lib/site-status.ts";
 import { awards } from "./awards.ts";
@@ -32,12 +33,16 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
 
   // Where each round is applied for: the route that lists it. A round is applied for through one route,
   // so if it is listed by several the first wins.
-  const routeOf = new Map<string, { name: string; url: string }>();
+  const routeOf = new Map<string, { name: string; url: string; eligibilityAnytime: boolean }>();
   for await (const item of client.listAll("application_routes", { status: "published", limit: 100 })) {
     const url = String(item.data.url ?? "");
     if (!/^https?:\/\//i.test(url)) continue;
     for (const roundId of await referenceChildIds(client, "application_routes", item.id, ROUTE_ROUNDS)) {
-      if (!routeOf.has(roundId)) routeOf.set(roundId, { name: String(item.data.name ?? "").trim(), url });
+      if (!routeOf.has(roundId)) routeOf.set(roundId, {
+        name: String(item.data.name ?? "").trim(),
+        url,
+        eligibilityAnytime: separateEligibility(item.data),
+      });
     }
   }
 

@@ -4,24 +4,41 @@ import { CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr/CalendarBlank"
 import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown"
 
 import { Button } from "@/components/ui/button"
-import { applicationsLeft, getRoundStatus, plural, roundTitle, type RoundGroup } from "@/lib/awards"
+import {
+  applicationsLeft,
+  canCheckEligibility,
+  getRoundStatus,
+  plural,
+  roundTitle,
+  type AwardRound,
+  type RoundGroup,
+} from "@/lib/awards"
 import { LinkButton } from "./link-button"
 import { weekdayDate } from "./round-apply-button"
 
-// The first thing to do on the page: check your eligibility, which is how an application starts. It
-// is at the top so nobody has to find a round first. One open round is a link straight to its
-// application. More than one is a choice, since you can only apply in one at a time, so the button
-// opens a short list of them. With none open it can't be pressed, and says when the next one opens.
-export function StartApplication({ groups }: { groups: RoundGroup[] }) {
-  const open = groups
-    .map(({ round }) => round)
-    .filter((round) => getRoundStatus(round).state === "open" && round.route)
-  const next = groups
-    .map(({ round }) => round)
-    .filter((round) => getRoundStatus(round).state === "upcoming")
-    .sort((a, b) => a.opens.localeCompare(b.opens))[0]
+// Said under the button when the check can be done before applying can start
+const earlyNote = (round: AwardRound) => `You can't apply until ${weekdayDate(round.opens)}`
 
-  if (open.length === 0) {
+// The first thing to do on the page: check your eligibility, which is how an application starts. It
+// is at the top so nobody has to find a round first. The check can be started in a round that is
+// open, and, where it is a step of its own, in one that is yet to open. Rounds that share a place to
+// check are one choice. One choice is a link straight there. More than one is a short list, since you
+// can only apply in one round at a time. With none, it can't be pressed, and says when the next
+// round opens.
+export function StartApplication({ groups }: { groups: RoundGroup[] }) {
+  const rounds = groups.map(({ round }) => round)
+  const byOpening = (a: AwardRound, b: AwardRound) => a.opens.localeCompare(b.opens)
+  const choices = rounds
+    .filter((round) => canCheckEligibility(round))
+    .sort(byOpening)
+    .filter(
+      (round, index, all) => all.findIndex((r) => r.route!.url === round.route!.url) === index,
+    )
+
+  if (choices.length === 0) {
+    const next = rounds
+      .filter((round) => getRoundStatus(round).state === "upcoming")
+      .sort(byOpening)[0]
     return (
       <Button variant="outline" size="lg" disabled className="w-fit">
         {next && <CalendarBlankIcon aria-hidden="true" data-icon="inline-start" />}
@@ -30,20 +47,26 @@ export function StartApplication({ groups }: { groups: RoundGroup[] }) {
     )
   }
 
-  if (open.length === 1) {
-    const [round] = open
+  if (choices.length === 1) {
+    const [round] = choices
     return (
-      <LinkButton
-        href={round.route!.url}
-        size="lg"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="w-fit"
-        aria-label={`Check your eligibility: ${roundTitle(round)} round (opens in a new tab)`}
-      >
-        Check your eligibility
-        <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />
-      </LinkButton>
+      <div className="flex flex-col items-start gap-2">
+        <LinkButton
+          href={round.route!.url}
+          size="lg"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Check your eligibility (opens in a new tab)${
+            getRoundStatus(round).state === "upcoming" ? `. ${earlyNote(round)}.` : ""
+          }`}
+        >
+          Check your eligibility
+          <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />
+        </LinkButton>
+        {getRoundStatus(round).state === "upcoming" && (
+          <p className="text-xs text-muted-foreground">{earlyNote(round)}</p>
+        )}
+      </div>
     )
   }
 
@@ -64,8 +87,8 @@ export function StartApplication({ groups }: { groups: RoundGroup[] }) {
             <p className="px-3 pt-2 pb-2 text-xs text-violet-300">
               Choose a round. You can only apply in one at a time.
             </p>
-            {open.map((round) => {
-              const { days } = getRoundStatus(round)
+            {choices.map((round) => {
+              const { state, days } = getRoundStatus(round)
               return (
                 <Menu.LinkItem
                   key={round.roundId}
@@ -79,8 +102,13 @@ export function StartApplication({ groups }: { groups: RoundGroup[] }) {
                       {roundTitle(round)} round
                     </span>
                     <span className="text-xs text-violet-300 tabular-nums">
-                      {days ? `Closes in ${plural(days, "day")}` : "Closes today"}
-                      {round.applicationLimit > 0 &&
+                      {state === "upcoming"
+                        ? earlyNote(round)
+                        : days
+                          ? `Closes in ${plural(days, "day")}`
+                          : "Closes today"}
+                      {state === "open" &&
+                        round.applicationLimit > 0 &&
                         ` · ${applicationsLeft(round)} of ${round.applicationLimit} left`}
                     </span>
                   </span>
