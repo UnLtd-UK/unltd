@@ -124,8 +124,8 @@ export function AwardRow({ award }: { award: Award }) {
           {award.access === "invite-only" && <Badge variant="outline">By invitation</Badge>}
         </a>
         <span className="pl-6 text-sm font-medium tabular-nums sm:pl-0 sm:text-right">
-          {award.minimum ? `${formatMoney(award.minimum)} to ` : "Up to "}
-          {formatMoney(award.maximum)}
+          {/* The minimum isn't shown until it has been signed off */}
+          Up to {formatMoney(award.maximum)}
         </span>
       </div>
       <div className="pointer-events-none relative flex flex-wrap items-start gap-x-3 gap-y-1 pl-6 text-sm text-muted-foreground *:pointer-events-auto">

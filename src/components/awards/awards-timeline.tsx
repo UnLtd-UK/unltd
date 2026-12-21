@@ -183,8 +183,8 @@ function RoundAwards({ round, awards }: { round: AwardRound; awards: Award[] }) 
                     {award.name}
                   </span>
                   <span className="text-[11px] text-muted-foreground tabular-nums">
-                    {award.minimum ? `${formatMoney(award.minimum)} to ` : "Up to "}
-                    {formatMoney(award.maximum)}
+                    {/* The minimum isn't shown until it has been signed off */}
+                    Up to {formatMoney(award.maximum)}
                   </span>
                 </a>
               </li>
