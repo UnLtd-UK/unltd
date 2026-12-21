@@ -19,6 +19,7 @@ import { HowApplyingWorks } from "./application-stages"
 import { AwardsSidebarExtras, type InfoSession } from "./awards-sidebar"
 import { AwardRow, RoundBlock } from "./round-block"
 import { RoundsTimeline } from "./rounds-timeline"
+import { StartApplication } from "./start-application"
 
 const COPY = {
   title: "Awards",
@@ -96,6 +97,9 @@ export default function AwardsPage({ catalogue, children, sessions }: Props) {
         </h1>
       </div>
       <p className="max-w-prose text-sm text-muted-foreground">{COPY.rule}</p>
+      <div className="pt-1">
+        <StartApplication groups={groups} />
+      </div>
       <p role="status" className="text-sm font-medium">
         {status}
       </p>

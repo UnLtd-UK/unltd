@@ -458,7 +458,7 @@ export function AwardsTimeline({
             </span>
             <RoundAwards round={round} awards={awardList} />
             <span className="pointer-events-auto flex pt-1">
-              <RoundApplyButton round={round} />
+              <RoundApplyButton round={round} always />
             </span>
           </span>
         </span>

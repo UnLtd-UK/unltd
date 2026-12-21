@@ -85,7 +85,7 @@ export function RoundBlock({
                     : ""
                 }`}
           </p>
-          {!inviteOnly && <RoundApplyButton round={round} />}
+          {!inviteOnly && <RoundApplyButton round={round} always />}
         </div>
         {(past || state === "full") && (
           <div className="border-t pt-3">
