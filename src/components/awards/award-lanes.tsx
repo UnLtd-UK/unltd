@@ -82,9 +82,16 @@ export default function AwardsPage({ catalogue, children, sessions }: Props) {
 
   const header = (
     <header className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <MedalIcon weight="fill" aria-hidden="true" className="size-6 shrink-0 text-primary" />
-        <h1 id="awards-lane" className="font-heading text-2xl font-semibold tracking-tight">
+      <div className="flex items-center gap-3.5">
+        <MedalIcon
+          weight="fill"
+          aria-hidden="true"
+          className="size-9 shrink-0 text-primary sm:size-11"
+        />
+        <h1
+          id="awards-lane"
+          className="font-heading text-4xl leading-none font-bold tracking-tight sm:text-5xl"
+        >
           {COPY.title}
         </h1>
       </div>
