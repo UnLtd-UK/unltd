@@ -72,6 +72,8 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
     // A round that has already closed has nothing left to say in the bar
     if (Date.parse(closes) < Date.now()) continue;
     const roundAwards = parents.flatMap((parent) => awardsById.get(parent.id) ?? []);
+    // A round with no awards has nothing to apply for, so the bar has nothing to say about it
+    if (roundAwards.length === 0) continue;
     const capacity = Number(item.data.capacity ?? 0);
     const applications = Number(item.data.applications ?? 0);
     for (const award of roundAwards) {

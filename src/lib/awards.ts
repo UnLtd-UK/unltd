@@ -51,6 +51,13 @@ export interface RoundGroup {
   rows: Award[]
 }
 
+// The rounds worth showing as coming up: those not over, and those that closed because they filled.
+export const upcomingGroups = (groups: RoundGroup[]) =>
+  groups.filter(({ round }) => {
+    const status = getRoundStatus(round)
+    return status.state !== "closed" || status.full
+  })
+
 // Rounds arrive in opening order. Show each award in its current round or
 // the first one to come. A full round also points ahead to the next opening.
 export function groupRounds({ rounds, awards }: Catalogue, now = currentTime()) {
