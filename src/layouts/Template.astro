@@ -17,6 +17,8 @@ import Footer from "@components/Footer.astro";
 import Header from "@components/ui/Header.jsx";
 import SiteStatus from "@components/SiteStatus.astro";
 import DevDateTimeIndicator from "@components/dev/DevDateTimeIndicator.astro";
+import DraftsNotice from "@components/dev/DraftsNotice.astro";
+import { includeDrafts } from "@lib/drafts-mode";
 // import ScamAlertBanner from "@components/ScamAlertBanner";
 import PostHog from "@components/posthog.astro";
 
@@ -71,7 +73,7 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
         />
         <meta property="og:image" content="" />
 
-        {noindex && <meta name="robots" content="noindex, nofollow" />}
+        {(noindex || includeDrafts) && <meta name="robots" content="noindex, nofollow" />}
         <PostHog />
     </head>
     <body class={`dark ${palette["UnLtd"].bg}`}>
@@ -94,6 +96,7 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
 
             <!-- Dev tools (only renders in development) -->
             <DevDateTimeIndicator />
+            <DraftsNotice />
         </div>
     </body>
 </html>

@@ -81,6 +81,8 @@ pnpm preview
 ### Drafts
 Only `published` content is read at build time. Drafts are previewed in EmDash itself: the blog, pages, resources and contact pages are rendered on demand, so open a draft with EmDash's preview link (see [Pages](#pages) and [Blog posts](#blog-posts)). Content that is built into the static pages (people and the site-wide status bar, for example) has no preview: it appears after it is published and the site is next deployed.
 
+To see everything in EmDash that is not published yet as if it were, run `pnpm dev:draft`. A branch's preview can do the same: add the branch to the `PREVIEW_DRAFTS` list in [deploy-preview.yml](.github/workflows/deploy-preview.yml) (it is `feature/new-awards` for now) and push. That preview says it is showing drafts and is not indexed, but it is public on workers.dev, so list a branch only while nothing in EmDash must stay private, and take it off the list before the branch is merged. Only a preview build can show drafts: the production build never does (see [drafts-mode.ts](src/lib/drafts-mode.ts)).
+
 ## Redirects
 
 Redirects within the site are managed in the EmDash admin (`/_emdash/admin`, **Redirects**). They are stored in the EmDash database, so they apply to the preview and production sites alike (both use the same D1 database), and they work for any path that has no page. A page and a redirect from the same path are both live, and the redirect wins: delete a redirect when you publish a page at its path. Paths are matched with or without a trailing slash, and patterns such as `/spaces/[...path]` are supported.
