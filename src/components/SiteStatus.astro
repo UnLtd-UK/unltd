@@ -16,8 +16,9 @@
 // "Up to" figure, pill buttons and bordered cards. The colours come from the same --a-* variables;
 // the bar itself is violet, as a grant is, and each promoted programme or award brings its own.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
-import RoundsWidget from "@components/awards/rounds-widget";
+import RoundsWidget from "@components/awards/rounds-widget-with-sheet";
 import { accentFor } from "@lib/accent";
+import { groupRounds, upcomingGroups } from "@lib/awards";
 import type { SiteStatus } from "@lib/site-status";
 
 interface Props {
@@ -31,6 +32,10 @@ const { status, showcase = true } = Astro.props;
 // The panel shows a compact version of the awards page's timeline (see awards/rounds-widget.tsx), which
 // is given its own data, so the script below doesn't carry it too
 const { timeline, ...forScript } = status;
+
+// How many rounds the timeline shows, for the button to say how many there are beyond the one in the bar.
+// The timeline works it out again in the browser, from the visitor's day, and says if it differs.
+const roundCount = upcomingGroups(groupRounds(timeline).groups).length;
 
 // Escaped so that nothing in the data can end the script tag it sits in
 const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
@@ -46,6 +51,7 @@ const pill =
 
 <site-status
     data-showcase={showcase ? "" : undefined}
+    data-rounds-count={roundCount}
     style={accentStyle}
     class="site-status group/status relative isolate z-40 block border-b border-white/10 text-violet-50"
 >
@@ -230,6 +236,10 @@ const pill =
         #inner!: HTMLElement;
         #bar!: HTMLElement;
         #showcase: ShowcaseItem[] = [];
+        // How many rounds the panel's timeline shows, whether the bar shows one, and whether it shows a new thing
+        #rounds = 0;
+        #hasLead = false;
+        #inBar = false;
         #unwatch?: () => void;
 
         connectedCallback() {
@@ -256,6 +266,11 @@ const pill =
                     this.#toggle.focus();
                 }
             });
+            // The timeline says how many rounds it shows once it has worked it out from the visitor's day
+            window.addEventListener("site-status:rounds", (event) => {
+                this.#rounds = (event as CustomEvent<number>).detail;
+                this.#renderLabel();
+            });
             this.#load();
         }
 
@@ -279,25 +294,32 @@ const pill =
             const barItem = this.hasAttribute("data-showcase")
                 ? sortShowcase((status.bar ?? []).filter((item) => item.href !== path), now)[0] ?? this.#showcase[0]
                 : undefined;
-            this.#renderBar(items, barItem, now);
+            // The panel's timeline can have rounds that are further off than the bar mentions
+            const rounds = Number(this.dataset.roundsCount);
+            this.#rounds = Number.isFinite(rounds) ? rounds : items.length;
+            this.#hasLead = items.length > 0;
+            this.#inBar = Boolean(barItem);
+            const hasRounds = this.#rounds > 0 || items.length > 0;
+
+            this.#renderBar(items, hasRounds, barItem, now);
             // The panel opens up what the bar shows, so the thing in the bar leads its list (in its full form, with its partners, when it is promoted there)
             if (barItem) {
                 const same = (item: ShowcaseItem) => item.kind === barItem.kind && item.id === barItem.id;
                 this.#showcase = [this.#showcase.find(same) ?? barItem, ...this.#showcase.filter((item) => !same(item))];
             }
 
-            if (items.length === 0 && this.#showcase.length === 0) {
+            // With no rounds and nothing new there is nothing to open: the bar says so and stays as it is
+            if (!hasRounds && this.#showcase.length === 0) {
                 this.#openLinksInSheet();
                 return;
             }
 
             this.#renderRounds(items);
             this.#renderShowcase(now);
-            // Side by side when there is both to show; otherwise the one thing keeps a readable width
-            const both = items.length > 0 && this.#showcase.length > 0;
-            this.querySelector("[data-grid]")!.classList.add(...(both ? ["lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"] : ["lg:grid-cols-[minmax(0,48rem)]"]));
+            // Side by side when there is something new beside the rounds; otherwise the rounds have the whole width
+            this.querySelector("[data-grid]")!.classList.add(this.#showcase.length > 0 ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "lg:grid-cols-1");
             this.#toggle.hidden = false;
-            this.#renderLabel(items.length, Boolean(barItem));
+            this.#renderLabel();
             this.#openLinksInSheet();
         }
 
@@ -310,7 +332,7 @@ const pill =
         }
 
         // The bar's two lanes, each a tile and two lines: what can be applied for, and what is new
-        #renderBar(items: RoundStatusItem[], news: ShowcaseItem | undefined, now: Date) {
+        #renderBar(items: RoundStatusItem[], hasRounds: boolean, news: ShowcaseItem | undefined, now: Date) {
             if (items.length > 0) {
                 const first = items[0];
                 const urgent = first.urgency === "urgent" && first.state === "open";
@@ -324,15 +346,18 @@ const pill =
                         </span>
                     </span>`;
             } else {
-                this.#lead.hidden = true;
+                // Say so, rather than leaving the bar to look as though it has not loaded
+                const calendar = this.querySelector<HTMLTemplateElement>("template[data-calendar]")!.innerHTML;
+                this.#lead.innerHTML = `<span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/5 text-lg text-violet-300 ring-1 ring-white/15">${calendar}</span>
+                    <span class="min-w-0">
+                        <span class="block text-xs/4 text-violet-300">Award applications</span>
+                        <span class="block truncate text-sm/5 font-semibold">${hasRounds ? "No round is open right now" : "No rounds are open or planned right now"}</span>
+                    </span>`;
             }
 
             if (!news) return;
             const arrow = this.querySelector<HTMLTemplateElement>("template[data-arrow]")!.innerHTML;
             const when = applyStatus(news.windows, now).short;
-            // With no round to sit beside it the lane has the bar to itself, on every screen
-            if (items.length === 0) this.#bar.classList.remove("max-lg:hidden", "border-l-2", "pl-4", "basis-[26rem]", "shrink-0");
-            if (items.length === 0) this.#bar.classList.add("flex-1");
             this.#bar.style.setProperty("--a-300", news.accentLight);
             this.#bar.style.setProperty("--a-400", news.accent);
             this.#bar.innerHTML = `<a href="${escapeHtml(news.href)}" ${SHEET_ATTRIBUTE[news.kind]}="${escapeHtml(news.id)}" class="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-(--a-300)">
@@ -348,7 +373,6 @@ const pill =
         // section is, and to show it
         #renderRounds(items: RoundStatusItem[]) {
             const host = this.querySelector<HTMLElement>("[data-rounds]")!;
-            if (items.length === 0) return;
             const open = items.filter((item) => item.state === "open").length;
             host.querySelector("[data-rounds-heading]")!.textContent = open > 0 ? `${plural(open, "round")} open for applications` : "Coming up";
             host.hidden = false;
@@ -407,10 +431,13 @@ const pill =
             }
         }
 
-        // What the panel has beyond what the bar shows: the rounds after the first, and the new things but the one in the bar
-        #renderLabel(rounds: number, inBar: boolean) {
-            const more = Math.max(0, rounds - 1) + this.#showcase.length - (inBar ? 1 : 0);
-            this.#label.textContent = more > 0 ? `${more} more` : "Details";
+        // What the panel has beyond what the bar shows: the rounds but the one in the bar, and the new things
+        // but the one in the bar. When there is nothing, it is the same things in full.
+        #renderLabel() {
+            const rounds = Math.max(0, this.#rounds - (this.#hasLead ? 1 : 0));
+            const news = Math.max(0, this.#showcase.length - (this.#inBar ? 1 : 0));
+            const more = rounds + news;
+            this.#label.textContent = more === 0 ? "Details" : news === 0 ? `${more} more ${more === 1 ? "round" : "rounds"}` : `${more} more`;
             this.#label.classList.toggle("max-sm:sr-only", more === 0);
         }
 

@@ -7,9 +7,16 @@ import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr/SealCheck"
 import { Button } from "@/components/ui/button"
 import { RoundApplyButton } from "./round-apply-button"
 import {
+  STAGES,
+  STATE_KEY,
+  barStyle,
+  statusText,
+  type Progress,
+  type StageId,
+} from "./timeline-stages"
+import {
   applicationsLeft,
   capacityTier,
-  getRoundPhase,
   formatMoney,
   getRoundStatus,
   isNearlyFull,
@@ -44,15 +51,6 @@ const monthStart = (day: number) => {
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / DAY_MS
 }
 
-export function statusText(round: AwardRound) {
-  const status = getRoundStatus(round)
-  if (status.state === "open")
-    return status.days ? `Open, ${plural(status.days, "day")} left` : "Closes today"
-  if (status.state === "upcoming")
-    return status.days ? `Opens in ${plural(status.days, "day")}` : "Opens today"
-  return `${status.full ? "Closed early, it's full" : "Closed"}. ${getRoundPhase(round).short}`
-}
-
 // "11–29 Jan" when both days are in one month, otherwise "17 Feb – 4 Mar".
 function dateRange(from: string, to: string) {
   const [fromDay, fromMonth] = formatShortDate(from).split(" ")
@@ -60,63 +58,6 @@ function dateRange(from: string, to: string) {
   if (fromMonth !== toMonth) return `${fromDay} ${fromMonth} – ${toDay} ${toMonth}`
   return fromDay === toDay ? `${fromDay} ${fromMonth}` : `${fromDay}–${toDay} ${toMonth}`
 }
-
-export type Progress = "current" | "done" | "next"
-export type StageId = "applications" | "review" | "panel" | "result"
-
-// Each stage has its own colour, explained once in the key rather than written on every round. What
-// state a stage is in shows in how its bar is drawn: solid with a ring while it is under way, muted
-// once it is finished, and dashed and lightly tinted while it is still to come.
-export const STAGES: Record<StageId, { label: string; solid: string; coming: string }> = {
-  applications: {
-    label: "Applications",
-    solid: "border-amber-400 bg-amber-400",
-    coming: "border-amber-400 bg-amber-400/25",
-  },
-  review: {
-    label: "Review",
-    solid: "border-sky-400 bg-sky-400",
-    coming: "border-sky-400 bg-sky-400/25",
-  },
-  panel: {
-    label: "Panel",
-    solid: "border-pink-400 bg-pink-400",
-    coming: "border-pink-400 bg-pink-400/25",
-  },
-  result: {
-    label: "Result",
-    solid: "border-emerald-400 bg-emerald-400",
-    coming: "border-emerald-400 bg-emerald-400/25",
-  },
-}
-
-const PROGRESS_STYLES: Record<Progress, string> = {
-  current: "ring-2 ring-foreground/80",
-  done: "brightness-75 saturate-50",
-  next: "border-2 border-dashed",
-}
-
-export const barStyle = (stage: StageId, progress: Progress) =>
-  cn(progress === "next" ? STAGES[stage].coming : STAGES[stage].solid, PROGRESS_STYLES[progress])
-
-// The same three states, drawn in neutral grey for the key.
-export const STATE_KEY: { progress: Progress; label: string; swatch: string }[] = [
-  {
-    progress: "current",
-    label: "Under way",
-    swatch: "border-muted-foreground bg-muted-foreground ring-2 ring-foreground/80",
-  },
-  {
-    progress: "done",
-    label: "Finished",
-    swatch: "border-muted-foreground bg-muted-foreground opacity-60",
-  },
-  {
-    progress: "next",
-    label: "To come",
-    swatch: "border-2 border-dashed border-muted-foreground bg-muted-foreground/20",
-  },
-]
 
 function Legend() {
   return (

@@ -48,8 +48,10 @@ export default function AwardsPage({ catalogue, children, sessions }: Props) {
     }
   }, [])
 
-  // The status bar's "See the full timeline" asks for the timeline, whichever view is showing
+  // The status bar's "See the full timeline" asks for the timeline, whichever view is showing, and
+  // needs to know when there is one to go to
   useEffect(() => {
+    window.dispatchEvent(new Event("awards:timeline-ready"))
     const show = () => setView("timeline")
     window.addEventListener("awards:show-timeline", show)
     return () => window.removeEventListener("awards:show-timeline", show)
