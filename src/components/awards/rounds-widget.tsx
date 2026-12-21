@@ -3,7 +3,6 @@ import { ArrowDownIcon } from "@phosphor-icons/react/dist/ssr/ArrowDown"
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight"
 import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 
-import { Sheet, SheetContent } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   applicationsLeft,
@@ -32,7 +31,6 @@ import {
   type StageId,
 } from "./timeline-stages"
 import { RoundApplyButton } from "./round-apply-button"
-import { RoundDetail } from "./round-detail"
 
 const DAY_MS = 86400000
 
@@ -122,13 +120,16 @@ function Capacity({
 }
 
 // "3 awards", which lists them on hover, and still opens the round when it is pressed.
-function AwardsCount({ awards, onPick }: { awards: Award[]; onPick: () => void }) {
+function AwardsCount({ awards, onPick }: { awards: Award[]; onPick?: () => void }) {
   return (
     <Tooltip>
       <TooltipTrigger
         render={<span />}
         onClick={onPick}
-        className="group/count pointer-events-auto inline-flex cursor-pointer items-center gap-1 align-bottom"
+        className={cn(
+          "group/count pointer-events-auto inline-flex items-center gap-1 align-bottom",
+          onPick && "cursor-pointer",
+        )}
       >
         <MedalIcon aria-hidden="true" weight="fill" className="size-3 shrink-0 text-primary" />
         <span className="underline decoration-white/40 decoration-dotted underline-offset-4 transition-colors group-hover/count:text-foreground group-hover/count:decoration-foreground">
@@ -154,10 +155,15 @@ function AwardsCount({ awards, onPick }: { awards: Award[]; onPick: () => void }
 
 // The rounds as a compact timeline for the panel at the top of every page: one slim row for each, all on
 // one scale that fits the width it is given, so there is nothing to scroll. It draws the same stages in
-// the same colours as the awards page's timeline, and opens the same sheet for a round, but leaves
-// the awards, dates and places to the sheet.
-function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
-  const [picked, setPicked] = useState<string>()
+// the same colours as the awards page's timeline. Hovering shows the dates and the awards. A row is only
+// something to press when it is told what to do with a round (onSelect); otherwise it is there to read.
+function RoundsWidget({
+  groups,
+  onSelect,
+}: {
+  groups: RoundGroup[]
+  onSelect?: (roundId: string) => void
+}) {
   const [today] = useState(() => dayOf(currentTime()))
   // Where the page has the full timeline, the link goes down to it rather than to another page. The
   // awards page says when its timeline has been drawn, which can be after this has.
@@ -187,7 +193,6 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
   useEffect(() => {
     window.dispatchEvent(new CustomEvent("site-status:rounds", { detail: shown.length }))
   }, [shown.length])
-  const selected = shown.find((group) => group.round.roundId === picked)
 
   if (shown.length === 0) {
     return (
@@ -299,13 +304,15 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
             {timeline.map(({ round, rows, status, urgency, stages }) => {
               return (
                 <li key={round.roundId} className="relative">
-                  {/* The whole row opens the round, as a card does on the full timeline. */}
-                  <button
-                    type="button"
-                    onClick={() => setPicked(round.roundId)}
-                    aria-label={`${roundTitle(round)} round: see its awards`}
-                    className="absolute inset-0 rounded-xl outline-none transition-colors hover:bg-white/[0.05] focus-visible:bg-white/[0.05] focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50"
-                  />
+                  {/* The whole row selects the round, as a card does on the full timeline. */}
+                  {onSelect && (
+                    <button
+                      type="button"
+                      onClick={() => onSelect(round.roundId)}
+                      aria-label={`${roundTitle(round)} round: see its awards`}
+                      className="absolute inset-0 rounded-xl outline-none transition-colors hover:bg-white/[0.05] focus-visible:bg-white/[0.05] focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50"
+                    />
+                  )}
                   <div
                     className={cn(
                       "pointer-events-none relative grid gap-x-5 gap-y-2 px-3 py-3 sm:items-center",
@@ -337,7 +344,10 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
                             {statusText(round)}
                           </span>
                           {" · "}
-                          <AwardsCount awards={rows} onPick={() => setPicked(round.roundId)} />
+                          <AwardsCount
+                            awards={rows}
+                            onPick={onSelect && (() => onSelect(round.roundId))}
+                          />
                         </span>
                       </span>
                       <Capacity round={round} status={status} />
@@ -367,9 +377,10 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
                           <Tooltip key={stage.id}>
                             <TooltipTrigger
                               render={<span />}
-                              onClick={() => setPicked(round.roundId)}
+                              onClick={onSelect && (() => onSelect(round.roundId))}
                               className={cn(
-                                "pointer-events-auto absolute top-1/2 h-3 -translate-y-1/2 cursor-pointer border",
+                                "pointer-events-auto absolute top-1/2 h-3 -translate-y-1/2 border",
+                                onSelect && "cursor-pointer",
                                 // Only the ends of the whole round are rounded, so the stages read as one bar.
                                 i === 0 && "rounded-l-full",
                                 i === stages.length - 1 && "rounded-r-full",
@@ -487,22 +498,6 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
             )}
           </a>
         </div>
-
-        <Sheet
-          open={selected !== undefined}
-          onOpenChange={(open) => {
-            if (!open) setPicked(undefined)
-          }}
-        >
-          <SheetContent
-            className="data-[side=right]:w-full gap-0 data-[side=right]:sm:max-w-xl"
-            onClickCapture={(event) => {
-              if (event.target instanceof Element && event.target.closest("a")) setPicked(undefined)
-            }}
-          >
-            {selected && <RoundDetail group={selected} />}
-          </SheetContent>
-        </Sheet>
       </div>
     </TooltipProvider>
   )
@@ -511,13 +506,19 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
 // The widget as the panel at the top of every page shows it. It is given the whole catalogue and works out
 // which rounds to show from the day it is in the visitor's browser, so it renders nothing until then: a
 // page built a week ago would otherwise be drawn as it was on the day it was built.
-export default function RoundsWidgetBanner({ catalogue }: { catalogue: Catalogue }) {
+export default function RoundsWidgetBanner({
+  catalogue,
+  onSelect,
+}: {
+  catalogue: Catalogue
+  onSelect?: (roundId: string) => void
+}) {
   const [ready, setReady] = useState(false)
   useEffect(() => setReady(true), [])
   if (!ready) return null
   return (
     <div className="awards-theme text-foreground">
-      <RoundsWidget groups={groupRounds(catalogue).groups} />
+      <RoundsWidget groups={groupRounds(catalogue).groups} onSelect={onSelect} />
     </div>
   )
 }
