@@ -1,10 +1,9 @@
 import {
-  getEmDashReferences,
   type CacheHint,
   type EditProxy,
   type PortableTextBlock,
 } from "emdash";
-import { getEmDashCollection, getEmDashEntry } from "./drafts.ts";
+import { getEmDashCollection, getEmDashEntry, getEmDashReferences } from "./drafts.ts";
 import { calculateReadTime } from "@data/functions/read-time";
 
 // Reads resources straight from EmDash's database in the Worker, so they are

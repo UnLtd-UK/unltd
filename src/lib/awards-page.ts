@@ -2,19 +2,18 @@ import type { CacheHint } from "emdash";
 import type { AstroGlobal } from "astro";
 import type { Event } from "@data/eventCollections";
 import type { FaqEntry } from "@data/faq.ts";
-import type { RoundEntry } from "@data/rounds.ts";
 import type { MediaItem } from "./emdash.ts";
 import { getFaqs } from "./faqs-runtime.ts";
 import { WELSH_GOVERNMENT_LOGO_ID } from "./media-ids.ts";
 import { getMediaItem } from "./media-runtime.ts";
 import { getPastProgrammes, type PastProgramme } from "./programmes-runtime.ts";
-import { getRounds } from "./rounds-runtime.ts";
+import { getRounds, type PublicRound } from "./rounds-runtime.ts";
 import { loadProgrammeEvents } from "./site-shell.ts";
 
 /** What the round components and the "Need help applying?" section (events, FAQs) show. */
 export interface AwardsPageData {
   faqs: FaqEntry[];
-  rounds: RoundEntry[];
+  rounds: PublicRound[];
   programmeEvents: Event[];
   welshGovernmentLogo: MediaItem;
   pastProgrammes: PastProgramme[];

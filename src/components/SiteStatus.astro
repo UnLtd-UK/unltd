@@ -16,7 +16,9 @@
 // "Up to" figure, pill buttons and bordered cards. The colours come from the same --a-* variables;
 // the bar itself is violet, as a grant is, and each promoted programme or award brings its own.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
+import RoundsWidget from "@components/awards/rounds-widget";
 import { accentFor } from "@lib/accent";
+import { groupRounds, upcomingGroups } from "@lib/awards";
 import type { SiteStatus } from "@lib/site-status";
 
 interface Props {
@@ -27,8 +29,16 @@ interface Props {
 
 const { status, showcase = true } = Astro.props;
 
+// The panel shows a compact version of the awards page's timeline (see awards/rounds-widget.tsx), which
+// is given its own data, so the script below doesn't carry it too
+const { timeline, ...forScript } = status;
+
+// How many rounds the timeline shows, for the button to say how many there are beyond the one in the bar.
+// The timeline works it out again in the browser, from the visitor's day, and says if it differs.
+const roundCount = upcomingGroups(groupRounds(timeline).groups).length;
+
 // Escaped so that nothing in the data can end the script tag it sits in
-const data = JSON.stringify(status).replace(/</g, "\\u003c");
+const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
 
 const accentStyle = Object.entries(accentFor("violet"))
     .map(([shade, color]) => `--a-${shade}: ${color}`)
@@ -41,15 +51,27 @@ const pill =
 
 <site-status
     data-showcase={showcase ? "" : undefined}
+    data-rounds-count={roundCount}
     style={accentStyle}
-    class="site-status group/status relative isolate block border-b border-white/10 bg-violet-975 text-violet-50"
+    class="site-status group/status relative isolate z-40 block border-b border-white/10 text-violet-50"
 >
     <script is:inline type="application/json" data-status set:html={data} />
+
+    <!-- With the panel open, the page it sits over steps back, so that it is clear where to look. A click on it folds the panel. -->
+    <div
+        data-scrim
+        aria-hidden="true"
+        class="pointer-events-none fixed inset-0 bg-violet-990/60 opacity-0 backdrop-blur-sm transition-opacity duration-300 group-data-open/status:pointer-events-auto group-data-open/status:opacity-100 motion-reduce:transition-none"
+    >
+    </div>
+
+    <!-- The bar's own background, above the scrim, so that only the page is dimmed -->
+    <div aria-hidden="true" class="absolute inset-0 bg-violet-975"></div>
 
     <!-- The sheet's glow: the colour at the top right, a deeper shade at the bottom left, fading out downwards -->
     <div
         aria-hidden="true"
-        class="absolute inset-0 -z-10"
+        class="absolute inset-0"
         style="background: radial-gradient(40rem 22rem at 100% -10%, color-mix(in oklab, var(--a-500) 30%, transparent), transparent 70%), radial-gradient(30rem 16rem at -5% 100%, color-mix(in oklab, var(--a-800) 45%, transparent), transparent 70%); mask-image: linear-gradient(to bottom, #000 60%, transparent)"
     >
     </div>
@@ -57,7 +79,7 @@ const pill =
     <!-- Icons the script can't draw itself, rendered here as SVG -->
     <template data-arrow><PhosphorIcon name="arrow-right" weight="bold" /></template>
     <template data-calendar><PhosphorIcon name="calendar-blank" weight="bold" /></template>
-    <section aria-label="Applications and news">
+    <section aria-label="Applications and news" class="relative">
         <!-- Two things at a glance: what can be applied for (a date tile and two lines), and what is new (two lines, ruled in its own colour) -->
         <div class="mx-auto flex min-h-14 max-w-7xl items-center gap-x-4 px-4 py-2 sm:px-6 lg:px-8">
             <!-- Applications: filled in by the script; before then it says what the bar is for -->
@@ -92,7 +114,11 @@ const pill =
             <div class="min-h-0 overflow-hidden" data-inner inert>
                 <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div data-grid class="grid gap-x-12 gap-y-12 pt-8 pb-10">
-                        <div data-rounds hidden></div>
+                        <div data-rounds hidden>
+                            <h2 data-rounds-heading class="text-2xl font-bold text-violet-50">Coming up</h2>
+                            <!-- Hydrates when the browser is idle, so it is ready by the time the panel is opened -->
+                            <div class="mt-5"><RoundsWidget client:idle catalogue={timeline} /></div>
+                        </div>
                         <div data-showcase hidden></div>
                     </div>
                 </div>
@@ -108,6 +134,30 @@ const pill =
     }
     .site-status[data-open] .site-status-panel {
         grid-template-rows: 1fr;
+    }
+
+    /* A scrolling list fades out at an edge where there is more of it out of sight (see lib/scroll-fade) */
+    @property --fade-top {
+        syntax: "<length>";
+        inherits: false;
+        initial-value: 0px;
+    }
+    @property --fade-bottom {
+        syntax: "<length>";
+        inherits: false;
+        initial-value: 0px;
+    }
+    .scroll-fade {
+        --fade-top: 0px;
+        --fade-bottom: 0px;
+        transition: --fade-top 0.2s, --fade-bottom 0.2s;
+        mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent 100%);
+    }
+    .scroll-fade[data-fade~="top"] {
+        --fade-top: 2.5rem;
+    }
+    .scroll-fade[data-fade~="bottom"] {
+        --fade-bottom: 2.5rem;
     }
 
     /* A single ring that spreads from the dot of a round that is about to close */
@@ -137,13 +187,11 @@ const pill =
 
 <script>
     import {
-        LOOKAHEAD_DAYS,
         MAX_SHOWCASE,
         currentTime,
         availability,
         applyStatus,
         dateParts,
-        monthTicks,
         plural,
         roundStatusItems,
         sortShowcase,
@@ -152,9 +200,7 @@ const pill =
         type SiteStatus,
         type Urgency,
     } from "../lib/site-status";
-
-    // The panel's timeline runs from today to this many days ahead
-    const WINDOW_DAYS = LOOKAHEAD_DAYS + 30;
+    import { watchScrollFade } from "../lib/scroll-fade";
 
     const escapeHtml = (text: string) =>
         text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -169,21 +215,7 @@ const pill =
         soon: "text-amber-300",
         normal: "text-violet-200",
     };
-    const dotFor = (item: RoundStatusItem) => (item.state === "upcoming" ? "bg-violet-300" : DOT[item.urgency]);
-
-    const PILL =
-        "inline-flex items-center rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-violet-200 transition-colors hover:bg-white/10 hover:text-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200";
     const SECTION_HEADING = "text-2xl font-bold text-violet-50";
-
-    // What a round has room for, with the number said plainly and, when places are running out, in the round's colour
-    const placesHtml = (item: RoundStatusItem) => {
-        const capacity = item.round.capacity;
-        if (capacity <= 0) return "";
-        if (item.state === "upcoming") return `Takes up to ${capacity.toLocaleString("en-GB")} applications`;
-        const share = item.left! / capacity;
-        const tone = share <= 0.1 ? "text-red-300" : share <= 1 / 3 ? "text-amber-300" : "text-violet-50";
-        return `<span class="font-semibold ${tone}">${item.left!.toLocaleString("en-GB")} of ${capacity.toLocaleString("en-GB")}</span> places left`;
-    };
 
     // The card's eyebrow, like "Award grant" above a drawer's title: it says what is new, and the name below says which
     const KIND_LABEL: Record<ShowcaseItem["kind"], string> = {
@@ -204,6 +236,11 @@ const pill =
         #inner!: HTMLElement;
         #bar!: HTMLElement;
         #showcase: ShowcaseItem[] = [];
+        // How many rounds the panel's timeline shows, whether the bar shows one, and whether it shows a new thing
+        #rounds = 0;
+        #hasLead = false;
+        #inBar = false;
+        #unwatch?: () => void;
 
         connectedCallback() {
             this.#lead = this.querySelector("[data-lead]")!;
@@ -217,11 +254,22 @@ const pill =
             this.addEventListener("click", (event) => {
                 if ((event.target as Element).closest("[data-programme-sheet], [data-grant-sheet], [data-award-sheet]")) this.#setOpen(false);
             });
+            this.addEventListener("site-status:close", () => this.#setOpen(false));
+            // A click on the page, away from the bar, folds the panel back up. Its own sheets sit outside it.
+            document.addEventListener("pointerdown", (event) => {
+                const target = event.target as Element;
+                if (this.hasAttribute("data-open") && (!this.contains(target) || target.hasAttribute("data-scrim")) && !target.closest("[data-slot^='sheet'], dialog")) this.#setOpen(false);
+            });
             this.addEventListener("keydown", (event) => {
                 if (event.key === "Escape" && this.hasAttribute("data-open")) {
                     this.#setOpen(false);
                     this.#toggle.focus();
                 }
+            });
+            // The timeline says how many rounds it shows once it has worked it out from the visitor's day
+            window.addEventListener("site-status:rounds", (event) => {
+                this.#rounds = (event as CustomEvent<number>).detail;
+                this.#renderLabel();
             });
             this.#load();
         }
@@ -246,25 +294,32 @@ const pill =
             const barItem = this.hasAttribute("data-showcase")
                 ? sortShowcase((status.bar ?? []).filter((item) => item.href !== path), now)[0] ?? this.#showcase[0]
                 : undefined;
-            this.#renderBar(items, barItem, now);
+            // The panel's timeline can have rounds that are further off than the bar mentions
+            const rounds = Number(this.dataset.roundsCount);
+            this.#rounds = Number.isFinite(rounds) ? rounds : items.length;
+            this.#hasLead = items.length > 0;
+            this.#inBar = Boolean(barItem);
+            const hasRounds = this.#rounds > 0 || items.length > 0;
+
+            this.#renderBar(items, hasRounds, barItem, now);
             // The panel opens up what the bar shows, so the thing in the bar leads its list (in its full form, with its partners, when it is promoted there)
             if (barItem) {
                 const same = (item: ShowcaseItem) => item.kind === barItem.kind && item.id === barItem.id;
                 this.#showcase = [this.#showcase.find(same) ?? barItem, ...this.#showcase.filter((item) => !same(item))];
             }
 
-            if (items.length === 0 && this.#showcase.length === 0) {
+            // With no rounds and nothing new there is nothing to open: the bar says so and stays as it is
+            if (!hasRounds && this.#showcase.length === 0) {
                 this.#openLinksInSheet();
                 return;
             }
 
-            this.#renderRounds(items, now);
+            this.#renderRounds(items);
             this.#renderShowcase(now);
-            // Side by side when there is both to show; otherwise the one thing keeps a readable width
-            const both = items.length > 0 && this.#showcase.length > 0;
-            this.querySelector("[data-grid]")!.classList.add(...(both ? ["lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"] : ["lg:grid-cols-[minmax(0,48rem)]"]));
+            // Side by side when there is something new beside the rounds; otherwise the rounds have the whole width
+            this.querySelector("[data-grid]")!.classList.add(this.#showcase.length > 0 ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "lg:grid-cols-1");
             this.#toggle.hidden = false;
-            this.#renderLabel(items.length, Boolean(barItem));
+            this.#renderLabel();
             this.#openLinksInSheet();
         }
 
@@ -277,7 +332,7 @@ const pill =
         }
 
         // The bar's two lanes, each a tile and two lines: what can be applied for, and what is new
-        #renderBar(items: RoundStatusItem[], news: ShowcaseItem | undefined, now: Date) {
+        #renderBar(items: RoundStatusItem[], hasRounds: boolean, news: ShowcaseItem | undefined, now: Date) {
             if (items.length > 0) {
                 const first = items[0];
                 const urgent = first.urgency === "urgent" && first.state === "open";
@@ -291,15 +346,18 @@ const pill =
                         </span>
                     </span>`;
             } else {
-                this.#lead.hidden = true;
+                // Say so, rather than leaving the bar to look as though it has not loaded
+                const calendar = this.querySelector<HTMLTemplateElement>("template[data-calendar]")!.innerHTML;
+                this.#lead.innerHTML = `<span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/5 text-lg text-violet-300 ring-1 ring-white/15">${calendar}</span>
+                    <span class="min-w-0">
+                        <span class="block text-xs/4 text-violet-300">Award applications</span>
+                        <span class="block truncate text-sm/5 font-semibold">${hasRounds ? "No round is open right now" : "No rounds are open or planned right now"}</span>
+                    </span>`;
             }
 
             if (!news) return;
             const arrow = this.querySelector<HTMLTemplateElement>("template[data-arrow]")!.innerHTML;
             const when = applyStatus(news.windows, now).short;
-            // With no round to sit beside it the lane has the bar to itself, on every screen
-            if (items.length === 0) this.#bar.classList.remove("max-lg:hidden", "border-l-2", "pl-4", "basis-[26rem]", "shrink-0");
-            if (items.length === 0) this.#bar.classList.add("flex-1");
             this.#bar.style.setProperty("--a-300", news.accentLight);
             this.#bar.style.setProperty("--a-400", news.accent);
             this.#bar.innerHTML = `<a href="${escapeHtml(news.href)}" ${SHEET_ATTRIBUTE[news.kind]}="${escapeHtml(news.id)}" class="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-(--a-300)">
@@ -311,63 +369,12 @@ const pill =
                 </a>`;
         }
 
-        #renderRounds(items: RoundStatusItem[], now: Date) {
+        // The timeline itself is the shared component in the panel; what is left to do here is to say what the
+        // section is, and to show it
+        #renderRounds(items: RoundStatusItem[]) {
             const host = this.querySelector<HTMLElement>("[data-rounds]")!;
-            if (items.length === 0) return;
-
-            // A month that starts right after today would put its label on top of "Today"
-            const ticks = monthTicks(now, WINDOW_DAYS).filter((tick) => tick.day >= WINDOW_DAYS * 0.1);
-            // Every bar and the axis share one scale (today to WINDOW_DAYS days on), and the same left edge and width
-            const pct = (day: number) => `${Math.min(100, Math.max(0, (day / WINDOW_DAYS) * 100))}%`;
-            // The start of each month as a faint line behind the bars, so a bar is read against the calendar without being cut by it
-            const gridlines = ticks.map((tick) => `<span class="absolute inset-y-0 w-px bg-white/10" style="left:${pct(tick.day)}"></span>`).join("");
             const open = items.filter((item) => item.state === "open").length;
-
-            const rows = items.map((item) => {
-                const start = Math.max(0, item.startDay);
-                const end = Math.min(WINDOW_DAYS, item.endDay + 1);
-                const fadesOut = item.endDay + 1 > WINDOW_DAYS;
-                const fill = item.state === "upcoming" ? "bg-(--a-400)" : DOT[item.urgency];
-                // The tile shows the date that matters: when the round closes, or when it opens
-                const tile = dateParts(item.state === "open" ? item.round.closes : item.round.opens);
-                const awards = item.round.awards;
-                const pills = awards
-                    .map((award) => `<a href="${escapeHtml(award.href)}" data-award-sheet="${escapeHtml(award.href.split("/").pop() ?? "")}" class="${PILL}">${escapeHtml(award.name)}</a>`)
-                    .join("");
-                const places = placesHtml(item);
-
-                return `<li class="flex gap-5 py-6">
-                    <div aria-hidden="true" class="flex w-16 shrink-0 flex-col self-start overflow-hidden rounded-xl bg-white/5 text-center ring-1 ring-white/15">
-                        <span class="${item.state === "upcoming" ? "bg-(--a-400)" : DOT[item.urgency]} py-1 text-xs/4 font-bold text-violet-950">${escapeHtml(tile.month)}</span>
-                        <span class="pt-2 text-2xl/7 font-extrabold text-violet-50">${escapeHtml(tile.day)}</span>
-                        <span class="pb-2.5 text-xs/4 text-violet-300">${escapeHtml(tile.weekday)}</span>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                            <h3 class="flex items-center gap-2.5 text-base/5 font-bold text-violet-50">
-                                <span aria-hidden="true" class="size-2 shrink-0 rounded-full ${dotFor(item)}"></span>${escapeHtml(item.title)}
-                            </h3>
-                            <p class="text-sm font-semibold ${WHEN[item.urgency]}">${escapeHtml(item.when[0].toUpperCase() + item.when.slice(1))}</p>
-                        </div>
-                        <div aria-hidden="true" class="relative mt-2 h-5">
-                            ${gridlines}
-                            <span class="absolute top-1/2 h-2 -translate-y-1/2 rounded-full ${fill}" style="left:${pct(start)};width:max(0.5rem, calc(${pct(end)} - ${pct(start)}));${fadesOut ? "mask-image:linear-gradient(to right,#000 70%,transparent)" : ""}"></span>
-                        </div>
-                        ${places ? `<p class="mt-2 text-sm/6 text-violet-300 tabular-nums">${places}</p>` : ""}
-                        ${awards.length ? `<div class="mt-4 flex flex-wrap items-center gap-2">${pills}</div>` : ""}
-                    </div>
-                </li>`;
-            });
-
-            // The axis starts where the bars do: after the date tile (w-16) and the gap beside it (gap-5)
-            host.innerHTML = `
-                <h2 class="${SECTION_HEADING}">${open > 0 ? `${plural(open, "round")} open for applications` : "Coming up"}</h2>
-                <div aria-hidden="true" class="relative mt-5 ml-[5.25rem] h-5 text-xs text-violet-300">
-                    ${gridlines}
-                    <span class="absolute top-0.5 left-0">Today</span>
-                    ${ticks.map((tick) => `<span class="absolute top-0.5 pl-1.5 whitespace-nowrap" style="left:${pct(tick.day)}">${escapeHtml(tick.label)}</span>`).join("")}
-                </div>
-                <ol class="mt-2 divide-y divide-white/10 border-y border-white/10">${rows.join("")}</ol>`;
+            host.querySelector("[data-rounds-heading]")!.textContent = open > 0 ? `${plural(open, "round")} open for applications` : "Coming up";
             host.hidden = false;
         }
 
@@ -404,8 +411,14 @@ const pill =
 
             host.innerHTML = `
                 <h2 class="${SECTION_HEADING}">New from UnLtd</h2>
-                <ul class="mt-6 flex flex-col gap-3">${cards.join("")}</ul>`;
+                <div data-scroll class="scroll-fade -mx-1 mt-6 max-h-[19.75rem] overflow-x-hidden overflow-y-auto overscroll-contain px-1 py-1">
+                    <ul class="flex flex-col gap-5">${cards.join("")}</ul>
+                </div>`;
             host.hidden = false;
+            // Only so much of the list shows, and the rest is scrolled to
+            const scroller = host.querySelector<HTMLElement>("[data-scroll]")!;
+            this.#unwatch?.();
+            this.#unwatch = watchScrollFade(scroller);
         }
 
         // The awards page has the sheet, so a programme, grant or award opens in it instead of loading its page
@@ -418,10 +431,13 @@ const pill =
             }
         }
 
-        // What the panel has beyond what the bar shows: the rounds after the first, and the new things but the one in the bar
-        #renderLabel(rounds: number, inBar: boolean) {
-            const more = Math.max(0, rounds - 1) + this.#showcase.length - (inBar ? 1 : 0);
-            this.#label.textContent = more > 0 ? `${more} more` : "Details";
+        // What the panel has beyond what the bar shows: the rounds but the one in the bar, and the new things
+        // but the one in the bar. When there is nothing, it is the same things in full.
+        #renderLabel() {
+            const rounds = Math.max(0, this.#rounds - (this.#hasLead ? 1 : 0));
+            const news = Math.max(0, this.#showcase.length - (this.#inBar ? 1 : 0));
+            const more = rounds + news;
+            this.#label.textContent = more === 0 ? "Details" : news === 0 ? `${more} more ${more === 1 ? "round" : "rounds"}` : `${more} more`;
             this.#label.classList.toggle("max-sm:sr-only", more === 0);
         }
 
