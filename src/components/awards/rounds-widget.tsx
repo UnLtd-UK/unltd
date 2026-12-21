@@ -18,6 +18,7 @@ import {
   type AwardRound,
   type Catalogue,
   type RoundGroup,
+  upcomingGroups,
 } from "@lib/awards"
 import { cn } from "@lib/utils"
 import { watchScrollFade } from "@lib/scroll-fade"
@@ -181,10 +182,11 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
   }, [groups])
 
   // Rounds that are over don't belong in what is coming up
-  const shown = groups.filter(({ round }) => {
-    const status = getRoundStatus(round)
-    return status.state !== "closed" || status.full
-  })
+  const shown = upcomingGroups(groups)
+  // The bar above says how many rounds there are to see, so it needs to be told when this knows
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("site-status:rounds", { detail: shown.length }))
+  }, [shown.length])
   const selected = shown.find((group) => group.round.roundId === picked)
 
   if (shown.length === 0) {
