@@ -62,14 +62,33 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
                 catalogue={catalogue}
                 sessions={sessions}
             >
-                <div slot="fallback" class="min-h-screen space-y-4">
-                    <h1 class="flex items-center gap-3 text-2xl font-semibold tracking-tight">
-                        <PhosphorIcon name="medal" weight="fill" class="size-6 text-primary" />
-                        Awards
-                    </h1>
-                    <ul class="space-y-3">
-                        {catalogue.awards.map((item) => <li><a class="underline" href={`/awards/${item.id}`}>{item.name}</a></li>)}
-                    </ul>
+                {/* What is there until the lanes have loaded: the same shape as they have, so that nothing jumps when they arrive.
+                    Without JavaScript there are no lanes, so the awards are listed instead. */}
+                <div slot="fallback" class="flex min-h-screen flex-col gap-10 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-x-12">
+                    <div class="flex flex-col gap-3">
+                        <div class="flex items-center gap-3.5">
+                            <PhosphorIcon name="medal" weight="fill" class="size-9 shrink-0 text-primary sm:size-11" />
+                            <h1 class="font-heading text-4xl leading-none font-bold tracking-tight sm:text-5xl">Awards</h1>
+                        </div>
+                        <div aria-hidden="true" class="mt-2 flex animate-pulse flex-col gap-2.5 motion-reduce:animate-none">
+                            <div class="h-3.5 w-full rounded bg-white/10"></div>
+                            <div class="h-3.5 w-11/12 rounded bg-white/10"></div>
+                            <div class="h-3.5 w-full rounded bg-white/10"></div>
+                            <div class="h-3.5 w-3/4 rounded bg-white/10"></div>
+                        </div>
+                    </div>
+                    <div aria-hidden="true" class="flex animate-pulse flex-col gap-6 motion-reduce:animate-none">
+                        <div class="flex gap-2">
+                            <div class="h-9 w-40 rounded-lg bg-white/10"></div>
+                            <div class="h-9 w-32 rounded-lg bg-white/10"></div>
+                        </div>
+                        <div class="h-80 rounded-xl bg-white/[0.06]"></div>
+                    </div>
+                    <noscript>
+                        <ul class="space-y-3 lg:col-span-2">
+                            {catalogue.awards.map((item) => <li><a class="underline" href={`/awards/${item.id}`}>{item.name}</a></li>)}
+                        </ul>
+                    </noscript>
                 </div>
                 <div class="flex flex-col items-start gap-4 text-sm">
                     <div class="flex w-full flex-col items-start gap-3 rounded-xl bg-muted/60 p-4">
