@@ -133,7 +133,7 @@ const stick = "sticky left-0 z-10 bg-violet-975";
                     groups.map((group) => (
                         <tbody data-group>
                             <tr data-group-row>
-                                <th scope="colgroup" colspan={columns.length + 1} class="border-y border-white/10 bg-violet-950 p-0 text-left">
+                                <th scope="colgroup" colspan={columns.length + 1} class="sticky top-(--head,0px) z-15 border-y border-white/10 bg-violet-950 p-0 text-left">
                                     <!-- The cell spans every column, so the heading itself is what sticks to the left edge while scrolling -->
                                     <span class="sticky left-0 flex w-max max-w-[min(76rem,calc(100vw-1.5rem))] items-center gap-2.5 px-4 py-3 text-sm font-bold text-violet-100 sm:px-8">
                                         <PhosphorIcon name={group.icon} weight="fill" class="text-violet-300" />
@@ -302,6 +302,11 @@ const stick = "sticky left-0 z-10 bg-violet-975";
             this.#dialog.addEventListener("click", (event) => {
                 if (event.target === this.#dialog) this.#requestClose();
             });
+            // The group headings stick just under the column headings, whose height varies with the content
+            const head = this.querySelector("thead")!;
+            new ResizeObserver(() => {
+                this.querySelector<HTMLElement>("[data-scroller]")!.style.setProperty("--head", `${head.offsetHeight}px`);
+            }).observe(head);
             this.addEventListener("click", (event) => this.#onClick(event));
             document.addEventListener("click", (event) => this.#onTrigger(event));
             window.addEventListener("popstate", () => {
