@@ -190,7 +190,11 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
   const selected = shown.find((group) => group.round.roundId === picked)
 
   if (shown.length === 0) {
-    return <p className="text-sm text-muted-foreground">No rounds are planned right now.</p>
+    return (
+      <p className="rounded-2xl border border-white/10 bg-violet-990 px-5 py-6 text-sm text-muted-foreground">
+        No rounds are open or planned right now.
+      </p>
+    )
   }
 
   // One axis for every round: from today, or the first round to open, to the last decision.
