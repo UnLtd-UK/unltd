@@ -32,13 +32,16 @@ const isWebAddress = (value: unknown): value is string => typeof value === "stri
 /** Every published round, earliest first. */
 export async function getRounds(): Promise<{ rounds: PublicRound[]; cacheHints: CacheHint[] }> {
   const cacheHints: CacheHint[] = [];
-  const [entries, routes] = await Promise.all([
-    listAll("rounds", cacheHints),
-    listAll("application_routes", cacheHints),
-  ]);
-  const [products, routeRounds] = await Promise.all([
-    Promise.all(entries.map(({ id }) => referencedIds("rounds", id, "products", cacheHints))),
-    Promise.all(routes.map(({ id }) => referencedIds("application_routes", id, "rounds", cacheHints))),
+  // The references of each are read as soon as its own list arrives
+  const [{ entries, products }, { routes, routeRounds }] = await Promise.all([
+    listAll("rounds", cacheHints).then(async (entries) => ({
+      entries,
+      products: await Promise.all(entries.map(({ id }) => referencedIds("rounds", id, "products", cacheHints))),
+    })),
+    listAll("application_routes", cacheHints).then(async (routes) => ({
+      routes,
+      routeRounds: await Promise.all(routes.map(({ id }) => referencedIds("application_routes", id, "rounds", cacheHints))),
+    })),
   ]);
   // A round is applied for through one route; if it is linked to several, the first one wins.
   const routeOf = new Map<string, RoundRoute | undefined>();
