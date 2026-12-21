@@ -3,7 +3,8 @@ import { CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr/CalendarBlank"
 
 import { Button } from "@/components/ui/button"
 import { LinkButton } from "./link-button"
-import { getRoundStatus, roundTitle, type AwardRound } from "@/lib/awards"
+import { eligibilityCheck, getRoundStatus, roundTitle, type AwardRound } from "@/lib/awards"
+import { useRounds } from "./rounds-context"
 
 const day = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
@@ -11,6 +12,16 @@ const day = new Intl.DateTimeFormat("en-GB", {
   month: "short",
   timeZone: "Europe/London",
 })
+
+const time = new Intl.DateTimeFormat("en-GB", {
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/London",
+})
+
+// "Mon 1 Feb, 17:00"
+export const weekdayDateTime = (value: string | Date) =>
+  `${weekdayDate(value)}, ${time.format(new Date(value))}`
 
 // "Wed 6 Jan"
 export function weekdayDate(value: string | Date) {
@@ -35,6 +46,8 @@ export function RoundApplyButton({
   always?: boolean
 }) {
   const status = getRoundStatus(round)
+  const rounds = useRounds()
+  const check = eligibilityCheck(round, rounds.length > 0 ? rounds : [round])
   if (status.state === "open") {
     if (!round.route) return null
     return (
@@ -52,7 +65,7 @@ export function RoundApplyButton({
   }
   if (!always) return null
 
-  if (status.state === "upcoming" && round.route?.eligibilityAnytime) {
+  if (status.state === "upcoming" && check.can && round.route) {
     return (
       <span className="flex flex-col items-start gap-1.5">
         <LinkButton
@@ -72,9 +85,10 @@ export function RoundApplyButton({
     )
   }
 
+  // A round whose check waits for the round before it says when that closes; otherwise when it opens
   const label =
     status.state === "upcoming"
-      ? `Check eligibility from ${weekdayDate(round.opens)}`
+      ? `Check eligibility from ${check.from ? weekdayDateTime(check.from) : weekdayDate(round.opens)}`
       : status.full
         ? "Round full"
         : "Applications closed"

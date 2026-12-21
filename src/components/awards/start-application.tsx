@@ -6,7 +6,7 @@ import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown"
 import { Button } from "@/components/ui/button"
 import {
   applicationsLeft,
-  canCheckEligibility,
+  eligibilityCheck,
   getRoundStatus,
   plural,
   roundTitle,
@@ -14,7 +14,8 @@ import {
   type RoundGroup,
 } from "@/lib/awards"
 import { LinkButton } from "./link-button"
-import { weekdayDate } from "./round-apply-button"
+import { weekdayDate, weekdayDateTime } from "./round-apply-button"
+import { useRounds } from "./rounds-context"
 
 // Said under the button when the check can be done before applying can start
 const earlyNote = (round: AwardRound) => `You can't apply until ${weekdayDate(round.opens)}`
@@ -27,22 +28,28 @@ const earlyNote = (round: AwardRound) => `You can't apply until ${weekdayDate(ro
 // round opens.
 export function StartApplication({ groups }: { groups: RoundGroup[] }) {
   const rounds = groups.map(({ round }) => round)
+  const every = useRounds()
   const byOpening = (a: AwardRound, b: AwardRound) => a.opens.localeCompare(b.opens)
   const choices = rounds
-    .filter((round) => canCheckEligibility(round))
+    .filter((round) => eligibilityCheck(round, every.length > 0 ? every : rounds).can)
     .sort(byOpening)
     .filter(
       (round, index, all) => all.findIndex((r) => r.route!.url === round.route!.url) === index,
     )
 
   if (choices.length === 0) {
+    // The earliest the check can start in any round yet to open: when it opens, or, where it waits for the
+    // round before it, when that closes
     const next = rounds
       .filter((round) => getRoundStatus(round).state === "upcoming")
-      .sort(byOpening)[0]
+      .map(
+        (round) => eligibilityCheck(round, every.length > 0 ? every : rounds).from ?? round.opens,
+      )
+      .sort()[0]
     return (
       <Button variant="outline" size="lg" disabled className="w-fit">
         {next && <CalendarBlankIcon aria-hidden="true" data-icon="inline-start" />}
-        {next ? `Check eligibility from ${weekdayDate(next.opens)}` : "No round is open right now"}
+        {next ? `Check eligibility from ${weekdayDate(next)}` : "No round is open right now"}
       </Button>
     )
   }

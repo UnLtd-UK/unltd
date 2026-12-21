@@ -19,6 +19,7 @@ import { HowApplyingWorks } from "./application-stages"
 import { AwardsSidebarExtras, type InfoSession } from "./awards-sidebar"
 import { AwardRow, RoundBlock } from "./round-block"
 import { RoundsTimeline } from "./rounds-timeline"
+import { RoundsContext } from "./rounds-context"
 import { StartApplication } from "./start-application"
 
 const COPY = {
@@ -63,6 +64,8 @@ export default function AwardsPage({ catalogue, children, sessions }: Props) {
       (group === "all" || award.programme.id === group) &&
       (grant === "all" || award.grant.id === grant),
   )
+  // Every round, whatever the filters leave showing, for the rounds that wait for the one before them
+  const everyRound = groupRounds(catalogue).groups.map(({ round }) => round)
   const { groups, available, upcoming, fullRounds, pastRounds, noRound } = groupRounds({
     rounds: catalogue.rounds,
     awards: matching,
@@ -216,20 +219,22 @@ export default function AwardsPage({ catalogue, children, sessions }: Props) {
   // The introduction and what helps people decide sit in a column beside the rounds. On narrow
   // screens the rounds come first and the extras follow them.
   return (
-    <section
-      aria-labelledby="awards-lane"
-      className="flex flex-col gap-10 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-x-12"
-    >
-      <div className="contents lg:flex lg:flex-col lg:gap-10">
-        <div className="order-1">{header}</div>
-        <div className="order-3">
-          <AwardsSidebarExtras sessions={sessions}>{children}</AwardsSidebarExtras>
+    <RoundsContext.Provider value={everyRound}>
+      <section
+        aria-labelledby="awards-lane"
+        className="flex flex-col gap-10 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-x-12"
+      >
+        <div className="contents lg:flex lg:flex-col lg:gap-10">
+          <div className="order-1">{header}</div>
+          <div className="order-3">
+            <AwardsSidebarExtras sessions={sessions}>{children}</AwardsSidebarExtras>
+          </div>
         </div>
-      </div>
-      <div id="timeline" className="order-2 flex min-w-0 scroll-mt-6 flex-col gap-6">
-        {content}
-      </div>
-    </section>
+        <div id="timeline" className="order-2 flex min-w-0 scroll-mt-6 flex-col gap-6">
+          {content}
+        </div>
+      </section>
+    </RoundsContext.Provider>
   )
 }
 

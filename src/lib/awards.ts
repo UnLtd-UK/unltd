@@ -54,11 +54,34 @@ export const separateEligibility = (data: Record<string, unknown>) => {
   return where !== "" && applyWhere !== "" && where !== applyWhere
 }
 
-/** Whether the eligibility check can be started: while the round is open, or before it if the route allows. */
-export function canCheckEligibility(round: AwardRound, now = currentTime()) {
-  if (!round.route) return false
+/**
+ * Whether the eligibility check can be started for a round, and if not yet, from when.
+ *
+ * It can while the round is open. Where the check is a step of its own (see separateEligibility) it can
+ * also be done before the round opens, but only in the next round on that route: while an earlier round
+ * on the same route is open or yet to open, people check for that one, so a later round's check waits
+ * until applications close in the earlier one (or it fills up and closes early). `from` is the moment
+ * that happens, when it is known.
+ */
+export function eligibilityCheck(
+  round: AwardRound,
+  rounds: AwardRound[],
+  now = currentTime(),
+): { can: boolean; from?: string } {
+  if (!round.route) return { can: false }
   const { state } = getRoundStatus(round, now)
-  return state === "open" || (state === "upcoming" && round.route.eligibilityAnytime === true)
+  if (state === "open") return { can: true }
+  if (state !== "upcoming" || !round.route.eligibilityAnytime) return { can: false }
+
+  const ahead = rounds.filter(
+    (other) =>
+      other.roundId !== round.roundId &&
+      other.route?.url === round.route!.url &&
+      other.opens < round.opens &&
+      getRoundStatus(other, now).state !== "closed",
+  )
+  if (ahead.length === 0) return { can: true }
+  return { can: false, from: ahead.map((other) => other.closes).sort().at(-1) }
 }
 
 export interface RoundGroup {

@@ -4,15 +4,17 @@ import { Sheet, SheetContent } from "@/components/ui/sheet"
 import { groupRounds, type Catalogue } from "@lib/awards"
 import { RoundDetail } from "./round-detail"
 import RoundsWidgetBanner from "./rounds-widget"
+import { RoundsContext } from "./rounds-context"
 
 // The status bar's timeline with the round sheet: pressing a round opens it, with its awards, dates and
 // places. The widget on its own (rounds-widget.tsx) is only for reading.
 export default function RoundsWidgetWithSheet({ catalogue }: { catalogue: Catalogue }) {
   const [picked, setPicked] = useState<string>()
-  const selected = groupRounds(catalogue).groups.find((group) => group.round.roundId === picked)
+  const groups = groupRounds(catalogue).groups
+  const selected = groups.find((group) => group.round.roundId === picked)
 
   return (
-    <>
+    <RoundsContext.Provider value={groups.map(({ round }) => round)}>
       <RoundsWidgetBanner catalogue={catalogue} onSelect={setPicked} />
       <Sheet
         open={selected !== undefined}
@@ -29,6 +31,6 @@ export default function RoundsWidgetWithSheet({ catalogue }: { catalogue: Catalo
           {selected && <RoundDetail group={selected} />}
         </SheetContent>
       </Sheet>
-    </>
+    </RoundsContext.Provider>
   )
 }
