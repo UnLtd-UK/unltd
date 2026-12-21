@@ -5,6 +5,8 @@ import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr/SealCheck"
 
 import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { StageTooltipContent } from "./stage-tooltip"
 import { RoundApplyButton } from "./round-apply-button"
 import {
   STAGES,
@@ -479,18 +481,28 @@ export function AwardsTimeline({
                       style={{ left: from, width: next.left - from }}
                     />
                   )}
-                  <span
-                    aria-hidden="true"
-                    title={`${STAGES[stage.id].label}: ${stage.dates}`}
-                    className={cn(
-                      "absolute top-0 h-6 border",
-                      // Only the ends of the whole round are rounded, so the stages read as one bar.
-                      i === 0 && "rounded-l-full",
-                      i === stages.length - 1 && "rounded-r-full",
-                      barStyle(stage.id, stage.progress),
-                    )}
-                    style={{ left: stage.left, width: stage.width }}
-                  />
+                  {/* Hovering a bar says when the stage opens and closes, to the minute. Pressing it still
+                      selects the round, as the rest of the card does. */}
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={<span />}
+                      onClick={() => onSelect(round.roundId)}
+                      className={cn(
+                        "pointer-events-auto absolute top-0 h-6 cursor-pointer border",
+                        // Only the ends of the whole round are rounded, so the stages read as one bar.
+                        i === 0 && "rounded-l-full",
+                        i === stages.length - 1 && "rounded-r-full",
+                        barStyle(stage.id, stage.progress),
+                      )}
+                      style={{ left: stage.left, width: stage.width }}
+                    />
+                    <StageTooltipContent
+                      stage={stage.id}
+                      progress={stage.progress}
+                      opens={stage.opens}
+                      closes={stage.closes}
+                    />
+                  </Tooltip>
                   {/* Pinned to the left of the screen while its bar is scrolled past. */}
                   <span
                     className="absolute overflow-clip leading-none"
@@ -527,76 +539,78 @@ export function AwardsTimeline({
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <Legend />
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => scrollTo(todayX - (scroller.current?.clientWidth ?? 0) / 5, true)}
-        >
-          <CalendarDotIcon data-icon="inline-start" aria-hidden="true" />
-          Go to today
-        </Button>
-      </div>
+    <TooltipProvider delay={150}>
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <Legend />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => scrollTo(todayX - (scroller.current?.clientWidth ?? 0) / 5, true)}
+          >
+            <CalendarDotIcon data-icon="inline-start" aria-hidden="true" />
+            Go to today
+          </Button>
+        </div>
 
-      <div ref={scroller} className="@container overflow-x-auto rounded-xl border bg-card">
-        <div className="relative min-w-full" style={{ width: axis.width }}>
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
-            {axis.months.slice(1).map((m) => (
-              <div
-                key={m.day}
-                className="absolute inset-y-0 border-l border-dashed border-border/60"
-                style={{ left: (m.day - axis.origin) * PX_PER_DAY }}
-              />
-            ))}
-          </div>
-
-          <div className="relative z-10">
-            <div className="flex h-10 border-b bg-muted text-xs text-muted-foreground">
-              <div className="relative" style={{ width: axis.width }}>
-                {axis.months.map((m) => (
-                  <div
-                    key={m.day}
-                    className="absolute inset-y-0 flex flex-col justify-center border-l pl-1.5 leading-tight"
-                    style={{ left: (m.day - axis.origin) * PX_PER_DAY }}
-                  >
-                    <span className="font-medium text-foreground">{m.label}</span>
-                    {m.year && <span>{m.year}</span>}
-                  </div>
-                ))}
-              </div>
+        <div ref={scroller} className="@container overflow-x-auto rounded-xl border bg-card">
+          <div className="relative min-w-full" style={{ width: axis.width }}>
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+              {axis.months.slice(1).map((m) => (
+                <div
+                  key={m.day}
+                  className="absolute inset-y-0 border-l border-dashed border-border/60"
+                  style={{ left: (m.day - axis.origin) * PX_PER_DAY }}
+                />
+              ))}
             </div>
 
-            <ul>
-              {rounds.map((entry) => (
-                <TimelineRow
-                  key={entry.round.roundId}
-                  folded={entry.past === true && leaving}
-                  enters={entry.past === true}
-                >
-                  {renderRound(entry)}
-                </TimelineRow>
-              ))}
-            </ul>
+            <div className="relative z-10">
+              <div className="flex h-10 border-b bg-muted text-xs text-muted-foreground">
+                <div className="relative" style={{ width: axis.width }}>
+                  {axis.months.map((m) => (
+                    <div
+                      key={m.day}
+                      className="absolute inset-y-0 flex flex-col justify-center border-l pl-1.5 leading-tight"
+                      style={{ left: (m.day - axis.origin) * PX_PER_DAY }}
+                    >
+                      <span className="font-medium text-foreground">{m.label}</span>
+                      {m.year && <span>{m.year}</span>}
+                    </div>
+                  ))}
+                </div>
+              </div>
 
-            {rounds.length === 0 && (
-              <p className="p-6 text-sm text-muted-foreground">There are no rounds to show.</p>
-            )}
-          </div>
+              <ul>
+                {rounds.map((entry) => (
+                  <TimelineRow
+                    key={entry.round.roundId}
+                    folded={entry.past === true && leaving}
+                    enters={entry.past === true}
+                  >
+                    {renderRound(entry)}
+                  </TimelineRow>
+                ))}
+              </ul>
 
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 z-0 w-0.5 bg-destructive/70"
-            style={{ left: todayX }}
-          >
-            <span className="absolute top-10 left-1/2 -translate-x-1/2 rounded-b bg-destructive px-1.5 py-0.5 text-[10px] leading-none font-medium text-background">
-              Today
-            </span>
+              {rounds.length === 0 && (
+                <p className="p-6 text-sm text-muted-foreground">There are no rounds to show.</p>
+              )}
+            </div>
+
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 z-0 w-0.5 bg-destructive/70"
+              style={{ left: todayX }}
+            >
+              <span className="absolute top-10 left-1/2 -translate-x-1/2 rounded-b bg-destructive px-1.5 py-0.5 text-[10px] leading-none font-medium text-background">
+                Today
+              </span>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </TooltipProvider>
   )
 }

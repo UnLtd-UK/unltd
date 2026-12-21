@@ -31,22 +31,9 @@ import {
   type StageId,
 } from "./timeline-stages"
 import { RoundApplyButton } from "./round-apply-button"
+import { StageTooltipContent } from "./stage-tooltip"
 
 const DAY_MS = 86400000
-
-const stageDate = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-  timeZone: "Europe/London",
-})
-
-const PROGRESS_TEXT: Record<Progress, string> = {
-  current: "Under way",
-  done: "Finished",
-  next: "To come",
-}
 
 const monthStart = (day: number) => {
   const d = new Date(day * DAY_MS)
@@ -371,8 +358,6 @@ function RoundsWidget({
                         ) : null,
                       )}
                       {stages.map((stage, i) => {
-                        const first = dayOf(stage.opens)
-                        const final = dayOf(stage.closes)
                         return (
                           <Tooltip key={stage.id}>
                             <TooltipTrigger
@@ -391,33 +376,12 @@ function RoundsWidget({
                                 width: `max(4px, calc(${stage.to - stage.from}% - 2px))`,
                               }}
                             />
-                            <TooltipContent>
-                              <p className="flex items-center gap-1.5 font-semibold">
-                                <span
-                                  aria-hidden="true"
-                                  className={cn(
-                                    "size-2 rounded-full border",
-                                    STAGES[stage.id].solid,
-                                  )}
-                                />
-                                {STAGES[stage.id].label}
-                                <span className="font-normal text-violet-300">
-                                  · {PROGRESS_TEXT[stage.progress].toLowerCase()}
-                                </span>
-                              </p>
-                              <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
-                                <dt className="text-violet-300">
-                                  {first === final ? "Day" : "First day"}
-                                </dt>
-                                <dd>{stageDate.format(new Date(stage.opens))}</dd>
-                                {first !== final && (
-                                  <>
-                                    <dt className="text-violet-300">Last day</dt>
-                                    <dd>{stageDate.format(new Date(stage.closes))}</dd>
-                                  </>
-                                )}
-                              </dl>
-                            </TooltipContent>
+                            <StageTooltipContent
+                              stage={stage.id}
+                              progress={stage.progress}
+                              opens={stage.opens}
+                              closes={stage.closes}
+                            />
                           </Tooltip>
                         )
                       })}
