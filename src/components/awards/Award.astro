@@ -1,6 +1,6 @@
 ---
 import PhosphorIcon from "@components/PhosphorIcon.astro";
-import type { EligibilityCriteria } from "@data/awards";
+import type { AwardEligibility } from "@data/awards";
 
 interface Programme {
     name: string;
@@ -18,18 +18,20 @@ interface ProgrammeService {
 type GrantUsability = Record<string, boolean>;
 
 interface AwardProps {
-    code: string;
+    slug: string;
+    stage: "starting-up" | "scaling-up";
     name: string;
     description: string;
     grant: number;
     programme: Programme;
     grantUsability: GrantUsability;
     programmeServices: ProgrammeService[];
-    eligibility?: EligibilityCriteria;
+    eligibility?: AwardEligibility;
 }
 
 const {
-    code,
+    slug,
+    stage,
     name,
     description,
     grant,
@@ -80,7 +82,7 @@ const colourThemes = {
 } as const;
 
 // Determine if this is a Starting Up award (lighter) or Scaling Up award (darker)
-const isStartingUp = code.startsWith("st");
+const isStartingUp = stage === "starting-up";
 
 // Select the appropriate theme based on programme colour and card background
 // The heading breaks before the programme name, and keeps anything an editor adds after it.
@@ -89,9 +91,10 @@ const programmeAt = programmeName ? name.indexOf(programmeName) : -1;
 const headingFirst = programmeAt === -1 ? name : name.slice(0, programmeAt).trim();
 const headingSecond = programmeAt === -1 ? "" : name.slice(programmeAt).trim();
 
+// Only amber has a theme of its own; every other programme colour uses purple
 const themeKey =
-    `${programme?.colour ?? "amber"}-${isStartingUp ? "light" : "dark"}` as keyof typeof colourThemes;
-const theme = colourThemes[themeKey] ?? colourThemes["amber-light"];
+    `${programme?.colour?.toLowerCase() === "amber" ? "amber" : "purple"}-${isStartingUp ? "light" : "dark"}` as keyof typeof colourThemes;
+const theme = colourThemes[themeKey];
 
 const grantFormatted = new Intl.NumberFormat("en-GB", {
     style: "currency",
@@ -124,13 +127,8 @@ const includedText = isStartingUp ? "text-emerald-800" : "text-emerald-200";
 const dividerBorder = isStartingUp ? "border-gray-200" : "border-white/10";
 
 // Extract age eligibility for display on the card
-const ageValue = eligibility?.age;
 const ageLabel =
-    typeof ageValue === "string"
-        ? ageValue
-        : Array.isArray(ageValue)
-          ? ageValue.join(", ")
-          : null;
+    eligibility?.entrepreneur.find((criterion) => /^(your )?age$/i.test(criterion.label.trim()))?.requirement || null;
 ---
 
 <div
@@ -294,7 +292,7 @@ const ageLabel =
                         )
                     }
                     <a
-                        href={`/awards/eligibility-criteria#${code}`}
+                        href={`/awards/eligibility-criteria#${slug}`}
                         class:list={[
                             "underline transition-colors",
                             isStartingUp

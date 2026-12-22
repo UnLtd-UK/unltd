@@ -5,9 +5,9 @@ import Breadcrumbs from "@components/Breadcrumbs.astro";
 import PortableContent from "@components/emdash/PortableContent.astro";
 import ApplicationWindow from "@components/accelerators/ApplicationWindow.astro";
 import EligibilityCriteria from "@components/accelerators/EligibilityCriteria.astro";
-import ApplySection from "@components/accelerators/ApplySection.astro";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import { getAccelerator, applicationWindow } from "@lib/accelerators-runtime";
+import { getServiceProgrammeSlugs } from "@lib/programmes-runtime";
 
 // Rendered on demand so a new or edited accelerator, and an EmDash draft
 // preview, show without a rebuild. EmDash purges the cached page when an
@@ -22,6 +22,9 @@ if (!slug) return Astro.rewrite("/404");
 const { accelerator, isPreview, cacheHint } = await getAccelerator(slug);
 if (!accelerator) return Astro.rewrite("/404");
 
+// A programme that offers services has its page under /awards; links to its old address still work
+if ((await getServiceProgrammeSlugs()).slugs.has(accelerator.slug)) return Astro.redirect(`/awards/${accelerator.slug}`, 301);
+
 if (Astro.cache?.enabled) {
     // A draft preview or an editor's edit-mode view is for one person, not for the shared cache.
     const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";
@@ -32,7 +35,7 @@ if (Astro.cache?.enabled) {
     }
 }
 
-const { title, subtitle, funders, open, close, content, eligibility, apply, partners, accent, edit } = accelerator;
+const { title, subtitle, open, close, content, eligibility, partners, accent, edit } = accelerator;
 
 const breadcrumbs = [
     { name: "Awards", path: "/awards" },
@@ -107,16 +110,6 @@ const hasEligibility = eligibility.length > 0;
                                 </div>
                             )
                         }
-                        {
-                            funders && (
-                                <p class="mt-8 text-sm/6 text-violet-300">
-                                    Funded by{" "}
-                                    <span class="font-semibold text-violet-100" {...edit.funders}>
-                                        {funders}
-                                    </span>
-                                </p>
-                            )
-                        }
                     </div>
 
                     <aside
@@ -125,7 +118,6 @@ const hasEligibility = eligibility.length > 0;
                     >
                         <div class="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-violet-950/70">
                             {status && <ApplicationWindow open={open} close={close} status={status} />}
-                            {apply.length > 0 && <ApplySection blocks={apply} />}
                             {
                                 hasEligibility && (
                                     <button
@@ -187,7 +179,7 @@ const hasEligibility = eligibility.length > 0;
                                     x-cloak
                                     class="max-w-3xl scroll-mt-6"
                                 >
-                                    <EligibilityCriteria blocks={eligibility} />
+                                    <EligibilityCriteria groups={eligibility} />
                                 </div>
                             )
                         }

@@ -28,6 +28,6 @@ const { awards } = Astro.props;
     </div>
 
     <div class="grid grid-cols-1 gap-10 lg:grid-cols-4">
-        {awards.map((award) => <Award {...award} />)}
+        {awards.filter((award) => award.listed).map((award) => <Award {...award} />)}
     </div>
 </div>

@@ -1,9 +1,9 @@
 import colors from "tailwindcss/colors";
 
-// Turns the "Colour" field of an accelerator (a Tailwind colour name) into CSS
-// colours, so any colour of the palette can theme its page, menu entry and notice.
+// Turns the "Colour" field of a programme (a Tailwind colour name) into CSS colours,
+// so any colour of the palette can theme its sheet, menu entry, notice and cards.
 
-const SHADES = [200, 300, 400, 500, 800, 900, 950] as const;
+const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
 type Shade = (typeof SHADES)[number];
 
 export type Accent = Record<Shade, string>;

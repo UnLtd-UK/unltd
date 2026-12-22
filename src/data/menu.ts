@@ -2,7 +2,8 @@ import { EMDASH_URL, createEmDashClient, emdashRequest } from "../lib/emdash.ts"
 import { isPhosphorClass } from "../lib/phosphor-name.ts";
 import { forms } from "./forms.ts";
 import { pages } from "./pages.ts";
-import { accelerators, programmes } from "./awardLinks.ts";
+import { programmes } from "./awardLinks.ts";
+import { programmes as programmeEntries } from "./programmes.ts";
 
 interface MenuItem {
   id: string;
@@ -96,26 +97,25 @@ interface Resolved {
   description?: string;
 }
 
+const serviceProgrammeSlugs = new Set(programmeEntries.filter((p) => p.services.length > 0).map((p) => p.slug));
+
 function resolveReference(item: MenuItem): Resolved | null {
   if (item.type === "custom") return item.customUrl ? { url: item.customUrl } : null;
   if (item.referenceCollection === "pages") {
     const page = pages.find((p) => p.id === item.referenceId);
     return page ? { url: `/${page.slug}` } : null;
   }
-  if (item.referenceCollection === "accelerators") {
-    const accelerator = accelerators.find((a) => a.id === item.referenceId);
-    return accelerator
-      ? {
-          url: `/accelerators/${accelerator.slug}`,
-          kind: "accelerator",
-          accent: accelerator.accent,
-          description: accelerator.description,
-        }
-      : null;
-  }
   if (item.referenceCollection === "programmes") {
     const programme = programmes.find((p) => p.id === item.referenceId);
-    return programme ? { url: `/awards/${programme.slug}`, kind: "programme" } : null;
+    if (!programme) return null;
+    // A programme that offers services has its page under /awards; one without is an accelerator page
+    if (serviceProgrammeSlugs.has(programme.slug)) return { url: `/awards/${programme.slug}`, kind: "programme" };
+    return {
+      url: `/accelerators/${programme.slug}`,
+      kind: "accelerator",
+      accent: programme.accent,
+      description: programme.description,
+    };
   }
   if (item.referenceCollection === "forms") {
     const form = forms.find((f) => f.id === item.referenceId);
@@ -135,7 +135,7 @@ async function fetchMenuItems(name: string): Promise<MenuItem[]> {
 function toLink(menu: string, item: MenuItem): NavLink | null {
   const resolved = resolveReference(item);
   if (!resolved) {
-    console.warn(`Menu "${menu}" item "${item.label}" has no URL (is its page, form or accelerator published?), skipping it`);
+    console.warn(`Menu "${menu}" item "${item.label}" has no URL (is its page, form or programme published?), skipping it`);
     return null;
   }
   // Drop the trailing slash on external sites; the dropdown matches on the bare URL.
