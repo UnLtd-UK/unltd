@@ -9,6 +9,8 @@ const {
     name = "UnLtd",
     description = "Funding and support for social entrepreneurs",
     theme = palette["UnLtd"],
+    // CSS variables the theme's classes read, when the page is coloured from a CMS field
+    themeStyle = undefined,
     noindex = false,
     hideFloatingBanner = false,
     // Pages that read the rounds from EmDash themselves pass them in, so the banner matches the page.
@@ -86,7 +88,7 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
                 />
             )}
 
-            <main class={`${theme.bg}`}>
+            <main class={`${theme.bg}`} style={themeStyle}>
                 <slot />
             </main>
             <Footer footerLinks={footerLinks} />
