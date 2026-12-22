@@ -1,7 +1,6 @@
 import type { CacheHint } from "emdash";
 import { getEmDashCollection, getEmDashEntry } from "./drafts.ts";
 import type { ProgrammeEntry } from "../data/programmes.ts";
-import { listAll, referencedIds } from "./emdash-runtime.ts";
 import { toPartner } from "./partners.ts";
 import { programmeBody, toProgrammeEntry, toService } from "./programme-entry.ts";
 
@@ -15,22 +14,7 @@ type Entry = { id: string; data: Record<string, any> };
 type References = Record<string, { entries: Entry[] } | undefined>;
 
 /**
- * The slugs of the published programmes that offer services. Those have a page
- * under /awards; one without is an accelerator page (see accelerators-runtime.ts).
- */
-export async function getServiceProgrammeSlugs(): Promise<{ slugs: Set<string>; cacheHints: CacheHint[] }> {
-  const cacheHints: CacheHint[] = [];
-  const programmes = await listAll("programmes", cacheHints);
-  const slugs = await Promise.all(
-    programmes.map(async ({ id, data }) =>
-      (await referencedIds("programmes", id, "services", cacheHints)).length > 0 ? String(data.slug ?? "").trim() : "",
-    ),
-  );
-  return { slugs: new Set(slugs.filter(Boolean)), cacheHints };
-}
-
-/**
- * One programme that offers services by slug, or null. A draft is returned only for a valid EmDash
+ * One programme that offers services by slug, or null (one without is a single page, see accelerators-runtime.ts). A draft is returned only for a valid EmDash
  * preview link. The cache hint also names every service and organisation the programme links to,
  * so editing one refreshes the programme pages that show it.
  */
@@ -55,15 +39,10 @@ export async function getProgramme(
   };
 }
 
-/** The slug of every published programme that offers services, for the sitemap. */
+/** The slug of every published programme, for the sitemap. */
 export async function getProgrammeSlugs(): Promise<{ slugs: string[]; cacheHints: CacheHint[] }> {
-  const [result, withServices] = await Promise.all([
-    getEmDashCollection("programmes", { status: "published", limit: 100 }),
-    getServiceProgrammeSlugs(),
-  ]);
+  const result = await getEmDashCollection("programmes", { status: "published", limit: 100 });
   if (result.error) throw result.error;
-  const slugs = result.entries
-    .map((entry) => String(entry.data.slug ?? "").trim())
-    .filter((slug) => slug && withServices.slugs.has(slug));
-  return { slugs, cacheHints: [result.cacheHint, ...withServices.cacheHints] };
+  const slugs = result.entries.map((entry) => String(entry.data.slug ?? "").trim()).filter(Boolean);
+  return { slugs, cacheHints: [result.cacheHint] };
 }

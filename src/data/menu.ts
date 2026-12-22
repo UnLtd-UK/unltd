@@ -109,9 +109,9 @@ function resolveReference(item: MenuItem): Resolved | null {
     const programme = programmes.find((p) => p.id === item.referenceId);
     if (!programme) return null;
     // A programme that offers services has its page under /awards; one without is an accelerator page
-    if (serviceProgrammeSlugs.has(programme.slug)) return { url: `/awards/${programme.slug}`, kind: "programme" };
+    if (serviceProgrammeSlugs.has(programme.slug)) return { url: `/awards/programmes/${programme.slug}`, kind: "programme" };
     return {
-      url: `/accelerators/${programme.slug}`,
+      url: `/awards/programmes/${programme.slug}`,
       kind: "accelerator",
       accent: programme.accent,
       description: programme.description,

@@ -2,14 +2,13 @@ import type { CacheHint, EditProxy, PortableTextBlock } from "emdash";
 import { getEmDashCollection, getEmDashEntry } from "./drafts.ts";
 import { accentFor, type Accent } from "./accent.ts";
 import { toPartner, type Partner } from "./partners.ts";
-import { getServiceProgrammeSlugs } from "./programmes-runtime.ts";
 import { programmeBody, toCriteria } from "./programme-entry.ts";
 import type { ProgrammeCriterion } from "../data/programmes.ts";
 
 // Reads programmes that offer no services straight from EmDash's database in the
-// Worker. Such a programme is a single page at /accelerators/<slug> that can also
-// be promoted in the site-wide notice (components/AcceleratorNotice.astro).
-// A programme that offers services has its page under /awards instead. Do not import this from a
+// Worker. Such a programme is a single page at /awards/programmes/<slug> that can
+// also be promoted in the site-wide notice (components/AcceleratorNotice.astro).
+// A programme that offers services has a full page at the same address. Do not import this from a
 // prerendered page, and do not import @data modules here: they read EmDash over
 // HTTP at build time.
 
@@ -81,17 +80,6 @@ async function getPublished(): Promise<{ entries: Entry[]; cacheHint: CacheHint 
   return { entries: result.entries as unknown as Entry[], cacheHint: result.cacheHint };
 }
 
-/** The slug of every published accelerator, for the sitemap. */
-export async function getAcceleratorSlugs(): Promise<{ slugs: string[]; cacheHints: CacheHint[] }> {
-  const [{ entries, cacheHint }, withServices] = await Promise.all([getPublished(), getServiceProgrammeSlugs()]);
-  return {
-    slugs: entries
-      .map((entry) => String(entry.data.slug ?? "").trim())
-      .filter((slug) => slug && !withServices.slugs.has(slug)),
-    cacheHints: [cacheHint, ...withServices.cacheHints],
-  };
-}
-
 export interface NoticeAccelerator {
   /** Remembered in the visitor's browser once they dismiss the notice, so it is the slug and never changes. */
   id: string;
@@ -105,7 +93,7 @@ export interface NoticeAccelerator {
 
 /** The published programmes ticked "Show in site notice", newest first. */
 export async function getNoticeAccelerators(): Promise<{ accelerators: NoticeAccelerator[]; cacheHints: CacheHint[] }> {
-  const [{ entries, cacheHint }, withServices] = await Promise.all([getPublished(), getServiceProgrammeSlugs()]);
+  const { entries, cacheHint } = await getPublished();
   const promoted = entries
     .filter((entry) => Boolean(entry.data.show_in_notice) && entry.data.slug && entry.data.title)
     .sort((a, b) => String(b.data.publishedAt ?? "").localeCompare(String(a.data.publishedAt ?? "")));
@@ -116,13 +104,13 @@ export async function getNoticeAccelerators(): Promise<{ accelerators: NoticeAcc
       return {
         id: accelerator.slug,
         name: accelerator.title,
-        href: withServices.slugs.has(accelerator.slug) ? `/awards/${accelerator.slug}` : `/accelerators/${accelerator.slug}`,
+        href: `/awards/programmes/${accelerator.slug}`,
         funders: "",
         summary: accelerator.subtitle,
         accent: accelerator.accent[500],
       };
     }),
-    cacheHints: [cacheHint, ...withServices.cacheHints],
+    cacheHints: [cacheHint],
   };
 }
 

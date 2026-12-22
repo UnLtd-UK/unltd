@@ -16,7 +16,7 @@ interface Props {
 const { programme } = Astro.props;
 const breadcrumbs = [
   { name: "Awards", path: "/awards" },
-  { name: programme.title, path: `/awards/${programme.slug}` },
+  { name: programme.title, path: `/awards/programmes/${programme.slug}` },
 ];
 
 // The page is coloured from the programme's "Colour" field. A programme with none
