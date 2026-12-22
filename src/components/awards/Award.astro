@@ -1,6 +1,7 @@
 ---
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { AwardEligibility } from "@data/awards";
+import { accentFor } from "@lib/accent";
 
 interface Programme {
     name: string;
@@ -41,43 +42,26 @@ const {
     eligibility,
 } = Astro.props as AwardProps;
 
-// Theme tokens for programme colours on different card backgrounds
+// Theme tokens for the programme on the light (Starting Up) and dark (Scaling Up) cards.
+// They read the --a-<shade> variables set from the programme's "Colour" field, so any
+// colour picked in EmDash works; a programme with no colour uses purple. The classes
+// are written out in full so that Tailwind finds them.
 const colourThemes = {
-    // Amber on light background (Starting Up cards)
-    "amber-light": {
-        badgeBg: "bg-amber-100 dark:bg-amber-100",
-        badgeText: "text-amber-800 dark:text-amber-800",
-        badgeRing: "ring-1 ring-amber-600/20 dark:ring-amber-600/20",
-        serviceItemText: "text-amber-700 dark:text-amber-700",
-        descriptionText: "text-amber-700 dark:text-amber-700",
-        hoverBg: "hover:bg-amber-50 dark:hover:bg-amber-50",
+    light: {
+        badgeBg: "bg-(--a-100)",
+        badgeText: "text-(--a-800)",
+        badgeRing: "ring-1 ring-(--a-600)/20",
+        serviceItemText: "text-(--a-700)",
+        descriptionText: "text-(--a-700)",
+        hoverBg: "hover:bg-(--a-50)",
     },
-    // Amber on dark background (Scaling Up cards)
-    "amber-dark": {
-        badgeBg: "bg-amber-500/20 dark:bg-amber-500/20",
-        badgeText: "text-amber-400 dark:text-amber-400",
-        badgeRing: "ring-1 ring-amber-400/30 dark:ring-amber-400/30",
-        serviceItemText: "text-amber-400 dark:text-amber-400",
-        descriptionText: "text-amber-400 dark:text-amber-400",
-        hoverBg: "hover:bg-amber-500/10 dark:hover:bg-amber-500/10",
-    },
-    // Purple on light background (Starting Up cards)
-    "purple-light": {
-        badgeBg: "bg-purple-100 dark:bg-purple-100",
-        badgeText: "text-purple-800 dark:text-purple-800",
-        badgeRing: "ring-1 ring-purple-600/20 dark:ring-purple-600/20",
-        serviceItemText: "text-purple-700 dark:text-purple-700",
-        descriptionText: "text-purple-700 dark:text-purple-700",
-        hoverBg: "hover:bg-purple-50 dark:hover:bg-purple-50",
-    },
-    // Purple on dark background (Scaling Up cards)
-    "purple-dark": {
-        badgeBg: "bg-purple-500/20 dark:bg-purple-500/20",
-        badgeText: "text-purple-300 dark:text-purple-300",
-        badgeRing: "ring-1 ring-purple-400/30 dark:ring-purple-400/30",
-        serviceItemText: "text-purple-300 dark:text-purple-300",
-        descriptionText: "text-purple-300 dark:text-purple-300",
-        hoverBg: "hover:bg-purple-500/10 dark:hover:bg-purple-500/10",
+    dark: {
+        badgeBg: "bg-(--a-500)/20",
+        badgeText: "text-(--a-300)",
+        badgeRing: "ring-1 ring-(--a-400)/30",
+        serviceItemText: "text-(--a-300)",
+        descriptionText: "text-(--a-300)",
+        hoverBg: "hover:bg-(--a-500)/10",
     },
 } as const;
 
@@ -91,10 +75,10 @@ const programmeAt = programmeName ? name.indexOf(programmeName) : -1;
 const headingFirst = programmeAt === -1 ? name : name.slice(0, programmeAt).trim();
 const headingSecond = programmeAt === -1 ? "" : name.slice(programmeAt).trim();
 
-// Only amber has a theme of its own; every other programme colour uses purple
-const themeKey =
-    `${programme?.colour?.toLowerCase() === "amber" ? "amber" : "purple"}-${isStartingUp ? "light" : "dark"}` as keyof typeof colourThemes;
-const theme = colourThemes[themeKey];
+const theme = colourThemes[isStartingUp ? "light" : "dark"];
+const accentStyle = Object.entries(accentFor(programme?.colour || "purple"))
+    .map(([shade, colour]) => `--a-${shade}: ${colour}`)
+    .join("; ");
 
 const grantFormatted = new Intl.NumberFormat("en-GB", {
     style: "currency",
@@ -206,6 +190,7 @@ const ageLabel =
                 <a
                     href={`/awards/programmes/${programme.slug}`}
                     class={`group block mb-4 -mx-2 px-5 py-2 rounded-xl transition-colors ${theme.hoverBg}`}
+                    style={accentStyle}
                 >
                     <div class="flex items-center gap-2 mt-2">
                         <span
