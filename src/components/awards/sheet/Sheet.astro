@@ -5,14 +5,14 @@
 // it can be swiped away (see the script). It is the template for all of them, and what
 // differs between them is in `KINDS` in the script below. A link marked
 // data-programme-sheet, data-grant-sheet, data-award-sheet or data-round-sheet opens it (the content
-// is fetched from /programme-sheet/<slug>, /grant-sheet/<slug>, /award-sheet/<slug> or /round-sheet/<id>),
+// is fetched from /programme-sheet/<slug>, /grant-sheet/<slug>, /award-sheet/<slug> or /round-sheet/<slug>),
 // so the visitor never leaves the awards page, and the address becomes
 // the fuller page's address with a # for the first / after /awards: an award is
 // /awards#<slug>, a programme /awards#programmes/<slug>, a grant /awards#grants/<slug> and a round
-// /awards#rounds/<id>. The timelines have no links to press, so they ask for a round with an
+// /awards#rounds/<slug>. The timelines have no links to press, so they ask for a round with an
 // "award-sheet:open" event on the window instead.
 // The panel can expand into the fuller page, and expanded it lives at /awards/<slug>,
-// /awards/programmes/<slug>, /awards/grants/<slug> or /awards/rounds/<id>. That address is what "Copy link"
+// /awards/programmes/<slug>, /awards/grants/<slug> or /awards/rounds/<slug>. That address is what "Copy link"
 // copies, and opening it directly renders the awards page with the sheet already open
 // and expanded. Opening the # address opens the sheet too.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
@@ -307,7 +307,7 @@ const button =
                 else this.#hide();
             });
 
-            // Opened directly at /awards/programmes/<slug>, /awards/grants/<slug> or /awards/rounds/<id>: the server rendered it in the sheet, to be slid in expanded
+            // Opened directly at /awards/programmes/<slug>, /awards/grants/<slug> or /awards/rounds/<slug>: the server rendered it in the sheet, to be slid in expanded
             const view = this.#body.querySelector<HTMLElement>("[data-sheet-view]");
             if (view && this.#dialog.hasAttribute("data-landed")) {
                 const ref = { kind: (view.dataset.kind ?? "programme") as Kind, slug: view.dataset.slug ?? "" };
@@ -324,7 +324,7 @@ const button =
                 return;
             }
 
-            // Opened at /awards#<slug>, /awards#programmes/<slug>, /awards#grants/<slug> or /awards#rounds/<id>
+            // Opened at /awards#<slug>, /awards#programmes/<slug>, /awards#grants/<slug> or /awards#rounds/<slug>
             const ref = this.#hashRef();
             if (ref) this.#openFromHash(ref);
         }

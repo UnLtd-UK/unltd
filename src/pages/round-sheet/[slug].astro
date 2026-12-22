@@ -11,12 +11,12 @@ import { getRounds } from "@lib/rounds-runtime";
 export const prerender = false;
 export const partial = true;
 
-const id = Astro.params.id;
-if (!id) return new Response(null, { status: 404 });
+const slug = Astro.params.slug;
+if (!slug) return new Response(null, { status: 404 });
 
 const [{ awards, cacheHints: awardHints }, { rounds, cacheHints: roundHints }] = await Promise.all([getAwards(), getRounds()]);
 const catalogue = catalogueFromCms(awards, rounds);
-const group = groupRounds(catalogue).groups.find((item) => item.round.roundId.toLowerCase() === id.toLowerCase());
+const group = groupRounds(catalogue).groups.find((item) => item.round.slug === slug);
 if (!group) return new Response(null, { status: 404 });
 
 Astro.response.headers.set("X-Robots-Tag", "noindex");

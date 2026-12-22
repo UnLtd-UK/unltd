@@ -11,11 +11,11 @@ import { groupRounds } from "@lib/awards";
 // rebuild.
 export const prerender = false;
 
-const id = Astro.params.id;
-if (!id) return Astro.rewrite("/404");
+const slug = Astro.params.slug;
+if (!slug) return Astro.rewrite("/404");
 
 const [{ awards, cacheHints: awardHints }, data] = await Promise.all([getAwards(), loadAwardsPageData(Astro)]);
-const round = groupRounds(catalogueFromCms(awards, data.rounds)).groups.find((item) => item.round.roundId.toLowerCase() === id.toLowerCase());
+const round = groupRounds(catalogueFromCms(awards, data.rounds)).groups.find((item) => item.round.slug === slug);
 if (!round) return Astro.rewrite("/404");
 
 if (Astro.cache?.enabled) {

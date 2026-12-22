@@ -149,7 +149,7 @@ function RoundsWidget({
   onSelect,
 }: {
   groups: RoundGroup[]
-  onSelect?: (roundId: string) => void
+  onSelect?: (slug: string) => void
 }) {
   const [today] = useState(() => dayOf(currentTime()))
   // Where the page has the full timeline, the link goes down to it rather than to another page. The
@@ -295,7 +295,7 @@ function RoundsWidget({
                   {onSelect && (
                     <button
                       type="button"
-                      onClick={() => onSelect(round.roundId)}
+                      onClick={() => onSelect(round.slug)}
                       aria-label={`${roundTitle(round)} round: see its awards`}
                       className="absolute inset-0 rounded-xl outline-none transition-colors hover:bg-white/[0.05] focus-visible:bg-white/[0.05] focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50"
                     />
@@ -333,7 +333,7 @@ function RoundsWidget({
                           {" · "}
                           <AwardsCount
                             awards={rows}
-                            onPick={onSelect && (() => onSelect(round.roundId))}
+                            onPick={onSelect && (() => onSelect(round.slug))}
                           />
                         </span>
                       </span>
@@ -362,7 +362,7 @@ function RoundsWidget({
                           <Tooltip key={stage.id}>
                             <TooltipTrigger
                               render={<span />}
-                              onClick={onSelect && (() => onSelect(round.roundId))}
+                              onClick={onSelect && (() => onSelect(round.slug))}
                               className={cn(
                                 "pointer-events-auto absolute top-1/2 h-3 -translate-y-1/2 border",
                                 onSelect && "cursor-pointer",
@@ -475,7 +475,7 @@ export default function RoundsWidgetBanner({
   onSelect,
 }: {
   catalogue: Catalogue
-  onSelect?: (roundId: string) => void
+  onSelect?: (slug: string) => void
 }) {
   const [ready, setReady] = useState(false)
   useEffect(() => setReady(true), [])

@@ -1,6 +1,7 @@
 import type { Award } from "../data/awards.ts";
 import type { PublicRound } from "./rounds-runtime.ts";
 import type { Catalogue } from "./awards.ts";
+import { slugify } from "./award-entry.ts";
 import { roundName } from "./round-name.ts";
 
 /** What the catalogue needs of a round, whether it was read in the Worker or when the site was built. */
@@ -19,6 +20,7 @@ export function catalogueFromCms(products: Award[], entries: CatalogueRound[]): 
     if (!awardIds.length) return [];
     return [{
       roundId: entry.id,
+      slug: "",
       round: roundName(entry.applyOpen, all, entry.applyClose).replace(/ round$/, ""),
       awardIds,
       opens: entry.applyOpen,
@@ -31,6 +33,14 @@ export function catalogueFromCms(products: Award[], entries: CatalogueRound[]): 
   });
   // Soonest first, wherever the rounds were read from
   rounds.sort((a, b) => a.opens.localeCompare(b.opens));
+  // A round's address is its name, so it reads as winter-2027. Rounds with the same name take a number, soonest first.
+  const taken = new Map<string, number>();
+  for (const round of rounds) {
+    const base = slugify(round.round);
+    const count = (taken.get(base) ?? 0) + 1;
+    taken.set(base, count);
+    round.slug = count === 1 ? base : `${base}-${count}`;
+  }
   const listed = new Set(rounds.flatMap((round) => round.awardIds));
   for (const slug of listed) {
     const runs = rounds.filter((round) => round.awardIds.includes(slug));

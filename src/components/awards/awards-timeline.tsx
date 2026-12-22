@@ -232,7 +232,7 @@ export function AwardsTimeline({
   rounds: TimelineRound[]
   // Rounds that have closed are drawn, and the axis reaches back to them, only while this is on.
   showPast: boolean
-  onSelect: (roundId: string) => void
+  onSelect: (slug: string) => void
 }) {
   const scroller = useRef<HTMLDivElement>(null)
   const [today] = useState(() => dayOf(currentTime()))
@@ -414,7 +414,7 @@ export function AwardsTimeline({
         {/* The whole card opens its awards. The apply link sits above it, since a link can't be inside a button. */}
         <button
           type="button"
-          onClick={() => onSelect(round.roundId)}
+          onClick={() => onSelect(round.slug)}
           aria-label={`${roundTitle(round)} round: see its awards`}
           className="absolute inset-0 rounded-3xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         />
@@ -474,7 +474,7 @@ export function AwardsTimeline({
                   <Tooltip>
                     <TooltipTrigger
                       render={<span />}
-                      onClick={() => onSelect(round.roundId)}
+                      onClick={() => onSelect(round.slug)}
                       className={cn(
                         "pointer-events-auto absolute top-0 h-6 cursor-pointer border",
                         // Only the ends of the whole round are rounded, so the stages read as one bar.

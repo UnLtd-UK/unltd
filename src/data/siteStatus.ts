@@ -60,8 +60,7 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
       `/content/rounds/${encodeURIComponent(item.id)}/references/products_rounds/parents`,
     );
     catalogueRounds.push({
-      // The round's address, as the awards page's own list has it (see getRounds), so that a round opens in the sheet from either
-      id: item.slug || item.id,
+      id: item.id,
       productIds: parents.map((parent) => parent.id),
       applyOpen: opens,
       applyClose: closes,

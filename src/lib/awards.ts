@@ -16,6 +16,8 @@ export interface Award extends Offering {
 
 export interface AwardRound {
   roundId: string
+  // The round's address (/awards/rounds/<slug>), made from its name: winter-2027
+  slug: string
   round: string
   awardIds: string[]
   opens: string

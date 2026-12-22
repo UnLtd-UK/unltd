@@ -1,5 +1,5 @@
 ---
-// A round as shown in the sheet on the awards page and, expanded, at /awards/rounds/<id>. SheetLayout is the
+// A round as shown in the sheet on the awards page and, expanded, at /awards/rounds/<slug>. SheetLayout is the
 // template it shares with the programme, grant and award. It says when the round takes applications and how
 // many places are left, how to start applying, what happens after applications close and when, and the awards
 // that share the round's places. The awards are listed as the list view lists them (AwardRow in round-block.tsx),
@@ -82,7 +82,7 @@ const aria = `Check your eligibility: ${title} (opens in a new tab)`;
 
 <SheetLayout
     kind="round"
-    slug={round.roundId.toLowerCase()}
+    slug={round.slug}
     title={title}
     headingId="round-title"
     tabsLabel="About this round"
