@@ -12,7 +12,7 @@ interface PersonCardProps {
 
 export default function PersonCard({ person, compact = false }: PersonCardProps) {
     return (
-        <div className={`rounded-xl border border-violet-700/30 bg-violet-950/60 ${compact ? 'p-4' : 'p-5'} transition-all hover:border-violet-600/50 hover:shadow-lg hover:shadow-violet-500/10`}>
+        <div className={`rounded-xl border border-violet-700/30 bg-violet-975/60 ${compact ? 'p-4' : 'p-5'} transition-all hover:border-violet-600/50 hover:shadow-lg hover:shadow-violet-500/10`}>
             {/* Header */}
             <div className="mb-3 flex items-start gap-3">
                 {person.imageUrl ? (
