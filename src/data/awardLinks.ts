@@ -2,9 +2,10 @@ import { EMDASH_URL, createEmDashClient } from "../lib/emdash.ts";
 import { accentFor } from "../lib/accent.ts";
 
 /**
- * Just what the menus need to turn a programme reference into a link.
- * Programmes are rendered on demand (src/lib/programmes-runtime.ts), so an edit
- * needs no build; one added to a menu still shows after the next one.
+ * Just what the menus need to turn a programme reference into a link. A
+ * programme with awards is rendered on demand by src/lib/programmes-runtime.ts,
+ * and one without by src/lib/accelerators-runtime.ts, so an edit needs no build;
+ * one added to a menu still shows after the next one.
  */
 export interface AwardLink {
   id: string;

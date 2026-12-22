@@ -1,4 +1,4 @@
-import { type CacheHint, type EditProxy } from "emdash";
+import type { CacheHint, EditProxy } from "emdash";
 import { getEmDashCollection, getEmDashEntry } from "./drafts.ts";
 
 // Reads the "Emails" collection (slug "forms") straight from EmDash's database

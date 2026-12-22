@@ -3,33 +3,50 @@ import { Popover, Transition } from '@headlessui/react'
 import { CaretDown } from '@phosphor-icons/react/dist/ssr/CaretDown'
 import { ArrowSquareOut } from '@phosphor-icons/react/dist/ssr/ArrowSquareOut'
 
-// Links nested under another, such as the programmes under Awards. A link
-// carries a bar in its own colour when it has one (a programme's "Colour"
-// field in EmDash).
+// What each kind of nested link is called in the dropdown. Accelerators are
+// advertised as programmes, so both share one heading. A link with no kind is
+// listed last, under no heading.
+const GROUPS = [
+    { id: 'programmes', kinds: ['accelerator', 'programme'], title: 'Award programmes' },
+    { id: 'other', kinds: [undefined], title: '' },
+]
+
+// Links nested under another, such as the programmes under
+// Awards. Each group is labelled, and an accelerator carries a bar in its own
+// colour (from its "Colour" field in EmDash).
 function NestedLinks({ links, indented }) {
+    const groups = GROUPS
+        .map((group) => ({ ...group, links: links.filter((link) => group.kinds.includes(link.kind)) }))
+        .filter((group) => group.links.length > 0)
+
     return <div className={`relative mb-2 pb-1 pl-4 pt-3 ${indented ? 'ml-9.5' : 'ml-6'}`}>
         {/* The line runs up under the parent's icon so the nested links read as part of it */}
         <span aria-hidden="true" className={`absolute bottom-2 left-0 w-px bg-violet-300 dark:bg-violet-700 ${indented ? '-top-3' : 'top-0'}`} />
-        <ul>
-            {links.map((link) => (
-                <li key={link.id}>
-                    <a
-                        href={link.href}
-                        className="group/nested flex gap-x-3 rounded-lg px-3 py-2 hover:bg-violet-100 dark:hover:bg-violet-900"
-                    >
-                        <span
-                            aria-hidden="true"
-                            className="mt-0.5 w-1 flex-none self-stretch rounded-full bg-violet-300 dark:bg-violet-600"
-                            style={link.accent ? { backgroundColor: link.accent } : undefined}
-                        />
-                        <span className="flex-auto">
-                            <span className="block text-sm font-semibold leading-5 text-violet-900 group-hover/nested:text-amber-600 dark:text-violet-100 dark:group-hover/nested:text-amber-400">{link.name}</span>
-                            {link.description && <span className="mt-0.5 block text-xs text-violet-700 dark:text-violet-300">{link.description}</span>}
-                        </span>
-                    </a>
-                </li>
-            ))}
-        </ul>
+        {groups.map((group) => (
+            <div key={group.id} className="mt-2 first:mt-0">
+                {group.title && <p className="px-3 pb-1 text-xs font-semibold text-violet-600 dark:text-violet-300">{group.title}</p>}
+                <ul>
+                    {group.links.map((link) => (
+                        <li key={link.id}>
+                            <a
+                                href={link.href}
+                                className="group/nested flex gap-x-3 rounded-lg px-3 py-2 hover:bg-violet-100 dark:hover:bg-violet-900"
+                            >
+                                <span
+                                    aria-hidden="true"
+                                    className="mt-0.5 w-1 flex-none self-stretch rounded-full bg-violet-300 dark:bg-violet-600"
+                                    style={link.accent ? { backgroundColor: link.accent } : undefined}
+                                />
+                                <span className="flex-auto">
+                                    <span className="block text-sm font-semibold leading-5 text-violet-900 group-hover/nested:text-amber-600 dark:text-violet-100 dark:group-hover/nested:text-amber-400">{link.name}</span>
+                                    {link.description && <span className="mt-0.5 block text-xs text-violet-700 dark:text-violet-300">{link.description}</span>}
+                                </span>
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        ))}
     </div>
 }
 

@@ -1,38 +1,38 @@
 ---
-import AwardsPage from "@components/awards/AwardsPage.astro";
-import { getAwards } from "@lib/awards-runtime";
-import { loadAwardsPageData } from "@lib/awards-page";
-import { programmeColumns } from "@lib/criteria-compare";
-import { getProgramme, getProgrammeCriteria } from "@lib/programmes-runtime";
+import AcceleratorPage from "@components/accelerators/AcceleratorPage.astro";
+import ProgrammePage from "@components/awards/programme/ProgrammePage.astro";
+import { getAccelerator } from "@lib/accelerators-runtime";
+import { getProgramme } from "@lib/programmes-runtime";
 import { CMS_PAGE_CACHE } from "@lib/route-cache";
 
-// A programme's own address: the awards page with the programme's sheet already
-// open and expanded, so it reads as part of the awards page and closing it
-// leaves the visitor on /awards. Rendered on demand so a new or edited programme
-// (and an EmDash draft preview) shows without a rebuild.
+// A programme's own address, the one set as the Programmes collection's URL pattern
+// in EmDash. A programme that offers services has a full page; one that doesn't is
+// a single page of its dates, About text and eligibility. Rendered on demand so a
+// new or edited programme, and an EmDash draft preview, show without a rebuild.
+// The short lifetime keeps the application dates (open, closing in N days,
+// closed) of a single page from going stale between edits.
 export const prerender = false;
+const SINGLE_PAGE_CACHE = { maxAge: 120, swr: 600 } as const;
 
 const slug = Astro.params.slug;
 if (!slug) return Astro.rewrite("/404");
 
 const programmeResult = await getProgramme(slug);
-const { programme } = programmeResult;
-if (!programme) return Astro.rewrite("/404");
-
-const [{ awards, cacheHints: awardHints }, data, { programmes, cacheHints: programmeHints }] = await Promise.all([
-  getAwards(),
-  loadAwardsPageData(Astro),
-  getProgrammeCriteria(),
-]);
+const programme = programmeResult.programme;
+const singleResult = programme ? null : await getAccelerator(slug);
+const accelerator = singleResult?.accelerator ?? null;
+if (!programme && !accelerator) return Astro.rewrite("/404");
 
 if (Astro.cache?.enabled) {
+  // A draft preview or an editor's edit-mode view is for one person, not for the shared cache.
   const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";
-  if (programmeResult.isPreview || editing) Astro.cache.set(false);
+  const preview = programmeResult.isPreview || singleResult?.isPreview;
+  if (preview || editing) Astro.cache.set(false);
   else {
-    [programmeResult.cacheHint, ...awardHints, ...data.cacheHints, ...programmeHints].forEach((hint) => Astro.cache.set(hint));
-    Astro.cache.set(CMS_PAGE_CACHE);
+    Astro.cache.set(programme ? programmeResult.cacheHint : singleResult!.cacheHint);
+    Astro.cache.set(programme ? CMS_PAGE_CACHE : SINGLE_PAGE_CACHE);
   }
 }
 ---
 
-<AwardsPage awards={awards} data={data} programme={programme} programmeColumns={programmeColumns(programmes)} />
+{programme ? <ProgrammePage programme={programme} /> : <AcceleratorPage accelerator={accelerator!} />}

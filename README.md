@@ -21,7 +21,7 @@ The MCP server is for connecting an AI client (such as VS Code) to the CMS. Sign
 | Newsletters                | `newsletters`                        | [src/lib/newsletters-runtime.ts](src/lib/newsletters-runtime.ts) (on demand; the archive is `/newsletters`) |
 | Programmes and services    | `programmes`, `services`             | [src/data/programmes.ts](src/data/programmes.ts)     |
 | Awards                     | `products`, `grants`                 | [src/data/awards.ts](src/data/awards.ts)             |
-| Award rounds               | `rounds`, `application_routes`       | [src/lib/rounds-runtime.ts](src/lib/rounds-runtime.ts) (on demand) and [src/data/siteStatus.ts](src/data/siteStatus.ts) (the status bar, at build time) |
+| Award rounds               | `rounds`                             | [src/data/rounds.ts](src/data/rounds.ts)             |
 | Application forms and PDFs | `applications`, `sections`, `fields` | [src/data/applications.ts](src/data/applications.ts) |
 | Award panels               | `panels`, `people`, `social_entrepreneurs` | [src/lib/panels-runtime.ts](src/lib/panels-runtime.ts) (on demand; saving a panel or anyone on it refreshes the page) |
 | People and teams           | `people`, `teams`, `organisations`   | [src/data/people.ts](src/data/people.ts)             |
@@ -29,8 +29,6 @@ The MCP server is for connecting an AI client (such as VS Code) to the CMS. Sign
 | Emails (contact pages)     | `forms`                              | [src/lib/emails-runtime.ts](src/lib/emails-runtime.ts) (on demand; the menu uses [src/data/forms.ts](src/data/forms.ts)) |
 
 The home page content is not in EmDash; edit [src/data/home.ts](src/data/home.ts). The shared EmDash client is in [src/lib/emdash.ts](src/lib/emdash.ts).
-
-The "Coming up" panel of the status bar at the top of every page ([SiteStatus.astro](src/components/SiteStatus.astro)) shows every round on one compact timeline, [rounds-widget.tsx](src/components/awards/rounds-widget.tsx): one slim row for each round, with a bar for each stage (applications, review, panel and result; solid while under way, muted when finished, dashed when to come, from [timeline-stages.ts](src/components/awards/timeline-stages.ts)). Hovering a stage shows its first and last day, and hovering "3 awards" lists them; a row is only something to press if the widget is given `onSelect`. Each row also says how many applications the round takes and, once it is open, how many are left, in red with a pulsing dot when the round is about to close or almost full. The panel is never taller than it is for three rounds: more rounds, and the "New from UnLtd" cards, scroll inside it under a fade ([scroll-fade.ts](src/lib/scroll-fade.ts)). While it is open the page behind it is dimmed and blurred, and a click on the page, away from the bar, folds it back up. With no rounds the bar says so (and the panel too, if there is something new to show beside it); with no rounds and nothing new the bar has nothing to open, and with rounds but nothing new the timeline has the whole width. The rounds come from [awards-from-cms.ts](src/lib/awards-from-cms.ts) when the site is built, so a change in EmDash shows in the panel after the next build. "Go to awards page" goes to `/awards`; where the page has the full timeline it reads "See the full timeline" and scrolls down to it instead (the page announces it with an `awards:timeline-ready` event and an element with the id `timeline`).
 
 ## Setup
 

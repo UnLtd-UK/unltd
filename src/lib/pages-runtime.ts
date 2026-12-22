@@ -1,4 +1,4 @@
-import { type CacheHint, type EditProxy } from "emdash";
+import type { CacheHint, EditProxy } from "emdash";
 import { getEmDashCollection, getEmDashEntry } from "./drafts.ts";
 import type { PortableTextBlock } from "emdash";
 

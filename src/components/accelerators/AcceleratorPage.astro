@@ -1,0 +1,171 @@
+---
+import Container from "@components/Container.astro";
+import Breadcrumbs from "@components/Breadcrumbs.astro";
+import PortableContent from "@components/emdash/PortableContent.astro";
+import ApplicationWindow from "@components/accelerators/ApplicationWindow.astro";
+import EligibilityCriteria from "@components/accelerators/EligibilityCriteria.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import Template from "@layouts/Template.astro";
+import { applicationWindow, type Accelerator } from "@lib/accelerators-runtime";
+
+// A programme that offers no services: a single page of its dates, About text,
+// partners and eligibility criteria, in the programme's colour.
+interface Props {
+    accelerator: Accelerator;
+}
+
+const { accelerator } = Astro.props;
+const { title, subtitle, open, close, content, eligibility, partners, accent, edit } = accelerator;
+
+const breadcrumbs = [
+    { name: "Awards", path: "/awards" },
+    { name: title, path: `/awards/programmes/${accelerator.slug}` },
+];
+
+// --a-300 is the colour's 300 shade, and so on. Any Tailwind colour can be picked in EmDash.
+const accentStyle = Object.entries(accent)
+    .map(([shade, color]) => `--a-${shade}: ${color}`)
+    .join("; ");
+
+const status = applicationWindow(open, close);
+const hasEligibility = eligibility.length > 0;
+
+---
+
+<Template name={title} description={subtitle}>
+    <div style={accentStyle}>
+        <Container>
+            <Breadcrumbs breadcrumbs={breadcrumbs} />
+        </Container>
+
+        <div class="relative isolate overflow-clip bg-violet-950">
+            <div
+                aria-hidden="true"
+                class="absolute inset-x-0 top-0 -z-10 h-136"
+                style="background: radial-gradient(46rem 24rem at 90% -10%, color-mix(in oklab, var(--a-500) 32%, transparent), transparent 70%), radial-gradient(34rem 18rem at -5% 100%, color-mix(in oklab, var(--a-800) 45%, transparent), transparent 70%); mask-image: linear-gradient(to bottom, #000 60%, transparent)"
+            >
+            </div>
+            <Container>
+                <div
+                    x-data={hasEligibility ? "{ tab: location.hash === '#eligibility' ? 'eligibility' : 'about' }" : undefined}
+                    x-on:hashchange.window={hasEligibility ? "if (location.hash === '#eligibility') tab = 'eligibility'" : undefined}
+                    class="grid gap-x-12 pb-24 lg:grid-cols-[minmax(0,1fr)_25rem]"
+                >
+                    <div class="py-14 sm:py-20 lg:col-start-1 lg:row-start-1">
+                        <p class="inline-flex items-center gap-2 text-sm font-semibold text-(--a-300)">
+                            <span class="size-2 rounded-full bg-(--a-400)" aria-hidden="true"></span>
+                            Award programme
+                        </p>
+                        <h1
+                            class="mt-4 max-w-4xl text-4xl font-extrabold tracking-tight text-balance text-violet-50 sm:text-6xl"
+                            {...edit.title}
+                        >
+                            {title}
+                        </h1>
+                        <p class="mt-6 max-w-2xl text-lg/8 text-violet-200 sm:text-xl/8" {...edit.subtitle}>
+                            {subtitle}
+                        </p>
+                        {
+                            partners.length > 0 && (
+                                <div class="mt-10 flex flex-wrap items-center gap-x-10 gap-y-5">
+                                    <p class="text-sm font-semibold text-violet-300">Partners</p>
+                                    <ul class="flex flex-wrap items-center gap-x-10 gap-y-5">
+                                        {partners.map((partner) => (
+                                            <li class="flex items-center">
+                                                {partner.logo ? (
+                                                    <img
+                                                        src={partner.logo.src}
+                                                        alt={partner.name}
+                                                        width={partner.logo.width ?? undefined}
+                                                        height={partner.logo.height ?? undefined}
+                                                        loading="lazy"
+                                                        class="h-9 w-auto max-w-44 object-contain sm:h-10"
+                                                    />
+                                                ) : (
+                                                    <span class="text-base font-bold text-violet-100">{partner.name}</span>
+                                                )}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )
+                        }
+                    </div>
+
+                    <aside
+                        aria-label="Applying"
+                        class="pb-14 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:self-start lg:overflow-y-auto lg:py-20"
+                    >
+                        <div class="divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-violet-950/70">
+                            {status && <ApplicationWindow open={open} close={close} status={status} />}
+                            {
+                                hasEligibility && (
+                                    <button
+                                        type="button"
+                                        class="group flex w-full cursor-pointer items-center justify-between gap-4 bg-white/5 px-5 py-4 text-left transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--a-300)"
+                                        x-on:click="tab = 'eligibility'; $nextTick(() => $refs.tabs.scrollIntoView({ behavior: 'smooth', block: 'start' }))"
+                                    >
+                                        <span>
+                                            <span class="block text-sm font-bold text-violet-50">Who can apply?</span>
+                                            <span class="mt-0.5 block text-sm text-violet-300">Read the eligibility criteria</span>
+                                        </span>
+                                        <PhosphorIcon name="arrow-right" weight="bold" class="text-lg text-(--a-300) transition-transform group-hover:translate-x-0.5" />
+                                    </button>
+                                )
+                            }
+                        </div>
+                    </aside>
+
+                    <div class="min-w-0 lg:col-start-1 lg:row-start-2">
+                        {
+                            hasEligibility && (
+                                <div x-ref="tabs" role="tablist" aria-label="About this programme" class="mb-10 flex gap-8 border-b border-white/15 scroll-mt-6">
+                                    {[
+                                        { id: "about", label: "About" },
+                                        { id: "eligibility", label: "Eligibility criteria" },
+                                    ].map((tab) => (
+                                        <button
+                                            type="button"
+                                            role="tab"
+                                            id={`tab-${tab.id}`}
+                                            aria-controls={`panel-${tab.id}`}
+                                            x-bind:aria-selected={`tab === '${tab.id}'`}
+                                            x-bind:class={`tab === '${tab.id}' ? 'border-(--a-400) text-violet-50' : 'border-transparent text-violet-300 hover:text-violet-50'`}
+                                            x-on:click={`tab = '${tab.id}'`}
+                                            class="-mb-px cursor-pointer border-b-4 pb-3 text-lg font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--a-300)"
+                                        >
+                                            {tab.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            )
+                        }
+                        <div
+                            id="panel-about"
+                            role={hasEligibility ? "tabpanel" : undefined}
+                            aria-labelledby={hasEligibility ? "tab-about" : undefined}
+                            x-show={hasEligibility ? "tab === 'about'" : undefined}
+                            class="max-w-3xl"
+                        >
+                            <PortableContent value={content} />
+                        </div>
+                        {
+                            hasEligibility && (
+                                <div
+                                    id="eligibility"
+                                    role="tabpanel"
+                                    aria-labelledby="tab-eligibility"
+                                    x-show="tab === 'eligibility'"
+                                    x-cloak
+                                    class="max-w-3xl scroll-mt-6"
+                                >
+                                    <EligibilityCriteria groups={eligibility} />
+                                </div>
+                            )
+                        }
+                    </div>
+                </div>
+            </Container>
+        </div>
+    </div>
+</Template>

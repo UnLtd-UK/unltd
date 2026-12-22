@@ -1,0 +1,7 @@
+---
+// Accelerators are programmes now, and live at /awards/programmes/<slug>.
+export const prerender = false;
+
+const slug = Astro.params.slug;
+return slug ? Astro.redirect(`/awards/programmes/${slug}`, 301) : Astro.rewrite("/404");
+---

@@ -1,0 +1,127 @@
+---
+import PhosphorIcon from "./PhosphorIcon.astro";
+
+// The accelerators come from the Accelerators collection in EmDash (those ticked
+// "Show in site notice"). They are loaded in the browser from /accelerator-notice.json
+// so a change shows on every page without a rebuild.
+const STORAGE_KEY = "accelerator-notice-dismissed";
+// Set by the single-accelerator banner this notice replaced
+const LEGACY_KEYS: Record<string, string> = {
+    "community-climate-action": "community-climate-action-banner-dismissed",
+};
+
+// Paths where the notice should always show, ignoring any previous dismissal
+// (the dismiss button is also hidden on these paths, since it can't be dismissed here)
+const FORCE_VISIBLE_PATHS = ["/awards"];
+
+const currentPath = Astro.url.pathname.replace(/\/$/, "") || "/";
+const isForceVisiblePage = FORCE_VISIBLE_PATHS.some(
+    (path) => currentPath === path || currentPath.startsWith(`${path}/`),
+);
+
+const state = `{
+    items: [],
+    force: ${isForceVisiblePage},
+    legacy: ${JSON.stringify(LEGACY_KEYS)},
+    seen() {
+        let seen = [];
+        try {
+            const stored = JSON.parse(localStorage.getItem('${STORAGE_KEY}') || '[]');
+            if (Array.isArray(stored)) seen = stored;
+        } catch (e) {}
+        for (const [id, key] of Object.entries(this.legacy)) {
+            if (localStorage.getItem(key) === '1') seen.push(id);
+        }
+        return seen;
+    },
+    async init() {
+        try {
+            const response = await fetch('/accelerator-notice.json');
+            if (!response.ok) return;
+            const all = await response.json();
+            // Don't promote an accelerator on its own page
+            const path = location.pathname.replace(/\\/$/, '') || '/';
+            const listed = all.filter((a) => a.href !== path);
+            const seen = this.seen();
+            this.items = this.force ? listed : listed.filter((a) => !seen.includes(a.id));
+        } catch (e) {}
+    },
+    dismiss() {
+        const ids = this.items.map((a) => a.id);
+        localStorage.setItem('${STORAGE_KEY}', JSON.stringify([...new Set([...this.seen(), ...ids])]));
+        this.items = [];
+    },
+}`;
+---
+
+<!--
+  Make sure you add some bottom padding to pages that include a sticky notice like this to prevent
+  your content from being obscured when the user scrolls to the bottom of the page.
+-->
+
+<aside
+    x-data={state}
+    x-show="items.length > 0"
+    x-transition:leave="transition duration-200 ease-in"
+    x-transition:leave-end="opacity-0 translate-y-4"
+    style="display: none"
+    aria-labelledby="accelerator-notice-title"
+    class="accelerator-notice fixed inset-x-0 bottom-0 z-40 sm:inset-x-auto sm:bottom-5 sm:left-5 sm:w-104 lg:left-8"
+>
+    <div class="overflow-hidden bg-violet-50 text-violet-950 shadow-2xl shadow-violet-950/50 ring-1 ring-violet-950/10 rounded-t-2xl sm:rounded-2xl">
+        <div class="flex items-center justify-between gap-4 py-2 pl-5 pr-2.5">
+            <h2 id="accelerator-notice-title" class="text-sm font-bold">
+                New programmes from UnLtd
+            </h2>
+            {!isForceVisiblePage && (
+                <button
+                    type="button"
+                    class="-my-0.5 flex-none cursor-pointer rounded-full p-1.5 text-violet-800 transition-colors hover:bg-violet-950/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+                    @click="dismiss()"
+                >
+                    <span class="sr-only">Dismiss programme notice</span>
+                    <PhosphorIcon name="x" weight="bold" class="size-4" />
+                </button>
+            )}
+        </div>
+        <ul class="divide-y divide-violet-200 border-t border-violet-200">
+            <template x-for="a in items" :key="a.id">
+                <li class="relative">
+                    <span aria-hidden="true" class="absolute inset-y-0 left-0 w-1.5" :style="{ backgroundColor: a.accent }"></span>
+                    <a
+                        href="/awards"
+                        :href="a.href"
+                        class="group flex items-start gap-3.5 py-3.5 pl-6 pr-4 transition-colors hover:bg-violet-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-violet-700"
+                    >
+                        <span class="min-w-0 flex-auto">
+                            <span class="block text-sm/5 font-bold text-violet-950 group-hover:underline" x-text="a.name"></span>
+                            <span x-show="a.funders" class="block text-xs/5 font-semibold text-violet-700" x-text="'Funded by ' + a.funders"></span>
+                            <span x-show="a.summary" class="mt-1 hidden text-sm/5 text-violet-900 sm:block" x-text="a.summary"></span>
+                        </span>
+                        <PhosphorIcon
+                            name="arrow-right"
+                            weight="bold"
+                            class="mt-0.5 text-violet-600 transition-transform group-hover:translate-x-0.5"
+                        />
+                    </a>
+                </li>
+            </template>
+        </ul>
+    </div>
+</aside>
+
+<style>
+    /* One entrance, once the visitor has had a moment to look at the page */
+    @media (prefers-reduced-motion: no-preference) {
+        .accelerator-notice {
+            animation: accelerator-notice-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.8s backwards;
+        }
+    }
+
+    @keyframes accelerator-notice-in {
+        from {
+            opacity: 0;
+            transform: translateY(1.5rem);
+        }
+    }
+</style>

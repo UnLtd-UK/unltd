@@ -40,7 +40,10 @@ export default function DisclosureComp({ item }) {
                                         className="h-4 w-1 flex-none rounded-full bg-violet-600"
                                         style={nested.accent ? { backgroundColor: nested.accent } : undefined}
                                     />
-                                    <span>{nested.name}</span>
+                                    <span>
+                                        {nested.name}
+                                        {nested.kind && <span className="block text-xs text-violet-400">Award programme</span>}
+                                    </span>
                                 </Disclosure.Button>
                             ))}
                         </React.Fragment>

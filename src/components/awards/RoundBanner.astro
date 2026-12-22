@@ -1,0 +1,127 @@
+---
+/**
+ * RoundBanner (Static Astro)
+ * Full-width banner showing application round status.
+ * Rendered at build time — rebuilt every ~2 hours via CI.
+ *
+ * States:
+ * - Closed:  slate — "Award Applications Closed"
+ * - Opening: indigo — "Award Applications Opening Soon"
+ * - Open:    emerald — "Award Applications Open"
+ * - Closing: amber/red — "Award Applications Closing Soon"
+ */
+import { resolveRounds, getRoundData, getRoundStatus } from "./round";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import RoundBadge from "@components/awards/RoundBadge.astro";
+import RoundCapacity from "@components/awards/RoundCapacity.astro";
+import RoundSubtitle from "@components/awards/RoundSubtitle.astro";
+import type { RoundEntry } from "@data/rounds.ts";
+
+interface Props {
+    eligibilityUrl?: string;
+    awardsUrl?: string;
+    /** Rounds to show; read from EmDash at build time when omitted. */
+    rounds?: RoundEntry[];
+}
+
+const {
+    eligibilityUrl = "/awards#apply",
+    awardsUrl = "/awards",
+    rounds: providedRounds,
+} = Astro.props;
+
+const rounds = await resolveRounds(providedRounds);
+
+const { currentRound, nextRound, devDateTime } = getRoundData(rounds);
+const { state, round: displayRound, urgency } =
+    getRoundStatus({ currentRound, nextRound, devDateTime });
+
+// Hide only when there's no round data at all
+const hidden = !displayRound;
+const showCapacity =
+    (state === "open" || state === "closing") && displayRound?.hasCapacity === true;
+
+// ─── Styling maps ───────────────────────────────────────────────────────
+const styleMap = {
+    opening: {
+        bar: "bg-linear-to-r from-indigo-500 to-indigo-400",
+        badge: "bg-indigo-500/20 text-indigo-400 ring-indigo-500/30",
+        // darker shade needed for WCAG AA contrast (4.5:1) with white CTA text
+        cta: "bg-indigo-600 hover:bg-indigo-500 text-white",
+    },
+    open: {
+        bar: "bg-linear-to-r from-emerald-500 to-emerald-400",
+        badge: "bg-emerald-500/20 text-emerald-400 ring-emerald-500/30",
+        cta: "bg-emerald-700 hover:bg-emerald-600 text-white",
+    },
+    closing: {
+        bar: urgency === "critical"
+            ? "bg-linear-to-r from-red-500 to-red-400"
+            : "bg-linear-to-r from-amber-500 to-amber-400",
+        badge: urgency === "critical"
+            ? "bg-red-500/20 text-red-400 ring-red-500/30"
+            : "bg-amber-500/20 text-amber-400 ring-amber-500/30",
+        cta: urgency === "critical"
+            ? "bg-red-600 hover:bg-red-500 text-white"
+            : "bg-amber-700 hover:bg-amber-600 text-white",
+    },
+    closed: {
+        bar: "bg-linear-to-r from-slate-500 to-slate-400",
+        badge: "bg-slate-500/20 text-slate-400 ring-slate-500/30",
+        cta: "bg-slate-600 hover:bg-slate-500 text-white",
+    },
+} as const;
+
+const s = styleMap[state] ?? styleMap.open;
+---
+
+{!hidden && (
+    <div class="relative overflow-hidden bg-linear-to-r from-violet-975 via-violet-900 to-violet-975 border-b border-violet-800/50">
+        <!-- Status indicator bar -->
+        <div class={`absolute top-0 left-0 right-0 h-1 ${s.bar}`} />
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <!-- Left: Status and round info -->
+                <div class="flex flex-col gap-2">
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <h3 class="text-base font-semibold text-white">
+                                Award Applications
+                            </h3>
+                            <RoundBadge rounds={rounds} />
+                        </div>
+
+                        <span class="hidden sm:inline text-violet-500">|</span>
+                        <RoundSubtitle rounds={rounds} />
+                    </div>
+                    {showCapacity && displayRound && (
+                        <RoundCapacity
+                            capacityPercentage={displayRound.capacityPercentage}
+                            hasCapacity={displayRound.hasCapacity}
+                            variant="banner"
+                        />
+                    )}
+                </div>
+
+                <!-- Right: CTA -->
+                <div class="flex items-center gap-3 shrink-0">
+                    <a
+                        href={eligibilityUrl}
+                        class={`inline-flex items-center gap-2 px-4 py-2 font-semibold rounded-lg text-sm transition-all duration-200 shadow-lg hover:shadow-xl hover:scale-105 ${s.cta}`}
+                    >
+                        <PhosphorIcon name="clipboard-text" weight="fill" class="text-xs" />
+                        Check Eligibility
+                    </a>
+                    <a
+                        href={awardsUrl}
+                        class="hidden lg:inline-flex items-center gap-1.5 text-sm font-medium text-amber-400 hover:text-amber-300 transition-colors"
+                    >
+                        View Awards
+                        <PhosphorIcon name="arrow-right" weight="bold" class="text-xs" />
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+)}
