@@ -97,6 +97,37 @@ const paragraphs = programme.subtitle
           >
             Find out where this funding comes from.
           </a>
+          {
+            programme.partners.length > 0 && (
+              <div class="mt-4 flex flex-col gap-4">
+                <p
+                  class={`text-xs tracking-widest uppercase font-bold ${styles.text2}`}
+                >
+                  In partnership with
+                </p>
+                <ul class="flex flex-wrap items-center gap-x-10 gap-y-6">
+                  {programme.partners.map((partner) => (
+                    <li class="flex items-center">
+                      {partner.logo ? (
+                        <img
+                          src={partner.logo.src}
+                          alt={partner.name}
+                          width={partner.logo.width ?? undefined}
+                          height={partner.logo.height ?? undefined}
+                          loading="lazy"
+                          class="h-10 w-auto max-w-44 object-contain sm:h-12"
+                        />
+                      ) : (
+                        <span class={`text-base font-bold ${styles.text}`}>
+                          {partner.name}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          }
         </div>
       </div>
     </div>

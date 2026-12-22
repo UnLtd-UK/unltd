@@ -13,33 +13,32 @@ const { styles, programme } = Astro.props as {
 <div class={`py-16 sm:py-24 ${styles.bg2}`}>
     <Container>
         <div class="mx-auto max-w-2xl lg:max-w-none">
-            <div class="text-center mb-12">
-                <p
-                    class={`mt-2 text-3xl font-bold tracking-tight ${styles.text} sm:text-4xl`}
-                >
-                    Stories & Media
-                </p>
-                <p
-                    class={`mt-4 text-lg leading-8 ${styles.text2} max-w-2xl mx-auto`}
-                >
-                    Discover stories of Award Winners from this programme
-                </p>
-            </div>
-
             {
-                programme.videos.length > 0 && (
-                    <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-                        {programme.videos.map((video) => (
-                            <Video video={video} styles={styles} />
-                        ))}
+                programme.content.length > 0 && (
+                    <div>
+                        <h2
+                            class={`text-2xl font-bold tracking-tight ${styles.text} sm:text-4xl ${styles.font}`}
+                        >
+                            About this programme
+                        </h2>
+                        <div class="mt-8">
+                            <PortableContent value={programme.content} />
+                        </div>
                     </div>
                 )
             }
 
             {
-                programme.content.length > 0 && (
-                    <div class="mt-12">
-                        <PortableContent value={programme.content} />
+                programme.videos.length > 0 && (
+                    <div
+                        class:list={[
+                            "grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3",
+                            programme.content.length > 0 && "mt-16",
+                        ]}
+                    >
+                        {programme.videos.map((video) => (
+                            <Video video={video} styles={styles} />
+                        ))}
                     </div>
                 )
             }
