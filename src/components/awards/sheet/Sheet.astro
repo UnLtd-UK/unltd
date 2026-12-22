@@ -493,8 +493,16 @@ const button =
             const key = keyOf(ref);
             let html = this.#cache.get(key);
             if (!html) {
-                html = fetch(`${KINDS[ref.kind].fragment}${encodeURIComponent(ref.slug)}`)
-                    .then((response) => (response.ok ? response.text() : null))
+                html = fetch(`${KINDS[ref.kind].fragment}${encodeURIComponent(ref.slug)}`, { redirect: "manual" })
+                    .then((response) => {
+                        // A fragment never redirects, except to a login page (such as Cloudflare Access on a preview, once
+                        // its session has ended), which a fetch cannot follow. The item's own page can: it signs in again.
+                        if (response.type === "opaqueredirect") {
+                            location.assign(pageOf(ref));
+                            return null;
+                        }
+                        return response.ok ? response.text() : null;
+                    })
                     .catch(() => null);
                 this.#cache.set(key, html);
                 void html.then((value) => value === null && this.#cache.delete(key));
