@@ -207,10 +207,10 @@ const button =
     import "./compare.ts";
 
     type Kind = "programme" | "grant" | "award";
-    type Ref = { kind: Kind; slug: string };
+    type Ref = { kind: Kind; slug: string; tab?: string };
 
     /** `base` is the page the sheet sits on, and `landed` marks a sheet that was open when the page was loaded. */
-    type SheetState = { kind?: Kind; sheet: string; expanded: boolean; base: string; landed?: boolean };
+    type SheetState = { kind?: Kind; sheet: string; expanded: boolean; base: string; landed?: boolean; tab?: string };
 
     // What differs between the things the sheet can show. To show something new, add it here and give it a
     // fragment route and a view (and the page that opens it expanded).
@@ -285,7 +285,7 @@ const button =
                 const state = history.state as SheetState | null;
                 if (state?.sheet) {
                     this.#base = state.base;
-                    void this.#open({ kind: state.kind ?? "programme", slug: state.sheet }, state.expanded);
+                    void this.#open({ kind: state.kind ?? "programme", slug: state.sheet, tab: state.tab }, state.expanded);
                     return;
                 }
                 const ref = this.#hashRef();
@@ -306,7 +306,7 @@ const button =
                 );
                 this.#dialog.removeAttribute("data-landed");
                 this.#dialog.showModal();
-                this.#activate("about");
+                this.#activate(location.hash === "#eligibility" ? "eligibility" : "about");
                 return;
             }
 
@@ -387,11 +387,13 @@ const button =
             if (shift) pill.style.transform = `translateX(${Math.round(shift)}px)`;
         }
 
-        // The #fragment of the address, unless it points at something on the page (such as #apply): then it names what to
+        // The #fragment of the address, unless it points at something on the page (such as #faq): then it names what to
         // open. It is the full address after /awards: programmes/<slug>, grants/<slug>, or just an award's <slug>.
         #hashRef(): Ref | null {
             const hash = decodeURIComponent(location.hash.slice(1));
             if (!hash || document.getElementById(hash)) return null;
+            // The awards island may not have mounted its section anchors yet.
+            if (["how-applying-works", "our-award-winners", "application-assistance"].includes(hash)) return null;
             const kinds = Object.keys(KINDS) as Kind[];
             for (const kind of kinds) {
                 const prefix = KINDS[kind].hash;
@@ -406,7 +408,7 @@ const button =
             if (!link) return null;
             for (const kind of Object.keys(KINDS) as Kind[]) {
                 const slug = link.dataset[KINDS[kind].trigger];
-                if (slug) return { kind, slug };
+                if (slug) return { kind, slug, tab: link.dataset.sheetTab };
             }
             return null;
         }
@@ -421,7 +423,7 @@ const button =
             const expanded = switching && this.#dialog.dataset.expanded === "true";
             if (!switching) this.#base = location.pathname + location.search;
             history.pushState(
-                { kind: ref.kind, sheet: ref.slug, expanded, base: this.#base } satisfies SheetState,
+                { kind: ref.kind, sheet: ref.slug, tab: ref.tab, expanded, base: this.#base } satisfies SheetState,
                 "",
                 expanded ? pageOf(ref) : `${this.#base}${hashOf(ref)}`,
             );
@@ -451,7 +453,7 @@ const button =
             if (!updateUrl || !this.#ref) return;
             const state = history.state as SheetState | null;
             history.replaceState(
-                { kind: this.#ref.kind, sheet: this.#ref.slug, expanded, base: this.#base, landed: state?.landed } satisfies SheetState,
+                { kind: this.#ref.kind, sheet: this.#ref.slug, tab: this.#ref.tab, expanded, base: this.#base, landed: state?.landed } satisfies SheetState,
                 "",
                 expanded ? pageOf(this.#ref) : `${this.#base}${hashOf(this.#ref)}`,
             );
@@ -463,9 +465,13 @@ const button =
             this.#ref = ref;
             this.#setExpanded(expanded);
             if (!this.#dialog.open) this.#dialog.showModal();
-            if (this.#shown === keyOf(ref)) return;
+            if (this.#shown === keyOf(ref)) {
+                this.#showTab(ref);
+                return;
+            }
 
             const loadId = ++this.#loadId;
+            this.#shown = "";
             this.#body.innerHTML = SKELETON;
             const html = await this.#load(ref);
             if (loadId !== this.#loadId) return;
@@ -475,7 +481,11 @@ const button =
                 html ??
                 `<div class="px-6 pt-28 pb-12 @3xl:px-10"><p class="text-lg text-violet-100">This ${KINDS[ref.kind].name} could not be loaded.</p>
                 <a class="mt-4 inline-block font-semibold text-violet-300 underline" href="${pageOf(ref)}">Open its page</a></div>`;
-            this.#activate("about");
+            this.#showTab(ref);
+        }
+
+        #showTab(ref: Ref) {
+            this.#activate(ref.tab ?? "about");
             this.#scroller.scrollTop = 0;
         }
 

@@ -144,6 +144,11 @@ export default defineConfig({
     provider: cacheCloudflare(),
   },
   vite: {
+    // Drafts show only in a preview build (WORKER_NAME is only set for those) that asks for them, never in
+    // the production build: see src/lib/drafts-mode.ts
+    define: {
+      __PREVIEW_DRAFTS__: JSON.stringify(Boolean(process.env.WORKER_NAME) && process.env.PREVIEW_DRAFTS === "1"),
+    },
     plugins: [tailwindcss(), stubCloudflareWorkersInPrerender, skipEmdashMiddlewareInPrerender],
     ssr: {
       noExternal: ['react', 'react-dom']

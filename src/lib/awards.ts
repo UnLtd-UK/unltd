@@ -22,8 +22,9 @@ export interface AwardRound {
   closes: string
   applicationLimit: number
   applicationsReceived: number
-  // Where this round is applied for. Rounds without a route have no apply button.
-  route?: { name: string; url: string }
+  // Where this round is applied for. Rounds without a route have no apply button. Where the eligibility
+  // check is a separate step from the application, it can be done before the round opens.
+  route?: { name: string; url: string; eligibilityAnytime?: boolean }
   // What happens after applications close, up to the day every decision has been sent.
   stages: RoundStages
 }
@@ -45,6 +46,43 @@ export interface Catalogue {
 }
 
 export const roundTitle = (round: AwardRound) => round.round
+
+/** Whether a route keeps the eligibility check apart from the application, from where each is done. */
+export const separateEligibility = (data: Record<string, unknown>) => {
+  const where = String(data.eligibility_where ?? "").trim()
+  const applyWhere = String(data.apply_where ?? "").trim()
+  return where !== "" && applyWhere !== "" && where !== applyWhere
+}
+
+/**
+ * Whether the eligibility check can be started for a round, and if not yet, from when.
+ *
+ * It can while the round is open. Where the check is a step of its own (see separateEligibility) it can
+ * also be done before the round opens, but only in the next round on that route: while an earlier round
+ * on the same route is open or yet to open, people check for that one, so a later round's check waits
+ * until applications close in the earlier one (or it fills up and closes early). `from` is the moment
+ * that happens, when it is known.
+ */
+export function eligibilityCheck(
+  round: AwardRound,
+  rounds: AwardRound[],
+  now = currentTime(),
+): { can: boolean; from?: string } {
+  if (!round.route) return { can: false }
+  const { state } = getRoundStatus(round, now)
+  if (state === "open") return { can: true }
+  if (state !== "upcoming" || !round.route.eligibilityAnytime) return { can: false }
+
+  const ahead = rounds.filter(
+    (other) =>
+      other.roundId !== round.roundId &&
+      other.route?.url === round.route!.url &&
+      other.opens < round.opens &&
+      getRoundStatus(other, now).state !== "closed",
+  )
+  if (ahead.length === 0) return { can: true }
+  return { can: false, from: ahead.map((other) => other.closes).sort().at(-1) }
+}
 
 export interface RoundGroup {
   round: AwardRound
