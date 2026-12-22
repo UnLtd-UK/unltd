@@ -25,7 +25,7 @@ export default function HopeMapDialog({ open, onClose, entries }: HopeMapDialogP
                 <div className="flex min-h-full items-center justify-center p-4">
                     <DialogPanel
                         transition
-                        className="w-full max-w-6xl transform rounded-2xl bg-violet-975 p-6 shadow-2xl ring-1 ring-violet-700/50 transition-all data-closed:scale-95 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"
+                        className="w-full max-w-6xl transform rounded-2xl bg-violet-950 p-6 shadow-2xl ring-1 ring-violet-700/50 transition-all data-closed:scale-95 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"
                     >
                         {/* Header */}
                         <div className="mb-4 flex items-center justify-between">

@@ -1,5 +1,4 @@
-import type { CacheHint } from "emdash";
-import { getEmDashEntry } from "./drafts.ts";
+import { getEmDashEntry, type CacheHint } from "emdash";
 import type { Award } from "../data/awards.ts";
 import { STAGES } from "./application-stages.ts";
 import { getAwards } from "./awards-runtime.ts";

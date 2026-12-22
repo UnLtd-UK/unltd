@@ -1,14 +1,13 @@
 import type { APIRoute } from "astro";
 import { getAllPosts, postYears } from "@lib/posts-runtime";
 import { getPageSlugs } from "@lib/pages-runtime";
+import { getAcceleratorSlugs } from "@lib/accelerators-runtime";
 import { getResourceGroups } from "@lib/resources-runtime";
 import { getAllEmails } from "@lib/emails-runtime";
 import { getAllNewsletters } from "@lib/newsletters-runtime";
-import { getAwards } from "@lib/awards-runtime";
-import { getGrants } from "@lib/grants-runtime";
 import { getProgrammeSlugs } from "@lib/programmes-runtime";
 
-// The blog, CMS pages, resources, programmes, grants, awards, newsletters and contact pages are rendered on demand, so the sitemap integration
+// The blog, CMS pages, resources, programmes, newsletters and contact pages are rendered on demand, so the sitemap integration
 // can't see them at build time. This lists them from EmDash; the integration
 // links to it from sitemap-index.xml (see `customSitemaps` in astro.config.mjs).
 export const prerender = false;
@@ -20,36 +19,33 @@ export const GET: APIRoute = async ({ site, cache }) => {
   const [
     { posts, cacheHints: postHints },
     { pages, cacheHints: pageHints },
+    { slugs: acceleratorSlugs, cacheHints: acceleratorHints },
     { groups, cacheHints: resourceHints },
     { emails, cacheHints: emailHints },
     { newsletters, cacheHints: newsletterHints },
     { slugs: programmeSlugs, cacheHints: programmeHints },
-    { grants, cacheHints: grantHints },
-    { awards, cacheHints: awardHints },
   ] = await Promise.all([
     getAllPosts(),
     getPageSlugs(),
+    getAcceleratorSlugs(),
     getResourceGroups(),
     getAllEmails(),
     getAllNewsletters(),
     getProgrammeSlugs(),
-    getGrants(),
-    getAwards(),
   ]);
   if (cache?.enabled) {
-    [...postHints, ...pageHints, ...resourceHints, ...emailHints, ...newsletterHints, ...programmeHints, ...grantHints, ...awardHints].forEach((hint) => cache.set(hint));
+    [...postHints, ...pageHints, ...acceleratorHints, ...resourceHints, ...emailHints, ...newsletterHints, ...programmeHints].forEach((hint) => cache.set(hint));
     cache.set({ maxAge: 3600, swr: 86400 });
   }
 
   const origin = String(site).replace(/\/$/, "");
   const urls: { path: string; lastmod?: string | null }[] = [
     ...pages.map((page) => ({ path: `/${page.slug}`, lastmod: page.updatedAt })),
+    ...acceleratorSlugs.map((slug) => ({ path: `/accelerators/${slug}` })),
     { path: "/resources" },
     // Hidden groups are only reachable by direct link, so they are left out.
     ...groups.filter((group) => !group.hidden).flatMap((group) => group.resources.map((resource) => ({ path: resource.href }))),
-    ...programmeSlugs.map((slug) => ({ path: `/awards/programmes/${slug}` })),
-    ...grants.map((grant) => ({ path: `/awards/grants/${grant.slug}` })),
-    ...awards.map((award) => ({ path: `/awards/${award.slug}` })),
+    ...programmeSlugs.map((slug) => ({ path: `/awards/${slug}` })),
     { path: "/contact" },
     ...emails.map((email) => ({ path: `/contact/${email.slug}` })),
     { path: "/newsletters" },

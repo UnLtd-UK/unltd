@@ -1,5 +1,4 @@
-import type { CacheHint } from "emdash";
-import { getEmDashCollection, getEmDashReferences } from "./drafts.ts";
+import { getEmDashCollection, getEmDashReferences, type CacheHint } from "emdash";
 
 // Helpers for reading collections straight from EmDash's database in the
 // Worker. Do not import this from a prerendered page.

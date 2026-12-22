@@ -5,9 +5,7 @@ import {
   createEmDashClient,
   referenceChildIds,
 } from "../lib/emdash.ts";
-import type { Accent } from "../lib/accent.ts";
-import type { Partner } from "../lib/partners.ts";
-import { programmeBody, toProgrammeEntry, toService } from "../lib/programme-entry.ts";
+import { toProgrammeEntry, toService } from "../lib/programme-entry.ts";
 
 export interface ProgrammeImage {
   /** Absolute URL of the file on the EmDash site. */
@@ -23,15 +21,6 @@ export interface ProgrammeService {
   subtitle: string;
   /** Phosphor icon (name or class string) for PhosphorIcon, or "" when the icon is unknown. */
   icon: string;
-  /** How long the programme gives this support for, such as "12 months", or "" when it isn't set. */
-  duration: string;
-}
-
-/** One row of a programme's eligibility criteria. */
-export interface ProgrammeCriterion {
-  label: string;
-  /** "Yes", "No", or the requirement in words. */
-  requirement: string;
 }
 
 export interface ProgrammeVideo {
@@ -51,19 +40,6 @@ export interface ProgrammeEntry {
   /** The first paragraph of the introduction, for cards and meta descriptions. */
   summary: string;
   image: ProgrammeImage | null;
-  /** The name picked in the "Colour" field (such as "Amber"), or "" when none is. */
-  colour: string;
-  /** The organisations behind the programme, in the order chosen in EmDash. */
-  partners: Partner[];
-  accent: Accent;
-  /** Ticked "Show in site notice": promoted in the status bar on every page. */
-  inNotice: boolean;
-  /** Ticked "Show in the top bar": a small card for it in the status bar itself, always in view. */
-  inBar: boolean;
-  /** When the programme runs. Dates are ISO (only the month and year matter), or null when not set. */
-  runs: { start: string | null; end: string | null; indefinitely: boolean };
-  entrepreneurCriteria: ProgrammeCriterion[];
-  ventureCriteria: ProgrammeCriterion[];
   services: ProgrammeService[];
   /** Linked images in the content (thumbnail + YouTube link), shown as videos. */
   videos: ProgrammeVideo[];
@@ -94,7 +70,7 @@ async function fetchProgrammes(): Promise<ProgrammeEntry[]> {
   const programmes: ProgrammeEntry[] = [];
   for (const item of items) {
     const slug = String(item.slug).trim();
-    const blocks = absoluteMediaUrls(programmeBody(item.data));
+    const blocks = absoluteMediaUrls((item.data.content as PortableTextBlock[] | null) ?? []);
     programmes.push(toProgrammeEntry(item, slug, await fetchServices(item.id), blocks, EMDASH_URL));
   }
 

@@ -1,94 +1,33 @@
 ---
 import Award from "@components/awards/Award.astro";
-import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { Award as AwardEntry } from "@data/awards";
-import { listedAwards } from "@lib/award-entry";
-import type { PastProgramme } from "@lib/programmes-runtime";
 
 interface Props {
     awards: AwardEntry[];
-    /** Closed programmes, most recent first. */
-    pastProgrammes: PastProgramme[];
 }
 
-const awards = listedAwards(Astro.props.awards);
-const { pastProgrammes } = Astro.props;
-
-// Up to four cards sit in one row at the width they have when there are four, centred; more than four
-// wrap into rows of the same size (5 as 3 and 2, 6 as 3 and 3), so the last row is never a stray card.
-const GAP = "2.5rem";
-const perRow = awards.length <= 4 ? Math.max(awards.length, 1) : Math.ceil(awards.length / Math.ceil(awards.length / 4));
-const rowWidth = `calc((100% - 3 * ${GAP}) / 4 * ${perRow} + ${perRow - 1} * ${GAP})`;
-const cardWidth = `calc((100% - ${perRow - 1} * ${GAP}) / ${perRow})`;
+const { awards } = Astro.props;
 ---
 
 <div class="relative mx-auto max-w-2xl lg:max-w-7xl">
     <div class="text-center mb-16">
-        <h2 class="flex items-center justify-center gap-3 text-3xl md:text-4xl font-bold text-violet-900 dark:text-violet-100 mb-4">
-            <PhosphorIcon name="medal" weight="bold" class="text-[0.7em] text-violet-500 dark:text-violet-400" />
+        <h2
+            class="text-3xl md:text-4xl font-bold text-violet-900 dark:text-violet-100 mb-4"
+        >
             Our Awards
         </h2>
-        <p class="text-lg text-violet-700 dark:text-violet-300 max-w-2xl mx-auto">
-            The right Award helps you get started or grow. Each one has its own
-            eligibility criteria, such as your age, how long your social venture
-            has been trading, or its area of focus. The eligibility checker
-            matches you to the most suitable Award.
+        <p
+            class="text-lg text-violet-700 dark:text-violet-300 max-w-2xl mx-auto"
+        >
+            The right Award will help you get started or grow and different
+            Awards have eligibility and suitability criteria. For instance, the
+            age of your social venture, how long you have been trading, your
+            location or your area of focus. The eligibility checker helps by
+            matching you to the most suitable Award and programme.
         </p>
-        <!-- The checker is what most visitors need, so it is the main button; comparing is the other way in. The id is the address the comparison opens at, so the sheet leaves it alone. -->
-        <div id="eligibility-criteria" class="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <a
-                href="#apply"
-                class="inline-flex items-center gap-2 rounded-full bg-amber-500 px-6 py-3 text-base font-bold text-amber-950 transition-colors hover:bg-amber-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
-            >
-                <PhosphorIcon name="check-circle" weight="bold" />
-                Take the eligibility checker
-            </a>
-            <a
-                href="/awards/eligibility-criteria"
-                data-compare-trigger
-                class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-5 py-3 text-base font-semibold text-violet-50 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
-            >
-                <PhosphorIcon name="table" weight="bold" class="text-violet-300" />
-                Compare eligibility criteria
-            </a>
-        </div>
-        {pastProgrammes.length > 0 && (
-        <details data-past-programmes class="group relative mt-4 inline-block text-left">
-            <summary
-                class="inline-flex cursor-pointer list-none items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-violet-300 transition-colors hover:text-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 [&::-webkit-details-marker]:hidden"
-            >
-                Past programmes
-                <PhosphorIcon name="caret-down" weight="bold" class="transition-transform group-open:rotate-180" />
-            </summary>
-            <ul class="absolute left-1/2 z-10 mt-2 w-56 -translate-x-1/2 overflow-hidden rounded-2xl border border-white/15 bg-violet-950 p-1 shadow-xl">
-                {pastProgrammes.map((programme) => (
-                    <li>
-                        <a href={`/awards/programmes/${programme.slug}`} data-programme-sheet={programme.slug} class="block rounded-xl px-4 py-2 text-sm font-medium text-violet-50 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-violet-300">{programme.title}</a>
-                    </li>
-                ))}
-            </ul>
-        </details>
-        )}
     </div>
 
-    <div
-        class="grid grid-cols-1 gap-10 lg:mx-auto lg:flex lg:w-(--row-width) lg:flex-wrap lg:justify-center"
-        style={`--row-width: ${rowWidth}; --card-width: ${cardWidth}`}
-    >
-        {awards.map((award) => (
-            <div class="flex *:min-w-0 *:flex-1 lg:w-(--card-width)">
-                <Award {...award} />
-            </div>
-        ))}
+    <div class="grid grid-cols-1 gap-10 lg:grid-cols-4">
+        {awards.map((award) => <Award {...award} />)}
     </div>
 </div>
-
-<script>
-    // The sheet slides out over the page, so the list closes behind it
-    document.addEventListener("click", (event) => {
-        const target = event.target as Element;
-        for (const list of document.querySelectorAll<HTMLDetailsElement>("details[data-past-programmes][open]")) {
-            if (target.closest("a[data-programme-sheet]") || !list.contains(target)) list.open = false;
-        }
-    });
-</script>

@@ -1,5 +1,4 @@
-import type { CacheHint } from "emdash";
-import { getEmDashCollection } from "./drafts.ts";
+import { getEmDashCollection, type CacheHint } from "emdash";
 import type { FaqEntry } from "../data/faq.ts";
 
 // Reads FAQs straight from EmDash's database in the Worker. Do not import this

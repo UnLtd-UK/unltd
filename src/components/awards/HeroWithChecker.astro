@@ -7,7 +7,7 @@ import { benefits, checkerUrl } from "@data/eligibilityChecker";
 const typeformEmbedUrl = `${checkerUrl}?typeform-embed=embed-widget`;
 
 const hero = {
-    eyebrow: "Grants and programmes for social entrepreneurs",
+    eyebrow: "For social entrepreneurs",
     title: "Awards",
     description:
         "You have an idea, or you are already creating positive social impact with your venture and are looking to develop. We combine funding and support specifically tailored to you.",
@@ -16,14 +16,14 @@ const hero = {
 const navCards = [
     {
         href: "#our-award-winners",
-        icon: "users-three",
+        icon: "medal",
         title: "Our Award Winners",
         description:
             "Meet the inspiring entrepreneurs who have received our Awards.",
     },
     {
         href: "#our-awards",
-        icon: "medal",
+        icon: "trophy",
         title: "Our Awards",
         description: "Explore our Starting Up and Scaling Up Awards.",
     },
@@ -35,7 +35,7 @@ const navCards = [
     },
     {
         href: "#apply",
-        icon: "cursor-click",
+        icon: "chats-teardrop",
         title: "Apply now",
         description: "First, take our eligibility checker.",
     },
@@ -49,6 +49,13 @@ const navCards = [
 ];
 
 const usefulResources = [
+    {
+        href: "/awards/eligibility-criteria",
+        icon: "check-circle",
+        title: "Eligibility Criteria",
+        description:
+            "Check through the eligibility criteria before you take the Eligibility Checker.",
+    },
     {
         href: "/equity-commitments",
         icon: "hand-heart",
@@ -85,11 +92,9 @@ const checker = {
         <p class="text-base font-semibold leading-7 text-amber-500">
             {hero.eyebrow}
         </p>
-        <!-- The medal is the Awards' icon in the menu, so it is the page's too: quiet, in the same violet as the cards' icons -->
         <h1
-            class="mt-2 flex items-center gap-3 text-4xl font-bold tracking-tight text-violet-100 sm:text-5xl lg:text-6xl"
+            class="mt-2 text-4xl font-bold tracking-tight text-violet-100 sm:text-5xl lg:text-6xl"
         >
-            <PhosphorIcon name="medal" weight="bold" class="shrink-0 text-[0.6em] text-violet-400" />
             {hero.title}
         </h1>
         <p
@@ -167,7 +172,7 @@ const checker = {
     <!-- Right: Eligibility Checker -->
     <div class="lg:sticky lg:top-8">
         <div
-            class="bg-violet-975 rounded-2xl overflow-hidden shadow-2xl border border-violet-100"
+            class="bg-violet-950 rounded-2xl overflow-hidden shadow-2xl border border-violet-100"
         >
             <div
                 class="bg-violet-100 px-4 py-2.5 border-b border-violet-100 flex items-center justify-between"
@@ -194,7 +199,7 @@ const checker = {
                 </a>
             </div>
 
-            <div class="relative bg-violet-975 h-[70vh] min-h-125">
+            <div class="relative bg-violet-950 h-[70vh] min-h-125">
                 <EmbedLoader
                     client:load
                     src={typeformEmbedUrl}

@@ -30,7 +30,7 @@ function isAtCapacity(round: ProcessedRound): boolean {
 }
 
 function getStatusBadgeClass(round: ProcessedRound): string {
-    // Shades picked so white badge text keeps 4.5:1 contrast against the violet-975 card at 80% opacity
+    // Shades picked so white badge text keeps 4.5:1 contrast against the violet-950 card at 80% opacity
     if (round.isUpcoming)
         return "bg-indigo-500/80 text-white border border-indigo-400/50";
     if (round.isOpen && !isAtCapacity(round))
@@ -85,7 +85,7 @@ const hasRounds = allRounds && allRounds.length > 0;
 
 {
     hasRounds && (
-        <div class="bg-violet-975 text-white rounded-2xl p-6 md:p-8">
+        <div class="bg-violet-950 text-white rounded-2xl p-6 md:p-8">
             <h3 class="text-xl font-bold mb-6 text-violet-100 flex items-center gap-2">
                 <PhosphorIcon
                     name="calendar-dots" weight="fill"

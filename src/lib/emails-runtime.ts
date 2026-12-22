@@ -1,5 +1,4 @@
-import { type CacheHint, type EditProxy } from "emdash";
-import { getEmDashCollection, getEmDashEntry } from "./drafts.ts";
+import { getEmDashCollection, getEmDashEntry, type CacheHint, type EditProxy } from "emdash";
 
 // Reads the "Emails" collection (slug "forms") straight from EmDash's database
 // in the Worker, so the contact pages are rendered on demand and never need a

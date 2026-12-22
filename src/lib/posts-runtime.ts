@@ -1,5 +1,4 @@
-import { type CacheHint, type EditProxy } from "emdash";
-import { getEmDashCollection, getEmDashEntry } from "./drafts.ts";
+import { getEmDashCollection, getEmDashEntry, type CacheHint, type EditProxy } from "emdash";
 import { postYear } from "@utils/post-format";
 import type { PostAuthor, PostEntry, PostImage } from "@data/posts";
 

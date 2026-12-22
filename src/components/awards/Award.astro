@@ -1,12 +1,11 @@
 ---
 import PhosphorIcon from "@components/PhosphorIcon.astro";
-import { accentFor } from "@lib/accent";
+import type { EligibilityCriteria } from "@data/awards";
 
 interface Programme {
     name: string;
     slug: string;
-    /** The name picked in the programme's "Colour" field, such as "Amber". */
-    colour?: string;
+    colour?: "amber" | "purple" | string;
     description?: string;
 }
 
@@ -19,65 +18,80 @@ interface ProgrammeService {
 type GrantUsability = Record<string, boolean>;
 
 interface AwardProps {
-    slug: string;
-    /** Starting Up awards are the light cards, the rest the dark ones. */
-    stage: "starting-up" | "scaling-up";
+    code: string;
     name: string;
     description: string;
-    /** The grant's address; the grant block opens the grant when it has one. */
-    grantSlug?: string;
     grant: number;
     programme: Programme;
     grantUsability: GrantUsability;
     programmeServices: ProgrammeService[];
+    eligibility?: EligibilityCriteria;
 }
 
 const {
-    slug,
-    stage,
+    code,
     name,
     description,
-    grantSlug,
     grant,
     programme,
     grantUsability,
     programmeServices,
+    eligibility,
 } = Astro.props as AwardProps;
 
-// Determine if this is a Starting Up award (lighter) or Scaling Up award (darker)
-const isStartingUp = stage === "starting-up";
+// Theme tokens for programme colours on different card backgrounds
+const colourThemes = {
+    // Amber on light background (Starting Up cards)
+    "amber-light": {
+        badgeBg: "bg-amber-100 dark:bg-amber-100",
+        badgeText: "text-amber-800 dark:text-amber-800",
+        badgeRing: "ring-1 ring-amber-600/20 dark:ring-amber-600/20",
+        serviceItemText: "text-amber-700 dark:text-amber-700",
+        descriptionText: "text-amber-700 dark:text-amber-700",
+        hoverBg: "hover:bg-amber-50 dark:hover:bg-amber-50",
+    },
+    // Amber on dark background (Scaling Up cards)
+    "amber-dark": {
+        badgeBg: "bg-amber-500/20 dark:bg-amber-500/20",
+        badgeText: "text-amber-400 dark:text-amber-400",
+        badgeRing: "ring-1 ring-amber-400/30 dark:ring-amber-400/30",
+        serviceItemText: "text-amber-400 dark:text-amber-400",
+        descriptionText: "text-amber-400 dark:text-amber-400",
+        hoverBg: "hover:bg-amber-500/10 dark:hover:bg-amber-500/10",
+    },
+    // Purple on light background (Starting Up cards)
+    "purple-light": {
+        badgeBg: "bg-purple-100 dark:bg-purple-100",
+        badgeText: "text-purple-800 dark:text-purple-800",
+        badgeRing: "ring-1 ring-purple-600/20 dark:ring-purple-600/20",
+        serviceItemText: "text-purple-700 dark:text-purple-700",
+        descriptionText: "text-purple-700 dark:text-purple-700",
+        hoverBg: "hover:bg-purple-50 dark:hover:bg-purple-50",
+    },
+    // Purple on dark background (Scaling Up cards)
+    "purple-dark": {
+        badgeBg: "bg-purple-500/20 dark:bg-purple-500/20",
+        badgeText: "text-purple-300 dark:text-purple-300",
+        badgeRing: "ring-1 ring-purple-400/30 dark:ring-purple-400/30",
+        serviceItemText: "text-purple-300 dark:text-purple-300",
+        descriptionText: "text-purple-300 dark:text-purple-300",
+        hoverBg: "hover:bg-purple-500/10 dark:hover:bg-purple-500/10",
+    },
+} as const;
 
+// Determine if this is a Starting Up award (lighter) or Scaling Up award (darker)
+const isStartingUp = code.startsWith("st");
+
+// Select the appropriate theme based on programme colour and card background
 // The heading breaks before the programme name, and keeps anything an editor adds after it.
 const programmeName = programme?.name ?? "";
 const programmeAt = programmeName ? name.indexOf(programmeName) : -1;
 const headingFirst = programmeAt === -1 ? name : name.slice(0, programmeAt).trim();
 const headingSecond = programmeAt === -1 ? "" : name.slice(programmeAt).trim();
 
-// The programme's "Colour" field, as the --a-* shades that the classes below read
-const accentStyle = Object.entries(accentFor(programme?.colour))
-    .map(([shade, color]) => `--a-${shade}: ${color}`)
-    .join("; ");
-
-// Programme colours on the light (Starting Up) and dark (Scaling Up) cards
-const theme = isStartingUp
-    ? {
-          badgeBg: "bg-(--a-100)",
-          badgeText: "text-(--a-800)",
-          badgeRing: "ring-1 ring-(--a-600)/20",
-          serviceItemText: "text-(--a-700)",
-          descriptionText: "text-(--a-700)",
-          hoverBg: "hover:bg-(--a-50)",
-          grantHoverBg: "hover:bg-gray-100",
-      }
-    : {
-          badgeBg: "bg-(--a-500)/20",
-          badgeText: "text-(--a-300)",
-          badgeRing: "ring-1 ring-(--a-400)/30",
-          serviceItemText: "text-(--a-300)",
-          descriptionText: "text-(--a-300)",
-          hoverBg: "hover:bg-(--a-500)/10",
-          grantHoverBg: "hover:bg-white/10",
-      };
+const themeKey =
+    `${programme?.colour ?? "amber"}-${isStartingUp ? "light" : "dark"}` as keyof typeof colourThemes;
+const theme = colourThemes[themeKey] ?? colourThemes["amber-light"];
 
 const grantFormatted = new Intl.NumberFormat("en-GB", {
     style: "currency",
@@ -109,16 +123,14 @@ const excludedText = isStartingUp ? "text-red-800" : "text-red-200";
 const includedText = isStartingUp ? "text-emerald-800" : "text-emerald-200";
 const dividerBorder = isStartingUp ? "border-gray-200" : "border-white/10";
 
-// The grant block opens the grant in the sheet, as the programme block opens the programme
-const GrantBlock = grantSlug ? "a" : "div";
-const grantBlock = grantSlug
-    ? {
-          href: `/awards/grants/${grantSlug}`,
-          "data-grant-sheet": grantSlug,
-          class: `group block -mx-2 px-5 py-2 rounded-xl transition-colors ${theme.grantHoverBg}`,
-      }
-    : {};
-
+// Extract age eligibility for display on the card
+const ageValue = eligibility?.age;
+const ageLabel =
+    typeof ageValue === "string"
+        ? ageValue
+        : Array.isArray(ageValue)
+          ? ageValue.join(", ")
+          : null;
 ---
 
 <div
@@ -127,7 +139,7 @@ const grantBlock = grantSlug
     <div
         class="grid grid-cols-1 rounded-4xl p-2 py-2 shadow-md shadow-black/5 dark:shadow-none"
     >
-        <div class:list={["rounded-3xl py-3", cardBg, cardShadow, cardRing]} style={accentStyle}>
+        <div class:list={["rounded-3xl py-3", cardBg, cardShadow, cardRing]}>
             <!-- Section 1: Award Name -->
             <div class="p-6 pb-4">
                 <h2 class:list={["text-md font-semibold", headingText]}>
@@ -145,11 +157,10 @@ const grantBlock = grantSlug
 
             <!-- Section 2: Grant Information -->
             <div class="p-6">
-                <p class:list={["text-xs uppercase", labelText]}>Grant</p>
-
-                <GrantBlock {...grantBlock}>
                 <div class="flex flex-col gap-1">
-                    <p class:list={["text-sm", labelText]}>Up to</p>
+                    <div class:list={["text-xs uppercase", labelText]}>
+                        <p>Up to</p>
+                    </div>
                     <div class:list={["text-5xl font-semibold", grantText]}>
                         {grantFormatted}
                     </div>
@@ -182,7 +193,6 @@ const grantBlock = grantSlug
                         </ul>
                     </div>
                 </div>
-                </GrantBlock>
             </div>
 
             <div
@@ -196,8 +206,7 @@ const grantBlock = grantSlug
                 <p class:list={["text-xs uppercase", labelText]}>Programme</p>
 
                 <a
-                    href={`/awards/programmes/${programme.slug}`}
-                    data-programme-sheet={programme.slug}
+                    href={`/awards/${programme.slug}`}
                     class={`group block mb-4 -mx-2 px-5 py-2 rounded-xl transition-colors ${theme.hoverBg}`}
                 >
                     <div class="flex items-center gap-2 mt-2">
@@ -228,7 +237,7 @@ const grantBlock = grantSlug
                                 headingText,
                             ]}
                         >
-                            Support:
+                            Award includes:
                         </h3>
                         <ul class="space-y-2">
                             {
@@ -266,15 +275,32 @@ const grantBlock = grantSlug
                         isStartingUp ? "text-gray-600" : "text-gray-400",
                     ]}
                 >
+                    {
+                        ageLabel && (
+                            <>
+                                You must be{" "}
+                                <span
+                                    class:list={[
+                                        "font-semibold",
+                                        isStartingUp
+                                            ? "text-violet-600"
+                                            : "text-violet-400",
+                                    ]}
+                                >
+                                    {ageLabel}
+                                </span>
+                                .{" "}
+                            </>
+                        )
+                    }
                     <a
-                        href={`/awards/${slug}`}
-                        data-award-sheet={slug}
+                        href={`/awards/eligibility-criteria#${code}`}
                         class:list={[
                             "underline transition-colors",
                             isStartingUp
                                 ? "text-violet-600 hover:text-violet-800"
                                 : "text-violet-400 hover:text-violet-300",
-                        ]}>View eligibility criteria</a
+                        ]}>View full eligibility criteria</a
                     >
                 </p>
             </div>

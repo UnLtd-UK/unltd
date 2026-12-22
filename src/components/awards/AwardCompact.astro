@@ -1,6 +1,7 @@
 ---
 import Award from "./Award.astro";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
+import type { EligibilityCriteria } from "@data/awards";
 
 interface Programme {
     name: string;
@@ -18,25 +19,25 @@ interface ProgrammeService {
 type GrantUsability = Record<string, boolean>;
 
 interface AwardProps {
-    slug: string;
-    stage: "starting-up" | "scaling-up";
+    code: string;
     name: string;
     description: string;
     grant: number;
     programme: Programme;
     grantUsability: GrantUsability;
     programmeServices: ProgrammeService[];
+    eligibility?: EligibilityCriteria;
 }
 
 const {
-    slug,
-    stage,
+    code,
     name,
     description,
     grant,
     programme,
     grantUsability,
     programmeServices,
+    eligibility,
 } = Astro.props as AwardProps;
 
 // Reuse the same theme logic as Award.astro
@@ -90,8 +91,8 @@ const labelText = isStartingUp ? "text-gray-500" : "text-gray-400";
 const grantText = isStartingUp ? "text-violet-950" : "text-white";
 const hintText = isStartingUp ? "text-violet-600" : "text-violet-400";
 
-const dialogId = `award-dialog-${slug}`;
-const triggerId = `award-trigger-${slug}`;
+const dialogId = `award-dialog-${code}`;
+const triggerId = `award-trigger-${code}`;
 ---
 
 <div class="award-compact-wrapper">
@@ -173,14 +174,14 @@ const triggerId = `award-trigger-${slug}`;
 
             <!-- Full Award Card -->
             <Award
-                slug={slug}
-                stage={stage}
+                code={code}
                 name={name}
                 description={description}
                 grant={grant}
                 programme={programme}
                 grantUsability={grantUsability}
                 programmeServices={programmeServices}
+                eligibility={eligibility}
             />
         </div>
     </dialog>
