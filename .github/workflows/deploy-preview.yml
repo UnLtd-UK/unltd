@@ -52,7 +52,7 @@ jobs:
           # does, to see what is due to go live. The preview is public on workers.dev, so list a branch only
           # while there is nothing in EmDash that must stay private. The preview says it is showing drafts
           # and is not indexed.
-          PREVIEW_DRAFTS: ${{ contains(fromJSON('["feature/new-awards"]'), github.ref_name) && '1' || '' }}
+          PREVIEW_DRAFTS: ${{ contains(fromJSON('["feature/jan-2027"]'), github.ref_name) && '1' || '' }}
         run: pnpm exec cf deploy
 
       - name: Comment preview URL

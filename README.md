@@ -81,7 +81,7 @@ pnpm preview
 ### Drafts
 Only `published` content is read at build time. Drafts are previewed in EmDash itself: the blog, pages, resources and contact pages are rendered on demand, so open a draft with EmDash's preview link (see [Pages](#pages) and [Blog posts](#blog-posts)). Content that is built into the static pages (people and the site-wide status bar, for example) has no preview: it appears after it is published and the site is next deployed.
 
-To see everything in EmDash that is not published yet as if it were, run `pnpm dev:draft`. A branch's preview can do the same: add the branch to the `PREVIEW_DRAFTS` list in [deploy-preview.yml](.github/workflows/deploy-preview.yml) (it is `feature/new-awards` for now) and push. That preview says it is showing drafts and is not indexed, but it is public on workers.dev, so list a branch only while nothing in EmDash must stay private, and take it off the list before the branch is merged. Only a preview build can show drafts: the production build never does (see [drafts-mode.ts](src/lib/drafts-mode.ts)).
+To see everything in EmDash that is not published yet as if it were, run `pnpm dev:draft`. A branch's preview can do the same: add the branch to the `PREVIEW_DRAFTS` list in [deploy-preview.yml](.github/workflows/deploy-preview.yml) (it is `feature/jan-2027` for now) and push. That preview says it is showing drafts and is not indexed, but it is public on workers.dev, so list a branch only while nothing in EmDash must stay private, and take it off the list before the branch is merged. Only a preview build can show drafts: the production build never does (see [drafts-mode.ts](src/lib/drafts-mode.ts)).
 
 ## Redirects
 
