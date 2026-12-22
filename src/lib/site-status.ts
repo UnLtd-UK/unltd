@@ -53,8 +53,6 @@ export interface SiteStatus {
   /** Every round with its stages, awards and application route: what the timeline in the panel draws. */
   timeline: Catalogue;
   showcase: ShowcaseItem[];
-  /** Programmes ticked "Show in the top bar", each a small card in the bar itself. */
-  bar: ShowcaseItem[];
 }
 
 // How much a round needs attention. "urgent" is closing within three days or almost out of places,

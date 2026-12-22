@@ -1,7 +1,7 @@
 ---
 // One bar at the top of every page for everything worth knowing right now. Closed, it is two lanes, each
 // a tile and two lines: what can be applied for (the most pressing round, with its date) and what is
-// new (the programme ticked "Show in the top bar", or else whichever promoted thing opens soonest). Open,
+// new (whichever promoted thing opens soonest). Open,
 // it grows into a panel with every round on a shared timeline (so rounds running at the same time can
 // be seen overlapping) beside every promoted programme, grant and award.
 //
@@ -87,7 +87,7 @@ const pill =
                 <span class="font-semibold text-violet-50">Award applications</span>
             </div>
 
-            <!-- What is new: the programme ticked "Show in the top bar" in EmDash, or else the soonest to open. Filled in by the script -->
+            <!-- What is new: the promoted thing that opens soonest. Filled in by the script -->
             <div data-bar class="min-w-0 shrink-0 basis-[26rem] border-l-2 border-l-(--a-400) pl-4 max-lg:hidden empty:hidden"></div>
 
             <button
@@ -290,10 +290,8 @@ const pill =
                 ? sortShowcase(status.showcase.filter((item) => item.href !== path), now).slice(0, MAX_SHOWCASE)
                 : [];
 
-            // The bar has room for one new thing: the programme pinned in EmDash, or else the one that opens soonest
-            const barItem = this.hasAttribute("data-showcase")
-                ? sortShowcase((status.bar ?? []).filter((item) => item.href !== path), now)[0] ?? this.#showcase[0]
-                : undefined;
+            // The bar has room for one new thing: the promoted one that opens soonest
+            const barItem = this.hasAttribute("data-showcase") ? this.#showcase[0] : undefined;
             // The panel's timeline can have rounds that are further off than the bar mentions
             const rounds = Number(this.dataset.roundsCount);
             this.#rounds = Number.isFinite(rounds) ? rounds : items.length;

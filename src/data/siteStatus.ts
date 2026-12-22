@@ -104,7 +104,6 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
 
   const organisations = new Map<string, Partner>();
   const noticeProgrammes = programmes.filter((programme) => programme.inNotice);
-  const barProgrammes = programmes.filter((programme) => programme.inBar);
   if (noticeProgrammes.length > 0) {
     for await (const item of client.listAll("organisations", { status: "published", limit: 100 })) {
       const partner = toPartner(item);
@@ -112,9 +111,8 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
     }
   }
 
-  // The bar's card has no partners, so only the panel's programmes need theirs looked up
-  const programmeItem = async (programme: (typeof programmes)[number], withPartners: boolean): Promise<ShowcaseItem> => {
-    const ids = withPartners ? await referenceChildIds(client, "programmes", programme.id, PROGRAMME_ORGANISATIONS) : [];
+  const programmeItem = async (programme: (typeof programmes)[number]): Promise<ShowcaseItem> => {
+    const ids = await referenceChildIds(client, "programmes", programme.id, PROGRAMME_ORGANISATIONS);
     return {
       kind: "programme" as const,
       id: programme.slug,
@@ -129,8 +127,7 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
       windows: windowsFor((award) => award.programme.slug === programme.slug),
     };
   };
-  const programmeItems = await Promise.all(noticeProgrammes.map((programme) => programmeItem(programme, true)));
-  const barItems = await Promise.all(barProgrammes.map((programme) => programmeItem(programme, false)));
+  const programmeItems = await Promise.all(noticeProgrammes.map(programmeItem));
 
   const awardItems: ShowcaseItem[] = awards
     .filter((award) => award.inNotice)
@@ -174,8 +171,8 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
 
   // Every promoted item: the bar puts them in order of when they open and keeps the first few (see sortShowcase)
   const showcase = [...programmeItems, ...awardItems, ...grantItems];
-  console.log(`Loaded the status bar: ${rounds.length} open or upcoming rounds, ${showcase.length} promoted, ${barItems.length} in the bar`);
-  return { rounds, timeline: catalogueFromCms(awards, catalogueRounds), showcase, bar: barItems };
+  console.log(`Loaded the status bar: ${rounds.length} open or upcoming rounds, ${showcase.length} promoted`);
+  return { rounds, timeline: catalogueFromCms(awards, catalogueRounds), showcase };
 }
 
 export const siteStatus: SiteStatus = await fetchSiteStatus();

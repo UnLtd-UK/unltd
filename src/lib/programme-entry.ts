@@ -122,7 +122,6 @@ export function toProgrammeEntry(
     accent: accentFor(item.data.colour),
     // EmDash booleans come back as 1/0 (or true/false), and null when never set
     inNotice: [true, 1, "1"].includes(item.data.show_in_notice),
-    inBar: [true, 1, "1"].includes(item.data.show_in_bar),
     runs: {
       start: toIso(item.data.start_date),
       end: toIso(item.data.end_date),
