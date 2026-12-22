@@ -28,6 +28,7 @@ import type { AwardRound, RoundGroup } from "@lib/awards";
 import { grantName, programmeName } from "@lib/names";
 import type { AwardGrant } from "@lib/award-entry";
 import type { CompareColumn } from "@lib/criteria-compare";
+import type { PostMention } from "@lib/posts-runtime";
 
 interface Props {
     /** The programme to show open and expanded, when its address was opened directly. */
@@ -46,9 +47,12 @@ interface Props {
     sessions?: Event[];
     /** Every award; the programme or grant shows its own. */
     awards?: Award[];
+    /** The posts that name the programme, and whether there are more than these. */
+    posts?: PostMention[];
+    morePosts?: boolean;
 }
 
-const { programme, grant, award, round, rounds = [], grantColumns = [], programmeColumns = [], sessions = [], awards = [] } = Astro.props;
+const { programme, grant, award, round, rounds = [], grantColumns = [], programmeColumns = [], sessions = [], awards = [], posts = [], morePosts = false } = Astro.props;
 const landed = programme ?? grant ?? award ?? round;
 
 // The colour of what is shown, so the bar can pick it up (the script sets it for one loaded later).
@@ -97,7 +101,7 @@ const button =
                 </div>
             </div>
             <div data-body>
-                {programme && <ProgrammeView programme={programme} sessions={sessions} awards={awards} columns={programmeColumns} />}
+                {programme && <ProgrammeView programme={programme} sessions={sessions} awards={awards} columns={programmeColumns} posts={posts} morePosts={morePosts} />}
                 {grant && <GrantView grant={grant} columns={grantColumns} awards={awards} />}
                 {award && <AwardView award={award} awards={awards} />}
                 {round && <RoundView group={round} rounds={rounds} />}

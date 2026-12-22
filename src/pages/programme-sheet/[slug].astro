@@ -4,6 +4,7 @@ import { getAwards } from "@lib/awards-runtime";
 import { sessionsForProgramme } from "@lib/event-helpers";
 import { programmeColumns } from "@lib/criteria-compare";
 import { getProgramme, getProgrammeCriteria } from "@lib/programmes-runtime";
+import { getPostsMentioning } from "@lib/posts-runtime";
 import { loadProgrammeEvents } from "@lib/site-shell";
 import { CMS_PAGE_CACHE } from "@lib/route-cache";
 
@@ -19,10 +20,11 @@ if (!slug) return new Response(null, { status: 404 });
 const { programme, isPreview, cacheHint } = await getProgramme(slug);
 if (!programme) return new Response(null, { status: 404 });
 
-const [events, { awards, cacheHints: awardHints }, { programmes, cacheHints: programmeHints }] = await Promise.all([
+const [events, { awards, cacheHints: awardHints }, { programmes, cacheHints: programmeHints }, mentions] = await Promise.all([
     loadProgrammeEvents(Astro),
     getAwards(),
     getProgrammeCriteria(),
+    getPostsMentioning(programme.title),
 ]);
 const sessions = sessionsForProgramme(programme.title, events);
 
@@ -31,10 +33,10 @@ if (Astro.cache?.enabled) {
     const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";
     if (isPreview || editing) Astro.cache.set(false);
     else {
-        [cacheHint, ...awardHints, ...programmeHints].forEach((hint) => Astro.cache.set(hint));
+        [cacheHint, mentions.cacheHint, ...awardHints, ...programmeHints].forEach((hint) => Astro.cache.set(hint));
         Astro.cache.set(CMS_PAGE_CACHE);
     }
 }
 ---
 
-<ProgrammeView programme={programme} sessions={sessions} awards={awards} columns={programmeColumns(programmes)} />
+<ProgrammeView programme={programme} sessions={sessions} awards={awards} columns={programmeColumns(programmes)} posts={mentions.posts} morePosts={mentions.more} />

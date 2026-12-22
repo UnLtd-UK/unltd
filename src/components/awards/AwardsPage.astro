@@ -8,6 +8,7 @@ import type { AwardGrant } from "@lib/award-entry";
 import type { CompareColumn } from "@lib/criteria-compare";
 import type { RoundGroup } from "@lib/awards";
 import type { AwardsPageData } from "@lib/awards-page";
+import type { PostMention } from "@lib/posts-runtime";
 import { sessionsForProgramme, sortEvents } from "@lib/event-helpers";
 import { grantName, programmeName } from "@lib/names";
 import { catalogueFromCms } from "@lib/awards-from-cms";
@@ -28,9 +29,12 @@ interface Props {
     /** The grants' and programmes' criteria, which the sheet compares its own with. */
     grantColumns?: CompareColumn[];
     programmeColumns?: CompareColumn[];
+    /** The posts that name the programme that opens, and whether there are more than these. */
+    posts?: PostMention[];
+    morePosts?: boolean;
 }
 
-const { awards, data, programme, grant, award, round, compare = false, grantColumns, programmeColumns } = Astro.props;
+const { awards, data, programme, grant, award, round, compare = false, grantColumns, programmeColumns, posts, morePosts } = Astro.props;
 const { faqs, rounds, programmeEvents, welshGovernmentLogo } = data;
 
 const description =
@@ -131,7 +135,7 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
         </div>
     </Container>
     <div class="awards-theme">
-        <Sheet programme={programme} grant={grant} award={award} round={round} rounds={catalogue.rounds} grantColumns={grantColumns} programmeColumns={programmeColumns} sessions={programme ? sessionsForProgramme(programme.title, programmeEvents) : []} awards={awards} />
+        <Sheet programme={programme} grant={grant} award={award} round={round} rounds={catalogue.rounds} grantColumns={grantColumns} programmeColumns={programmeColumns} sessions={programme ? sessionsForProgramme(programme.title, programmeEvents) : []} awards={awards} posts={posts} morePosts={morePosts} />
         <div id="eligibility-criteria"><AwardsCompare awards={awards} open={compare} /></div>
     </div>
 </Template>

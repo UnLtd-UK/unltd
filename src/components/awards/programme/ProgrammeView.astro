@@ -15,6 +15,8 @@ import type { Event } from "@data/eventCollections";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 import type { CompareColumn } from "@lib/criteria-compare";
 import { programmeName } from "@lib/names";
+import type { PostMention } from "@lib/posts-runtime";
+import { formatShortDate } from "@utils/post-format";
 
 interface Props {
     programme: ProgrammeEntry;
@@ -24,9 +26,13 @@ interface Props {
     awards?: Award[];
     /** The programmes' criteria, so this one can be compared with the others. */
     columns?: CompareColumn[];
+    /** The blog posts that name this programme, newest first. */
+    posts?: PostMention[];
+    /** There are more such posts than are listed. */
+    morePosts?: boolean;
 }
 
-const { programme, sessions: events = [], awards: allAwards = [], columns = [] } = Astro.props;
+const { programme, sessions: events = [], awards: allAwards = [], columns = [], posts = [], morePosts = false } = Astro.props;
 
 // The programme that tells the story of the endowment that funds UnLtd
 const FUNDER_PROGRAMME = "millennium-awards-trust";
@@ -71,6 +77,8 @@ const tabs = [
     { id: "eligibility", label: "Eligibility criteria" },
     // Only when a session is booked: there is nothing to say otherwise
     ...(events.length > 0 ? [{ id: "sessions", label: "Information sessions", count: events.length, countLabel: "upcoming" }] : []),
+    // Likewise only when a post names the programme
+    ...(posts.length > 0 ? [{ id: "posts", label: "Blog posts", count: posts.length, countLabel: morePosts ? "or more mention this programme" : "mention this programme" }] : []),
 ];
 
 const time = (date: Date) => date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -453,6 +461,45 @@ const comingSoon = {
                         </li>
                     ))}
                 </ul>
+            </div>
+        )
+    }
+
+    {
+        posts.length > 0 && (
+            <div
+                id="panel-posts"
+                role="tabpanel"
+                aria-labelledby="tab-posts"
+                data-panel="posts"
+                hidden
+                class="order-4 max-w-3xl"
+            >
+                <h2 class="text-2xl font-bold text-violet-50">Mentioned in blog posts</h2>
+                <p class="mt-2 text-base/7 text-violet-300">
+                    Blog posts that mention the {programmeName(title)}, newest first.
+                </p>
+                <ul class="mt-6 divide-y divide-white/10 border-y border-white/10">
+                    {posts.map((post) => (
+                        <li>
+                            <a
+                                href={`/blog/${post.slug}`}
+                                class="group -mx-3 flex flex-wrap gap-x-6 gap-y-1 rounded-lg px-3 py-4 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--a-300)"
+                            >
+                                <time datetime={post.date} class="w-28 shrink-0 pt-0.5 text-sm/6 text-violet-300 tabular-nums">
+                                    {formatShortDate(post.date)}
+                                </time>
+                                <span class="min-w-0 flex-1 basis-64">
+                                    <span class="block text-base/6 font-bold text-violet-50 group-hover:underline group-hover:decoration-(--a-300) group-hover:underline-offset-4">
+                                        {post.title}
+                                    </span>
+                                    {post.subtitle && <span class="mt-1 block text-sm/6 text-violet-300">{post.subtitle}</span>}
+                                </span>
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+                {morePosts && <p class="mt-4 text-sm/6 text-violet-300">There are more. <a href="/blog" class="font-semibold text-(--a-300) underline underline-offset-4">Browse the blog</a> to find them.</p>}
             </div>
         )
     }
