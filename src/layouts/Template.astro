@@ -11,11 +11,13 @@ const {
     theme = palette["UnLtd"],
     noindex = false,
     hideFloatingBanner = false,
+    hasSheet = false,
 } = Astro.props.frontmatter || Astro.props;
 
 import Footer from "@components/Footer.astro";
 import Header from "@components/ui/Header.jsx";
 import SiteStatus from "@components/SiteStatus.astro";
+import Sheet from "@components/awards/sheet/Sheet.astro";
 import DevDateTimeIndicator from "@components/dev/DevDateTimeIndicator.astro";
 import DraftsNotice from "@components/dev/DraftsNotice.astro";
 import { includeDrafts } from "@lib/drafts-mode";
@@ -98,5 +100,11 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
             <DevDateTimeIndicator />
             <DraftsNotice />
         </div>
+        <!-- The drawer for a programme, grant, award or round, so a link to one opens over any page. A page that renders it with its content (the awards page) says so with hasSheet. -->
+        {!hasSheet && (
+            <div class="awards-theme">
+                <Sheet />
+            </div>
+        )}
     </body>
 </html>

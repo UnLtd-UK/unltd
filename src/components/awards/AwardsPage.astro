@@ -57,6 +57,7 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
     name={programme ? programmeName(programme.title) : (grant ? grantName(grant.title) : (award?.name ?? (round ? `${round.round.round} round` : compare ? "Compare eligibility criteria" : "Awards")))}
     description={programme?.summary || grant?.subtitle || (award ? `The criteria and support for the ${award.name}.` : compare ? "Every UnLtd Award's eligibility criteria side by side." : description)}
     rounds={rounds}
+    hasSheet
 >
     <div id="hero" class="awards-theme bg-background text-foreground">
         <div id="our-awards" class="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">

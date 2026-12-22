@@ -307,10 +307,7 @@ const pill =
             }
 
             // With no rounds and nothing new there is nothing to open: the bar says so and stays as it is
-            if (!hasRounds && this.#showcase.length === 0) {
-                this.#openLinksInSheet();
-                return;
-            }
+            if (!hasRounds && this.#showcase.length === 0) return;
 
             this.#renderRounds(items);
             this.#renderShowcase(now);
@@ -318,7 +315,6 @@ const pill =
             this.querySelector("[data-grid]")!.classList.add(this.#showcase.length > 0 ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "lg:grid-cols-1");
             this.#toggle.hidden = false;
             this.#renderLabel();
-            this.#openLinksInSheet();
         }
 
         // A small calendar tile: a band on top that says what, and below it the day
@@ -417,16 +413,6 @@ const pill =
             const scroller = host.querySelector<HTMLElement>("[data-scroll]")!;
             this.#unwatch?.();
             this.#unwatch = watchScrollFade(scroller);
-        }
-
-        // The awards page has the sheet, so a programme, grant or award opens in it instead of loading its page
-        #openLinksInSheet() {
-            if (document.querySelector("award-sheet")) return;
-            for (const link of this.querySelectorAll("[data-programme-sheet], [data-grant-sheet], [data-award-sheet]")) {
-                link.removeAttribute("data-programme-sheet");
-                link.removeAttribute("data-grant-sheet");
-                link.removeAttribute("data-award-sheet");
-            }
         }
 
         // What the panel has beyond what the bar shows: the rounds but the one in the bar, and the new things

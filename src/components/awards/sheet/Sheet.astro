@@ -212,7 +212,9 @@ const button =
 </style>
 
 <script>
-    import "./compare.ts";
+    // The criteria comparison is only needed once a sheet is wanted, so it stays out of every other page's first load
+    let compareLoaded: Promise<unknown> | undefined;
+    const loadCompare = () => (compareLoaded ??= import("./compare.ts"));
 
     type Kind = "programme" | "grant" | "award" | "round";
     type Ref = { kind: Kind; slug: string; tab?: string };
@@ -319,6 +321,7 @@ const button =
                     "",
                 );
                 this.#dialog.removeAttribute("data-landed");
+                void loadCompare();
                 this.#dialog.showModal();
                 this.#activate(location.hash === "#eligibility" ? "eligibility" : "about");
                 return;
@@ -511,6 +514,7 @@ const button =
             const key = keyOf(ref);
             let html = this.#cache.get(key);
             if (!html) {
+                void loadCompare();
                 html = fetch(`${KINDS[ref.kind].fragment}${encodeURIComponent(ref.slug)}`, { redirect: "manual" })
                     .then((response) => {
                         // A fragment never redirects, except to a login page (such as Cloudflare Access on a preview, once
