@@ -1,26 +1,30 @@
 ---
 // The drawer on the awards page: a rounded panel that slides in over the page to show a
-// programme, a grant or an award. On a wide screen it floats in from the right, clear of
+// programme, a grant, an award or a round. On a wide screen it floats in from the right, clear of
 // the screen's edges; on a narrow one it rises from the bottom with a handle. Either way
 // it can be swiped away (see the script). It is the template for all of them, and what
 // differs between them is in `KINDS` in the script below. A link marked
-// data-programme-sheet, data-grant-sheet or data-award-sheet opens it (the content
-// is fetched from /programme-sheet/<slug>, /grant-sheet/<slug> or /award-sheet/<slug>),
+// data-programme-sheet, data-grant-sheet, data-award-sheet or data-round-sheet opens it (the content
+// is fetched from /programme-sheet/<slug>, /grant-sheet/<slug>, /award-sheet/<slug> or /round-sheet/<id>),
 // so the visitor never leaves the awards page, and the address becomes
 // the fuller page's address with a # for the first / after /awards: an award is
-// /awards#<slug>, a programme /awards#programmes/<slug> and a grant /awards#grants/<slug>.
+// /awards#<slug>, a programme /awards#programmes/<slug>, a grant /awards#grants/<slug> and a round
+// /awards#rounds/<id>. The timelines have no links to press, so they ask for a round with an
+// "award-sheet:open" event on the window instead.
 // The panel can expand into the fuller page, and expanded it lives at /awards/<slug>,
-// /awards/programmes/<slug> or /awards/grants/<slug>. That address is what "Copy link"
+// /awards/programmes/<slug>, /awards/grants/<slug> or /awards/rounds/<id>. That address is what "Copy link"
 // copies, and opening it directly renders the awards page with the sheet already open
 // and expanded. Opening the # address opens the sheet too.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import AwardView from "@components/awards/award/AwardView.astro";
 import GrantView from "@components/awards/grant/GrantView.astro";
+import RoundView from "@components/awards/round/RoundView.astro";
 import ProgrammeView from "@components/awards/programme/ProgrammeView.astro";
 import type { Award } from "@data/awards";
 import type { Event } from "@data/eventCollections";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 import { accentFor } from "@lib/accent";
+import type { AwardRound, RoundGroup } from "@lib/awards";
 import { grantName, programmeName } from "@lib/names";
 import type { AwardGrant } from "@lib/award-entry";
 import type { CompareColumn } from "@lib/criteria-compare";
@@ -32,6 +36,9 @@ interface Props {
     grant?: AwardGrant;
     /** Or the award. */
     award?: Award;
+    /** Or the round, with every round to say when its eligibility check can start. */
+    round?: RoundGroup;
+    rounds?: AwardRound[];
     /** The grants' and programmes' criteria, which a sheet compares its own with. */
     grantColumns?: CompareColumn[];
     programmeColumns?: CompareColumn[];
@@ -41,11 +48,11 @@ interface Props {
     awards?: Award[];
 }
 
-const { programme, grant, award, grantColumns = [], programmeColumns = [], sessions = [], awards = [] } = Astro.props;
-const landed = programme ?? grant ?? award;
+const { programme, grant, award, round, rounds = [], grantColumns = [], programmeColumns = [], sessions = [], awards = [] } = Astro.props;
+const landed = programme ?? grant ?? award ?? round;
 
 // The colour of what is shown, so the bar can pick it up (the script sets it for one loaded later).
-// A grant has no colour of its own, so it is violet.
+// A grant or a round has no colour of its own, so it is violet.
 const accentStyle = landed
     ? Object.entries(programme?.accent ?? accentFor("violet"))
           .map(([shade, color]) => `--a-${shade}: ${color}`)
@@ -61,7 +68,7 @@ const button =
         data-sheet
         data-landed={landed ? "" : undefined}
         data-expanded={landed ? "true" : "false"}
-        aria-label={programme ? programmeName(programme.title) : grant ? grantName(grant.title) : (award?.name ?? "Award programme")}
+        aria-label={programme ? programmeName(programme.title) : grant ? grantName(grant.title) : round ? `${round.round.round} round` : (award?.name ?? "Award programme")}
         style={accentStyle}
         class="group/sheet fixed inset-x-0 top-auto bottom-0 m-0 h-[calc(100dvh-1.5rem)] max-h-none w-full max-w-none overflow-hidden rounded-t-4xl border border-b-0 border-white/10 bg-violet-975 p-0 text-violet-50 shadow-2xl shadow-black/50 sm:inset-x-auto sm:top-3 sm:right-3 sm:bottom-auto sm:w-136 sm:rounded-4xl sm:border-b sm:data-[expanded=true]:w-[min(80rem,calc(100vw-1.5rem))]"
     >
@@ -93,6 +100,7 @@ const button =
                 {programme && <ProgrammeView programme={programme} sessions={sessions} awards={awards} columns={programmeColumns} />}
                 {grant && <GrantView grant={grant} columns={grantColumns} awards={awards} />}
                 {award && <AwardView award={award} awards={awards} />}
+                {round && <RoundView group={round} rounds={rounds} />}
             </div>
         </div>
     </dialog>
@@ -206,7 +214,7 @@ const button =
 <script>
     import "./compare.ts";
 
-    type Kind = "programme" | "grant" | "award";
+    type Kind = "programme" | "grant" | "award" | "round";
     type Ref = { kind: Kind; slug: string; tab?: string };
 
     /** `base` is the page the sheet sits on, and `landed` marks a sheet that was open when the page was loaded. */
@@ -218,6 +226,7 @@ const button =
         programme: { trigger: "programmeSheet", fragment: "/programme-sheet/", page: "/awards/programmes/", hash: "programmes/", name: "programme" },
         grant: { trigger: "grantSheet", fragment: "/grant-sheet/", page: "/awards/grants/", hash: "grants/", name: "grant" },
         award: { trigger: "awardSheet", fragment: "/award-sheet/", page: "/awards/", hash: "", name: "award" },
+        round: { trigger: "roundSheet", fragment: "/round-sheet/", page: "/awards/rounds/", hash: "rounds/", name: "round" },
     };
 
     const SKELETON = `<div class="animate-pulse space-y-4 px-6 pt-28 pb-12 @3xl:px-10" aria-hidden="true">
@@ -270,6 +279,11 @@ const button =
             this.addEventListener("click", (event) => this.#onClick(event));
             this.#initSwipe();
             document.addEventListener("click", (event) => this.#onTrigger(event));
+            // The timelines, which draw their own rounds, ask for one this way
+            window.addEventListener("award-sheet:open", (event) => {
+                const { kind, slug } = (event as CustomEvent<Ref>).detail ?? {};
+                if (kind in KINDS && slug) this.#show({ kind, slug });
+            });
             // Fetched as soon as a link is pointed at, so the sheet is usually ready by the time it is clicked
             for (const type of ["pointerover", "focusin"]) {
                 document.addEventListener(type, (event) => {
@@ -293,7 +307,7 @@ const button =
                 else this.#hide();
             });
 
-            // Opened directly at /awards/programmes/<slug> or /awards/grants/<slug>: the server rendered it in the sheet, to be slid in expanded
+            // Opened directly at /awards/programmes/<slug>, /awards/grants/<slug> or /awards/rounds/<id>: the server rendered it in the sheet, to be slid in expanded
             const view = this.#body.querySelector<HTMLElement>("[data-sheet-view]");
             if (view && this.#dialog.hasAttribute("data-landed")) {
                 const ref = { kind: (view.dataset.kind ?? "programme") as Kind, slug: view.dataset.slug ?? "" };
@@ -310,7 +324,7 @@ const button =
                 return;
             }
 
-            // Opened at /awards#<slug>, /awards#programmes/<slug> or /awards#grants/<slug>
+            // Opened at /awards#<slug>, /awards#programmes/<slug>, /awards#grants/<slug> or /awards#rounds/<id>
             const ref = this.#hashRef();
             if (ref) this.#openFromHash(ref);
         }
@@ -404,7 +418,7 @@ const button =
         }
 
         #triggerRef(event: Event): Ref | null {
-            const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[data-programme-sheet], a[data-grant-sheet], a[data-award-sheet]");
+            const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[data-programme-sheet], a[data-grant-sheet], a[data-award-sheet], a[data-round-sheet]");
             if (!link) return null;
             for (const kind of Object.keys(KINDS) as Kind[]) {
                 const slug = link.dataset[KINDS[kind].trigger];
@@ -418,6 +432,10 @@ const button =
             if (!ref || event.defaultPrevented || event.button !== 0) return;
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
+            this.#show(ref);
+        }
+
+        #show(ref: Ref) {
             // From a link inside the sheet (to a programme from a grant, say) it stays as open or expanded as it is
             const switching = this.#dialog.open;
             const expanded = switching && this.#dialog.dataset.expanded === "true";

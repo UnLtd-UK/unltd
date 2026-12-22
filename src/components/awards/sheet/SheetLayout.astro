@@ -1,6 +1,6 @@
 ---
 // The template for what the award sheet shows (Sheet.astro is the panel that
-// slides in; this is its content). A programme and a grant both use it, so they
+// slides in; this is its content). A programme, a grant, an award and a round all use it, so they
 // look and behave alike: a glow in the item's colour, a header, the About text
 // and a row of tabs. It is laid out with container queries, so it follows the
 // width of the sheet it sits in (the .@container wrapper in Sheet.astro) rather
@@ -28,7 +28,7 @@ interface Tab {
 }
 
 interface Props {
-    kind: "programme" | "grant" | "award";
+    kind: "programme" | "grant" | "award" | "round";
     slug: string;
     title: string;
     /** The id of the title in the header slot, which names the whole view. */

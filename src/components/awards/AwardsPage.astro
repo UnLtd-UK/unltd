@@ -1,11 +1,12 @@
 ---
-// The awards page. It is also what /awards/programmes/<slug>, /awards/grants/<slug> and /awards/<slug>
-// render behind the expanded sheet, and /awards/eligibility-criteria behind the open
+// The awards page. It is also what /awards/programmes/<slug>, /awards/grants/<slug>, /awards/rounds/<id> and
+// /awards/<slug> render behind the expanded sheet, and /awards/eligibility-criteria behind the open
 // comparison, so each always reads as part of this page.
 import type { Award } from "@data/awards";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 import type { AwardGrant } from "@lib/award-entry";
 import type { CompareColumn } from "@lib/criteria-compare";
+import type { RoundGroup } from "@lib/awards";
 import type { AwardsPageData } from "@lib/awards-page";
 import { sessionsForProgramme, sortEvents } from "@lib/event-helpers";
 import { grantName, programmeName } from "@lib/names";
@@ -20,6 +21,8 @@ interface Props {
     grant?: AwardGrant;
     /** Opens this award's sheet, expanded. */
     award?: Award;
+    /** Opens this round's sheet, expanded. */
+    round?: RoundGroup;
     /** Opens the eligibility comparison, as the old eligibility page's address does. */
     compare?: boolean;
     /** The grants' and programmes' criteria, which the sheet compares its own with. */
@@ -27,7 +30,7 @@ interface Props {
     programmeColumns?: CompareColumn[];
 }
 
-const { awards, data, programme, grant, award, compare = false, grantColumns, programmeColumns } = Astro.props;
+const { awards, data, programme, grant, award, round, compare = false, grantColumns, programmeColumns } = Astro.props;
 const { faqs, rounds, programmeEvents, welshGovernmentLogo } = data;
 
 const description =
@@ -51,7 +54,7 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
 ---
 
 <Template
-    name={programme ? programmeName(programme.title) : (grant ? grantName(grant.title) : (award?.name ?? (compare ? "Compare eligibility criteria" : "Awards")))}
+    name={programme ? programmeName(programme.title) : (grant ? grantName(grant.title) : (award?.name ?? (round ? `${round.round.round} round` : compare ? "Compare eligibility criteria" : "Awards")))}
     description={programme?.summary || grant?.subtitle || (award ? `The criteria and support for the ${award.name}.` : compare ? "Every UnLtd Award's eligibility criteria side by side." : description)}
     rounds={rounds}
 >
@@ -127,7 +130,7 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
         </div>
     </Container>
     <div class="awards-theme">
-        <Sheet programme={programme} grant={grant} award={award} grantColumns={grantColumns} programmeColumns={programmeColumns} sessions={programme ? sessionsForProgramme(programme.title, programmeEvents) : []} awards={awards} />
+        <Sheet programme={programme} grant={grant} award={award} round={round} rounds={catalogue.rounds} grantColumns={grantColumns} programmeColumns={programmeColumns} sessions={programme ? sessionsForProgramme(programme.title, programmeEvents) : []} awards={awards} />
         <div id="eligibility-criteria"><AwardsCompare awards={awards} open={compare} /></div>
     </div>
 </Template>

@@ -12,6 +12,7 @@ import {
   STAGES,
   STATE_KEY,
   barStyle,
+  dateRange,
   statusText,
   type Progress,
   type StageId,
@@ -51,14 +52,6 @@ const CHAR_WIDTH = 6
 const monthStart = (day: number) => {
   const d = new Date(day * DAY_MS)
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / DAY_MS
-}
-
-// "11–29 Jan" when both days are in one month, otherwise "17 Feb – 4 Mar".
-function dateRange(from: string, to: string) {
-  const [fromDay, fromMonth] = formatShortDate(from).split(" ")
-  const [toDay, toMonth] = formatShortDate(to).split(" ")
-  if (fromMonth !== toMonth) return `${fromDay} ${fromMonth} – ${toDay} ${toMonth}`
-  return fromDay === toDay ? `${fromDay} ${fromMonth}` : `${fromDay}–${toDay} ${toMonth}`
 }
 
 function Legend() {
@@ -234,13 +227,11 @@ function TimelineRow({
 export function AwardsTimeline({
   rounds: all,
   showPast,
-  selectedId,
   onSelect,
 }: {
   rounds: TimelineRound[]
   // Rounds that have closed are drawn, and the axis reaches back to them, only while this is on.
   showPast: boolean
-  selectedId?: string
   onSelect: (roundId: string) => void
 }) {
   const scroller = useRef<HTMLDivElement>(null)
@@ -347,7 +338,6 @@ export function AwardsTimeline({
 
   const renderRound = ({ round, awardList }: TimelineRound) => {
     const status = getRoundStatus(round)
-    const selected = round.roundId === selectedId
     const start = dayOf(round.opens)
     const x = (day: number) => (day - start) * PX_PER_DAY
     // From the day applications open to the end of the day the last decision is sent.
@@ -419,14 +409,12 @@ export function AwardsTimeline({
             : status.state === "upcoming"
               ? "border-violet-400/40"
               : "border-white/10",
-          selected && "ring-2 ring-foreground",
         )}
       >
         {/* The whole card opens its awards. The apply link sits above it, since a link can't be inside a button. */}
         <button
           type="button"
           onClick={() => onSelect(round.roundId)}
-          aria-pressed={selected}
           aria-label={`${roundTitle(round)} round: see its awards`}
           className="absolute inset-0 rounded-3xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         />

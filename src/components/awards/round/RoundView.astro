@@ -1,0 +1,215 @@
+---
+// A round as shown in the sheet on the awards page and, expanded, at /awards/rounds/<id>. SheetLayout is the
+// template it shares with the programme, grant and award. It says when the round takes applications and how
+// many places are left, how to start applying, what happens after applications close and when, and the awards
+// that share the round's places. The awards are listed as the list view lists them (AwardRow in round-block.tsx),
+// so a link there does the same here.
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import Availability from "@components/awards/sheet/Availability.astro";
+import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
+import { weekdayDate, weekdayDateTime } from "@components/awards/round-apply-button";
+import { STAGES, dateRange, type StageId } from "@components/awards/timeline-stages";
+import { buttonVariants } from "@/components/ui/button";
+import {
+    applicationsLeft,
+    eligibilityCheck,
+    formatMoney,
+    getRoundStatus,
+    roundTitle,
+    type AwardRound,
+    type RoundGroup,
+} from "@lib/awards";
+import { accentFor } from "@lib/accent";
+import { grantName, programmeName } from "@lib/names";
+import { formatShortDate } from "@lib/site-status";
+
+interface Props {
+    group: RoundGroup;
+    /** Every round, for whether the eligibility check can start before this one opens. */
+    rounds?: AwardRound[];
+}
+
+const { group, rounds = [] } = Astro.props;
+const { round, rows } = group;
+
+// Like a grant, a round has no colour of its own, so it is violet
+const accentStyle = Object.entries(accentFor("violet"))
+    .map(([shade, color]) => `--a-${shade}: ${color}`)
+    .join("; ");
+
+const title = `${roundTitle(round)} round`;
+const status = getRoundStatus(round);
+const state = status.full ? "full" : status.state;
+const total = rows.length;
+const inviteOnly = rows.every((award) => award.access === "invite-only");
+const check = eligibilityCheck(round, rounds.length > 0 ? rounds : [round]);
+
+const summary = [
+    total === 1 ? "This round holds one award." : `${total} awards share this round's places, so any of them can fill it.`,
+    inviteOnly ? `${total === 1 ? "This award is" : "These awards are"} by invitation only. We contact the social ventures we'd like to invite.` : "",
+]
+    .filter(Boolean)
+    .join(" ");
+
+// The places, said once for the whole round
+const limit = round.applicationLimit;
+const places =
+    limit <= 0
+        ? null
+        : state === "open"
+          ? { label: "Places left", value: applicationsLeft(round), unit: `of ${limit} applications` }
+          : state === "upcoming"
+            ? { label: "Takes up to", value: limit, unit: "applications" }
+            : { label: "Received", value: Math.min(round.applicationsReceived, limit), unit: `of ${limit} applications` };
+
+// What happens, in order, from the day applications open to the day every decision has been sent
+const now = new Date();
+const stages: { id: StageId; opens: string; closes: string }[] = [
+    { id: "applications", opens: round.opens, closes: round.closes },
+    { id: "review", ...round.stages.review },
+    { id: "panel", ...round.stages.panel },
+    { id: "result", ...round.stages.result },
+];
+const progressOf = (stage: { opens: string; closes: string }) =>
+    now > new Date(stage.closes) ? "Finished" : now >= new Date(stage.opens) ? "Under way" : "";
+
+const tabs = [{ id: "about", label: "About" }, { id: "awards", label: "Awards", count: total }];
+
+const link =
+    "inline-flex items-center gap-1 rounded-sm py-1.5 underline decoration-(--a-400) underline-offset-4 outline-none hover:text-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--a-300)";
+const aria = `Check your eligibility: ${title} (opens in a new tab)`;
+---
+
+<SheetLayout
+    kind="round"
+    slug={round.roundId.toLowerCase()}
+    title={title}
+    headingId="round-title"
+    tabsLabel="About this round"
+    tabs={tabs}
+    accentStyle={accentStyle}
+>
+    <Fragment slot="header">
+        <p class="text-sm font-semibold text-(--a-300)">Application round</p>
+        <h1 id="round-title" class="mt-4 max-w-4xl text-3xl font-extrabold tracking-tight text-balance text-violet-50">
+            {title}
+        </h1>
+        <p class="mt-5 max-w-2xl text-lg/8 text-violet-200">{summary}</p>
+        <Availability windows={[{ opens: round.opens, closes: round.closes, full: Boolean(status.full) }]} awardsTab />
+        {
+            places && (
+                <p class="mt-7">
+                    <span class="block text-sm/4 text-violet-300">{places.label}</span>
+                    <span class="text-5xl/tight font-extrabold text-(--a-300)">{places.value}</span>
+                    <span class="ml-1 text-lg font-semibold text-violet-200">{places.unit}</span>
+                </p>
+            )
+        }
+        {
+            !inviteOnly && (
+                <div class="mt-7 flex flex-col items-start gap-2">
+                    {state === "open" && round.route ? (
+                        <a href={round.route.url} target="_blank" rel="noopener noreferrer" aria-label={aria} class={buttonVariants({ size: "lg" })}>
+                            Check your eligibility
+                            <PhosphorIcon name="arrow-square-out" />
+                        </a>
+                    ) : state === "upcoming" && check.can && round.route ? (
+                        <>
+                            <a
+                                href={round.route.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={`${aria}. You can't apply until ${weekdayDate(round.opens)}.`}
+                                class={buttonVariants({ size: "lg" })}
+                            >
+                                Check your eligibility
+                                <PhosphorIcon name="arrow-square-out" />
+                            </a>
+                            <span class="text-sm text-violet-300">You can't apply until {weekdayDate(round.opens)}</span>
+                        </>
+                    ) : (
+                        <span class="inline-flex items-center gap-2 rounded-lg border border-white/15 px-4 py-2.5 text-sm font-medium text-violet-300">
+                            {state === "upcoming" && <PhosphorIcon name="calendar-blank" />}
+                            {state === "upcoming"
+                                ? `Check eligibility from ${check.from ? weekdayDateTime(check.from) : weekdayDate(round.opens)}`
+                                : state === "full"
+                                  ? "Round full"
+                                  : "Applications closed"}
+                        </span>
+                    )}
+                </div>
+            )
+        }
+    </Fragment>
+    <Fragment slot="about">
+        <section aria-labelledby="round-when">
+            <h2 id="round-when" class="text-2xl font-bold text-violet-50">What happens, and when</h2>
+            <p class="mt-2 text-base/7 text-violet-300">Every decision is sent by {formatShortDate(round.stages.result.closes)}.</p>
+            <ol class="mt-6 space-y-4">
+                {
+                    stages.map((stage) => (
+                        <li class="flex items-start gap-3">
+                            <span aria-hidden="true" class:list={["mt-1.5 size-3 shrink-0 rounded-full border", STAGES[stage.id].solid]} />
+                            <span class="text-base/7 text-violet-200">
+                                <span class="font-semibold text-violet-50">{STAGES[stage.id].label}</span>
+                                <span class="block text-sm/6 text-violet-300">
+                                    {dateRange(stage.opens, stage.closes)}
+                                    {progressOf(stage) && <span class="ml-2 font-semibold text-(--a-300)">{progressOf(stage)}</span>}
+                                </span>
+                            </span>
+                        </li>
+                    ))
+                }
+            </ol>
+        </section>
+    </Fragment>
+
+    <div id="panel-awards" data-panel="awards" role="tabpanel" aria-labelledby="tab-awards" hidden class="order-4 max-w-3xl">
+        <h2 class="text-2xl font-bold text-violet-50">Awards in this round</h2>
+        <p class="mt-2 text-base/7 text-violet-300">Choose one to see what it gives and who can apply.</p>
+        <ul class="mt-6 divide-y divide-white/10 border-y border-white/10">
+            {
+                rows.map((award) => (
+                    <li class="py-4">
+                        <div class="flex flex-wrap items-baseline justify-between gap-x-4">
+                            <a
+                                href={`/awards/${award.id}`}
+                                data-award-sheet={award.id}
+                                class="group/row inline-flex items-center gap-2 rounded-sm py-1.5 text-base/5 font-bold text-violet-50 outline-none hover:text-(--a-300) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--a-300)"
+                            >
+                                <PhosphorIcon name="caret-right" class="shrink-0 text-sm text-violet-300 motion-safe:transition-transform group-hover/row:translate-x-0.5" />
+                                {award.name}
+                                {award.access === "invite-only" && (
+                                    <span class="rounded-full border border-white/15 px-2 py-0.5 text-xs font-medium text-violet-200">By invitation</span>
+                                )}
+                            </a>
+                            <span class="text-sm font-medium text-violet-200 tabular-nums">Up to {formatMoney(award.maximum)}</span>
+                        </div>
+                        <p class="flex flex-wrap items-center gap-x-5 pl-6 text-sm/6 text-violet-300">
+                            <a href={`/awards/grants/${award.grant.id}`} data-grant-sheet={award.grant.id} class={link}>
+                                {grantName(award.grant.name)}
+                                <PhosphorIcon name="info" class="shrink-0" />
+                                <span class="sr-only">. See how much it pays and what it's for</span>
+                            </a>
+                            <a href={`/awards/programmes/${award.programme.id}`} data-programme-sheet={award.programme.id} class={link}>
+                                {programmeName(award.programme.name)}
+                                <PhosphorIcon name="info" class="shrink-0" />
+                                <span class="sr-only">. See what this programme offers</span>
+                            </a>
+                            <a
+                                href={`/awards/${award.id}#eligibility`}
+                                data-award-sheet={award.id}
+                                data-sheet-tab="eligibility"
+                                class:list={[link, "sm:ml-auto"]}
+                            >
+                                Eligibility criteria
+                                <PhosphorIcon name="list-checks" class="shrink-0" />
+                                <span class="sr-only">. See who can apply for the {award.name}</span>
+                            </a>
+                        </p>
+                    </li>
+                ))
+            }
+        </ul>
+    </div>
+</SheetLayout>

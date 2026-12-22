@@ -5,22 +5,23 @@
 // the sentence is checked again in the browser (see the script), so it is right on the day. "Learn more"
 // goes to the sheet's Awards tab, when it has one.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
-import { applyStatus, windowsForAwards } from "@lib/site-status";
+import { applyStatus, windowsForAwards, type ApplyWindow } from "@lib/site-status";
 import { loadSiteShell } from "@lib/site-shell";
 
 interface Props {
     /** The addresses (slugs) of the awards that are applied for: an award's own, or those of its programme or grant. */
-    awardSlugs: string[];
+    awardSlugs?: string[];
+    /** Or the windows themselves, for a round, which is one window of its own and not every round its awards are in. */
+    windows?: ApplyWindow[];
     /** Whether the sheet has an Awards tab to send "Learn more" to. */
     awardsTab?: boolean;
     /** When a programme ends: from then on it no longer takes applications, whatever its rounds say. */
     closesAt?: string;
 }
 
-const { awardSlugs, awardsTab = false, closesAt } = Astro.props;
+const { awardSlugs = [], awardsTab = false, closesAt, windows: given } = Astro.props;
 
-const { status } = await loadSiteShell(Astro);
-const windows = windowsForAwards(status.rounds, awardSlugs);
+const windows = given ?? windowsForAwards((await loadSiteShell(Astro)).status.rounds, awardSlugs);
 const statusText = (now: Date) =>
     closesAt && now >= new Date(closesAt) ? "No longer accepting applications" : applyStatus(windows, now).text;
 const initial = statusText(new Date());

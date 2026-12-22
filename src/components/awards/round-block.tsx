@@ -104,21 +104,24 @@ export function RoundBlock({
   )
 }
 
+// An award in a round, as the list view and the round's sheet (round/RoundView.astro) both show it: its
+// name, then where to learn more about it. Each link is its own target, with room round it, so pressing
+// next to one never opens another.
 export function AwardRow({ award }: { award: Award }) {
   const { grant, programme } = award
   const href = `/awards/${award.id}`
-  const link = cn(SHEET_LINK, "hover:text-foreground")
+  const link = cn(SHEET_LINK, "py-1.5 hover:text-foreground")
   return (
-    <div className="relative flex flex-col gap-2 px-5 py-3.5">
-      <div className="grid gap-x-4 gap-y-1 sm:grid-cols-[1fr_auto]">
+    <div className="flex flex-col px-5 py-3">
+      <div className="grid gap-x-4 sm:grid-cols-[1fr_auto] sm:items-baseline">
         <a
           href={href}
           data-award-sheet={award.id}
-          className="group/row flex min-w-0 items-start gap-2.5 rounded-md text-left after:absolute after:inset-0 hover:text-primary"
+          className="group/row flex min-w-0 items-center gap-2 rounded-md py-1.5 text-left outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <CaretRightIcon
             aria-hidden="true"
-            className="mt-1 size-3.5 shrink-0 text-muted-foreground motion-safe:transition-transform group-hover/row:translate-x-0.5"
+            className="size-3.5 shrink-0 text-muted-foreground motion-safe:transition-transform group-hover/row:translate-x-0.5"
           />
           <span className="font-heading text-base font-medium">{award.name}</span>
           {award.access === "invite-only" && <Badge variant="outline">By invitation</Badge>}
@@ -128,7 +131,7 @@ export function AwardRow({ award }: { award: Award }) {
           Up to {formatMoney(award.maximum)}
         </span>
       </div>
-      <div className="pointer-events-none relative flex flex-wrap items-start gap-x-3 gap-y-1 pl-6 text-sm text-muted-foreground *:pointer-events-auto">
+      <div className="flex flex-wrap items-center gap-x-5 pl-6 text-sm text-muted-foreground">
         <a href={`/awards/grants/${grant.id}`} data-grant-sheet={grant.id} className={link}>
           {grantName(grant.name)}
           <InfoIcon aria-hidden="true" className="size-3.5 shrink-0" />

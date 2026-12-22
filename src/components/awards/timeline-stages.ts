@@ -1,4 +1,4 @@
-import { getRoundPhase, getRoundStatus, plural, type AwardRound } from "@/lib/awards"
+import { formatShortDate, getRoundPhase, getRoundStatus, plural, type AwardRound } from "@/lib/awards"
 import { cn } from "@/lib/utils"
 
 // What both timelines, the full one on the awards page and the compact one in the status bar, draw
@@ -13,6 +13,15 @@ export function statusText(round: AwardRound) {
     return status.days ? `Opens in ${plural(status.days, "day")}` : "Opens today"
   return `${status.full ? "Closed early, it's full" : "Closed"}. ${getRoundPhase(round).short}`
 }
+
+// "11–29 Jan" when both days are in one month, otherwise "17 Feb – 4 Mar".
+export function dateRange(from: string, to: string) {
+  const [fromDay, fromMonth] = formatShortDate(from).split(" ")
+  const [toDay, toMonth] = formatShortDate(to).split(" ")
+  if (fromMonth !== toMonth) return `${fromDay} ${fromMonth} – ${toDay} ${toMonth}`
+  return fromDay === toDay ? `${fromDay} ${fromMonth}` : `${fromDay}–${toDay} ${toMonth}`
+}
+
 export type Progress = "current" | "done" | "next"
 export type StageId = "applications" | "review" | "panel" | "result"
 
