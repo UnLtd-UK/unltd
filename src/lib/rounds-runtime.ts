@@ -1,4 +1,5 @@
-import { getEmDashCollection, type CacheHint } from "emdash";
+import type { CacheHint } from "emdash";
+import { getEmDashCollection } from "./drafts.ts";
 import type { RoundEntry } from "../data/rounds.ts";
 import { sortRounds, toRoundEntry } from "./round-entry.ts";
 

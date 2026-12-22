@@ -1,4 +1,5 @@
-import { getEmDashCollection, getEmDashEntry, type CacheHint, type EditProxy, type PortableTextBlock } from "emdash";
+import type { CacheHint, EditProxy, PortableTextBlock } from "emdash";
+import { getEmDashCollection, getEmDashEntry } from "./drafts.ts";
 import { accentFor, type Accent } from "./accent.ts";
 import { toPartner, type Partner } from "./partners.ts";
 import { getServiceProgrammeSlugs } from "./programmes-runtime.ts";

@@ -1,4 +1,5 @@
-import { getEmDashCollection, getEmDashEntry, type CacheHint } from "emdash";
+import type { CacheHint } from "emdash";
+import { getEmDashCollection, getEmDashEntry } from "./drafts.ts";
 import type { ProgrammeEntry } from "../data/programmes.ts";
 import { listAll, referencedIds } from "./emdash-runtime.ts";
 import { toPartner } from "./partners.ts";
