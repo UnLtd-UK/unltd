@@ -255,6 +255,7 @@ const button =
         #shown = "";
         #base = "/awards";
         #loadId = 0;
+        #redirected = new Set<string>();
         #copyTimer = 0;
         #hiding = false;
         #stopClosing = () => {};
@@ -500,6 +501,10 @@ const button =
             this.#body.innerHTML = SKELETON;
             const html = await this.#load(ref);
             if (loadId !== this.#loadId) return;
+            if (this.#redirected.delete(keyOf(ref))) {
+                location.assign(pageOf(ref));
+                return;
+            }
 
             this.#shown = html ? keyOf(ref) : "";
             this.#body.innerHTML =
@@ -519,12 +524,14 @@ const button =
             let html = this.#cache.get(key);
             if (!html) {
                 void loadCompare();
+                this.#redirected.delete(key);
                 html = fetch(`${KINDS[ref.kind].fragment}${encodeURIComponent(ref.slug)}`, { redirect: "manual" })
                     .then((response) => {
                         // A fragment never redirects, except to a login page (such as Cloudflare Access on a preview, once
-                        // its session has ended), which a fetch cannot follow. The item's own page can: it signs in again.
+                        // its session has ended), which a fetch cannot follow. #open then goes to the item's own page,
+                        // which can: it signs in again. Never from here, as pointing at a link also loads it.
                         if (response.type === "opaqueredirect") {
-                            location.assign(pageOf(ref));
+                            this.#redirected.add(key);
                             return null;
                         }
                         return response.ok ? response.text() : null;
