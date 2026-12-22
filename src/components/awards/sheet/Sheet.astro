@@ -224,7 +224,7 @@ const button =
     type Ref = { kind: Kind; slug: string; tab?: string };
 
     /** `base` is the page the sheet sits on, and `landed` marks a sheet that was open when the page was loaded. */
-    type SheetState = { kind?: Kind; sheet: string; expanded: boolean; base: string; landed?: boolean; tab?: string };
+    type SheetState = { kind?: Kind; sheet: string; expanded: boolean; base: string; landed?: boolean; tab?: string; depth?: number };
 
     // What differs between the things the sheet can show. To show something new, add it here and give it a
     // fragment route and a view (and the page that opens it expanded).
@@ -258,6 +258,7 @@ const button =
         #redirected = new Set<string>();
         #copyTimer = 0;
         #hiding = false;
+        #leaving = false;
         #stopClosing = () => {};
 
         connectedCallback() {
@@ -304,6 +305,13 @@ const button =
             }
             window.addEventListener("popstate", () => {
                 const state = history.state as SheetState | null;
+                // Closing went back past every item opened since the page, so the entry reached is not to be opened
+                if (this.#leaving) {
+                    this.#leaving = false;
+                    if (state?.sheet) history.pushState({}, "", this.#base);
+                    this.#hide();
+                    return;
+                }
                 if (state?.sheet) {
                     this.#base = state.base;
                     void this.#open({ kind: state.kind ?? "programme", slug: state.sheet, tab: state.tab }, state.expanded);
@@ -448,8 +456,10 @@ const button =
             const switching = this.#dialog.open;
             const expanded = switching && this.#dialog.dataset.expanded === "true";
             if (!switching) this.#base = location.pathname + location.search;
+            this.#leaving = false;
+            const depth = switching ? ((history.state as SheetState | null)?.depth ?? 0) + 1 : 1;
             history.pushState(
-                { kind: ref.kind, sheet: ref.slug, tab: ref.tab, expanded, base: this.#base } satisfies SheetState,
+                { kind: ref.kind, sheet: ref.slug, tab: ref.tab, expanded, base: this.#base, depth } satisfies SheetState,
                 "",
                 expanded ? pageOf(ref) : `${this.#base}${hashOf(ref)}`,
             );
@@ -479,7 +489,7 @@ const button =
             if (!updateUrl || !this.#ref) return;
             const state = history.state as SheetState | null;
             history.replaceState(
-                { kind: this.#ref.kind, sheet: this.#ref.slug, tab: this.#ref.tab, expanded, base: this.#base, landed: state?.landed } satisfies SheetState,
+                { kind: this.#ref.kind, sheet: this.#ref.slug, tab: this.#ref.tab, expanded, base: this.#base, landed: state?.landed, depth: state?.depth } satisfies SheetState,
                 "",
                 expanded ? pageOf(this.#ref) : `${this.#base}${hashOf(this.#ref)}`,
             );
@@ -573,7 +583,11 @@ const button =
         // Takes the address back to the page behind the sheet
         #leave() {
             const state = history.state as SheetState | null;
-            if (state?.sheet && !state.landed) history.back();
+            // Every item opened from another one added an entry, and all of them go
+            if (state?.sheet && !state.landed) {
+                this.#leaving = true;
+                history.go(-(state.depth ?? 1));
+            }
             // Opened by address, so there is no earlier page to go back to
             else if (state?.landed) history.pushState({}, "", this.#base);
         }
