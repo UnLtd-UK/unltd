@@ -13,11 +13,15 @@ import {
   type AwardRound,
   type RoundGroup,
 } from "@/lib/awards"
+import { cn } from "@/lib/utils"
 import { LinkButton } from "./link-button"
 import { weekdayDate, weekdayDateTime } from "./round-apply-button"
 import { useRounds } from "./rounds-context"
 
-// Said under the button when the check can be done before applying can start
+// Both of the page's actions are the same width and height, the first filled and the second outlined
+const BIG = "h-12 w-full max-w-72 justify-between px-4 text-base font-bold"
+
+// Said for a round whose check can be done before applying can start
 const earlyNote = (round: AwardRound) => `You can't apply until ${weekdayDate(round.opens)}`
 
 // The first thing to do on the page: check your eligibility, which is how an application starts. It
@@ -47,7 +51,7 @@ export function StartApplication({ groups }: { groups: RoundGroup[] }) {
       )
       .sort()[0]
     return (
-      <Button variant="outline" size="lg" disabled className="w-fit">
+      <Button variant="outline" size="lg" disabled className={BIG}>
         {next && <CalendarBlankIcon aria-hidden="true" data-icon="inline-start" />}
         {next ? `Check eligibility from ${weekdayDate(next)}` : "No round is open right now"}
       </Button>
@@ -57,29 +61,25 @@ export function StartApplication({ groups }: { groups: RoundGroup[] }) {
   if (choices.length === 1) {
     const [round] = choices
     return (
-      <div className="flex flex-col items-start gap-2">
-        <LinkButton
-          href={round.route!.url}
-          size="lg"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Check your eligibility (opens in a new tab)${
-            getRoundStatus(round).state === "upcoming" ? `. ${earlyNote(round)}.` : ""
-          }`}
-        >
-          Check your eligibility
-          <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />
-        </LinkButton>
-        {getRoundStatus(round).state === "upcoming" && (
-          <p className="text-xs text-muted-foreground">{earlyNote(round)}</p>
-        )}
-      </div>
+      <LinkButton
+        href={round.route!.url}
+        size="lg"
+        className={BIG}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Check your eligibility (opens in a new tab)${
+          getRoundStatus(round).state === "upcoming" ? `. ${earlyNote(round)}.` : ""
+        }`}
+      >
+        Check your eligibility
+        <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />
+      </LinkButton>
     )
   }
 
   return (
     <Menu.Root>
-      <Menu.Trigger render={<Button size="lg" className="group/start w-fit" />}>
+      <Menu.Trigger render={<Button size="lg" className={cn("group/start", BIG)} />}>
         Check your eligibility
         <CaretDownIcon
           aria-hidden="true"

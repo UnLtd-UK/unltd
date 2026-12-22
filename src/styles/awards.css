@@ -21,7 +21,7 @@
 
 /* The filters and round sheets are portalled outside the page by Base UI. */
 @layer base {
-    :where(.awards-theme, [data-slot="select-content"], [data-slot="sheet-content"]) {
+    :where(.awards-theme, [data-slot="select-content"], [data-slot="sheet-content"], [data-slot="dialog-content"]) {
         color-scheme: dark;
         --background: var(--color-violet-975);
         --foreground: oklch(0.975 0.012 291);

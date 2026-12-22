@@ -13,11 +13,19 @@ import {
 } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { groupRounds, plural, type Catalogue, type RoundGroup } from "@lib/awards"
+import {
+  getRoundStatus,
+  groupRounds,
+  plural,
+  roundTitle,
+  type Catalogue,
+  type RoundGroup,
+} from "@lib/awards"
 import { cn } from "@lib/utils"
 import { HowApplyingWorks } from "./application-stages"
 import { AwardsSidebarExtras, type InfoSession } from "./awards-sidebar"
 import { AwardRow, RoundBlock } from "./round-block"
+import { weekdayDate } from "./round-apply-button"
 import { RoundsTimeline } from "./rounds-timeline"
 import { RoundsContext } from "./rounds-context"
 import { StartApplication } from "./start-application"
@@ -27,6 +35,35 @@ const COPY = {
   rule: "Grants you don't pay back, with support alongside them. Choose a round and make one application in it. We consider you for every award in that round you qualify for, and match you to one. The awards in a round share its places. You can only apply in one open round at a time, so if two are open, choose one.",
   full: "These rounds have had all the applications they take, so they closed early. Awards with a next round are also listed under Opening soon.",
   soon: "Not open yet. You can check your eligibility once the round opens.",
+}
+
+// One sentence for where the rounds stand: what is open and when it closes, and what opens next
+function roundsStatus(available: RoundGroup[], upcoming: RoundGroup[]) {
+  const within = (days: number) => (days ? `in ${plural(days, "day")}` : "today")
+  const open = available[0]?.round
+  const next = upcoming[0]?.round
+  const opens = next
+    ? `The ${roundTitle(next)} round opens on ${weekdayDate(next.opens)}, ${within(getRoundStatus(next).days)}.`
+    : ""
+  if (open) {
+    const closes = `closes ${within(getRoundStatus(open).days)}`
+    const text =
+      available.length > 1
+        ? `${plural(available.length, "round")} are open. The ${roundTitle(open)} round closes first, ${within(getRoundStatus(open).days)}.`
+        : `The ${roundTitle(open)} round is open and ${closes}.`
+    return { tone: "open" as const, text: next ? `${text} ${opens}` : text }
+  }
+  if (next) return { tone: "soon" as const, text: opens }
+  return {
+    tone: "none" as const,
+    text: "Nothing is open or planned right now.",
+  }
+}
+
+const STATUS_DOT = {
+  open: "bg-emerald-400",
+  soon: "bg-amber-400",
+  none: "bg-muted-foreground/60",
 }
 
 interface Props {
@@ -75,14 +112,7 @@ export default function AwardsPage({ catalogue, children, sessions }: Props) {
       new Map(catalogue.awards.map((a) => [a[key].id, a[key].name])),
       ([value, label]) => ({ value, label }),
     )
-  const status =
-    available.length > 0
-      ? `${plural(available.length, "round")} open now${
-          upcoming.length > 0 ? `, ${upcoming.length} opening soon` : ""
-        }.`
-      : upcoming.length > 0
-        ? `Applications aren't open right now. ${plural(upcoming.length, "round")} opening soon.`
-        : "Nothing is open or planned right now."
+  const status = roundsStatus(available, upcoming)
 
   const header = (
     <header className="flex flex-col gap-3">
@@ -100,13 +130,19 @@ export default function AwardsPage({ catalogue, children, sessions }: Props) {
         </h1>
       </div>
       <p className="max-w-prose text-sm text-muted-foreground">{COPY.rule}</p>
-      <div className="pt-1">
-        <StartApplication groups={groups} />
+      <div className="flex flex-col gap-4 pt-3">
+        <p role="status" className="flex items-start gap-2.5 text-base/snug font-semibold">
+          <span
+            aria-hidden="true"
+            className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", STATUS_DOT[status.tone])}
+          />
+          {status.text}
+        </p>
+        <div className="flex flex-col gap-2">
+          <StartApplication groups={groups} />
+          <HowApplyingWorks />
+        </div>
       </div>
-      <p role="status" className="text-sm font-medium">
-        {status}
-      </p>
-      <HowApplyingWorks className="w-fit text-sm text-muted-foreground hover:text-foreground" />
     </header>
   )
 
