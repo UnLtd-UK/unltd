@@ -42,7 +42,7 @@ const description =
 
 const catalogue = catalogueFromCms(awards, rounds);
 const services = [...new Set(awards
-    .filter((item) => catalogue.awards.some(({ id }) => id === item.slug))
+    .filter((item) => data.currentProgrammes.some(({ slug }) => slug === item.programme.slug))
     .flatMap((item) => item.programmeServices.map(({ name }) => name)))];
 const sessions = sortEvents(programmeEvents).map(({ id, name, url, start, end, online_event, venue }) => ({
     id, url, start, end, title: name.text, format: online_event ? "Online" : (venue?.name ?? "Venue to be confirmed"),
@@ -74,6 +74,7 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
                 catalogue={catalogue}
                 sessions={sessions}
                 services={services}
+                programmes={data.currentProgrammes}
             >
                 {/* What is there until the lanes have loaded: the same shape as they have, so that nothing jumps when they arrive.
                     Without JavaScript there are no lanes, so the awards are listed instead. */}

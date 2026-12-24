@@ -6,7 +6,7 @@ import { VideoCameraIcon } from "@phosphor-icons/react/dist/ssr/VideoCamera"
 import { LinkButton } from "./link-button"
 import EmbedLoader from "@components/EmbedLoader"
 import type { Event } from "@data/eventCollections"
-import { dateParts } from "@lib/site-status"
+import { dateParts, currentTime } from "@lib/site-status"
 
 export type InfoSession = Pick<Event, "id" | "start" | "end" | "url"> & {
   title: string
@@ -80,7 +80,7 @@ function Video() {
 }
 
 function InfoSessions({ sessions }: { sessions: InfoSession[] }) {
-  const upcoming = sessions.filter((s) => Date.parse(s.end.utc) > Date.now())
+  const upcoming = sessions.filter((s) => Date.parse(s.end.utc) > currentTime().getTime())
   return (
     <section aria-labelledby="awards-sessions" className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">

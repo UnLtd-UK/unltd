@@ -15,6 +15,7 @@ import type { Event } from "@data/eventCollections";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 import type { CompareColumn } from "@lib/criteria-compare";
 import { programmeName } from "@lib/names";
+import { currentTime } from "@lib/site-status";
 import type { PostMention } from "@lib/posts-runtime";
 import { formatShortDate } from "@utils/post-format";
 
@@ -106,7 +107,7 @@ const nextSession = sessions[0];
 const monthYear = (date: Date) => date.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 const startsAt = programme.runs.start ? new Date(programme.runs.start) : null;
 const endsAt = programme.runs.end ? new Date(programme.runs.end) : null;
-const now = Date.now();
+const now = currentTime().getTime();
 const notStarted = startsAt !== null && now < startsAt.getTime();
 const ended = endsAt !== null && now >= endsAt.getTime();
 // No end date means it is open-ended (the bar fades out), whether it is said to run indefinitely or the end is not known yet

@@ -6,7 +6,7 @@ import { awardSummary, grantName, programmeName } from "../lib/names.ts";
 import { roundName } from "../lib/round-name.ts";
 import { separateEligibility } from "../lib/awards.ts";
 import { catalogueFromCms, type CatalogueRound } from "../lib/awards-from-cms.ts";
-import { type ApplyWindow, type ShowcaseItem, type SiteStatus, type StatusRound } from "../lib/site-status.ts";
+import { currentTime, type ApplyWindow, type ShowcaseItem, type SiteStatus, type StatusRound } from "../lib/site-status.ts";
 import { awards } from "./awards.ts";
 import { programmes } from "./programmes.ts";
 
@@ -75,7 +75,7 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
     });
 
     // A round that has already closed has nothing left to say in the bar
-    if (Date.parse(closes) < Date.now()) continue;
+    if (Date.parse(closes) < currentTime().getTime()) continue;
     const roundAwards = parents.flatMap((parent) => awardsById.get(parent.id) ?? []);
     // A round with no awards has nothing to apply for, so the bar has nothing to say about it
     if (roundAwards.length === 0) continue;

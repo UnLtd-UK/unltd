@@ -189,8 +189,38 @@ function RoundAwards({ round, awards }: { round: AwardRound; awards: Award[] }) 
   )
 }
 
-// A row of the timeline. A past round grows in from nothing when it appears and folds away when it is
-// hidden. Only its height is clipped, since a clip on both axes would stop the pinned names sticking.
+// How long a row takes to fold away, with a little to spare
+const FOLD_MS = 650
+
+// The rows to draw: the ones wanted, and any just filtered out or switched off, kept while they fold
+// away. A row that's kept goes back where its date puts it.
+function useFoldingRows(wanted: TimelineRound[]) {
+  const key = wanted
+    .map(({ round, awardList }) => `${round.roundId}:${awardList.map((award) => award.id)}`)
+    .join()
+  const [last, setLast] = useState({ key, wanted, gone: [] as TimelineRound[] })
+  if (last.key !== key) {
+    const ids = new Set(wanted.map(({ round }) => round.roundId))
+    const gone = [...last.gone, ...last.wanted].filter(({ round }) => !ids.has(round.roundId))
+    setLast({ key, wanted, gone })
+  }
+
+  useEffect(() => {
+    if (last.gone.length === 0) return
+    const timer = setTimeout(() => setLast((state) => ({ ...state, gone: [] })), FOLD_MS)
+    return () => clearTimeout(timer)
+  }, [last.gone])
+
+  const rows = [...wanted]
+  for (const entry of last.gone) {
+    const at = rows.findIndex(({ round }) => round.opens > entry.round.opens)
+    rows.splice(at < 0 ? rows.length : at, 0, entry)
+  }
+  return { rows, folding: new Set(last.gone.map(({ round }) => round.roundId)) }
+}
+
+// A row of the timeline. A row that arrives grows in from nothing, and one that is leaving folds
+// away. Only its height is clipped, since a clip on both axes would stop the pinned names sticking.
 function TimelineRow({
   folded,
   enters,
@@ -208,6 +238,7 @@ function TimelineRow({
   const open = grown && !folded
   return (
     <li
+      inert={folded}
       className={cn(
         "grid border-b transition-[grid-template-rows,opacity] duration-500 ease-out last:border-b-0 motion-reduce:transition-none",
         open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
@@ -236,10 +267,12 @@ export function AwardsTimeline({
 }) {
   const scroller = useRef<HTMLDivElement>(null)
   const [today] = useState(() => dayOf(currentTime()))
-  // Past rounds stay drawn for a moment after they are switched off, while they fold away
-  const [pastShown, setPastShown] = useState(showPast)
-  const [leaving, setLeaving] = useState(false)
-  const rounds = useMemo(() => all.filter((r) => pastShown || !r.past), [all, pastShown])
+  const { rows: rounds, folding } = useFoldingRows(all.filter((r) => showPast || !r.past))
+  // The rows there to begin with are simply there; only later arrivals grow in
+  const arrived = useRef(false)
+  useEffect(() => {
+    arrived.current = true
+  }, [])
 
   // The axis starts at this month, or the month the earliest round shown opens in if that is earlier. A
   // round that opens in the first half of its month starts the axis a month sooner, so its card, which
@@ -283,8 +316,8 @@ export function AwardsTimeline({
     origin.current = axis.origin
   }, [axis.origin])
 
-  // Showing the past brings its rounds in and takes the view back to the latest of them. Hiding it
-  // takes the view forward to the start of this month, while they fold away, and then drops them.
+  // Showing the past takes the view back to the latest of its rounds. Hiding it takes the view
+  // forward to the start of this month, while they fold away.
   const first = useRef(true)
   useEffect(() => {
     if (first.current) {
@@ -292,8 +325,6 @@ export function AwardsTimeline({
       return
     }
     if (showPast) {
-      setLeaving(false)
-      setPastShown(true)
       const frame = requestAnimationFrame(() => {
         const past = all.filter((r) => r.past)
         if (past.length === 0) return
@@ -302,13 +333,7 @@ export function AwardsTimeline({
       })
       return () => cancelAnimationFrame(frame)
     }
-    setLeaving(true)
     scrollTo((originOf(all.filter((r) => !r.past)) - origin.current) * PX_PER_DAY, true)
-    const timer = setTimeout(() => {
-      setPastShown(false)
-      setLeaving(false)
-    }, 650)
-    return () => clearTimeout(timer)
   }, [showPast])
 
   // Open on today, or on the start of a round that is already under way, rather than at the far
@@ -581,8 +606,8 @@ export function AwardsTimeline({
                 {rounds.map((entry) => (
                   <TimelineRow
                     key={entry.round.roundId}
-                    folded={entry.past === true && leaving}
-                    enters={entry.past === true}
+                    folded={folding.has(entry.round.roundId)}
+                    enters={arrived.current}
                   >
                     {renderRound(entry)}
                   </TimelineRow>

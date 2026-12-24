@@ -19,18 +19,14 @@ interface Props {
     rounds?: RoundEntry[];
 }
 
-const { currentRound, nextRound, devDateTime } = getRoundData(await resolveRounds(Astro.props.rounds));
+const { currentRound, nextRound } = getRoundData(await resolveRounds(Astro.props.rounds));
 const {
     state,
     urgency,
     round: displayRound,
     closesCountdown,
     opensCountdown,
-} = getRoundStatus({
-    currentRound,
-    nextRound,
-    devDateTime,
-});
+} = getRoundStatus({ currentRound, nextRound });
 const currentPhase = displayRound?.phase ?? "";
 
 // ─── Apply-stage supporting text ────────────────────────────────────────

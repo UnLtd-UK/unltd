@@ -1,4 +1,5 @@
 import type { CacheHint } from "emdash";
+import { currentTime } from "./site-status.ts";
 import { getEmDashCollection, getEmDashEntry } from "./drafts.ts";
 import type { ProgrammeEntry } from "../data/programmes.ts";
 import { toPartner } from "./partners.ts";
@@ -65,22 +66,69 @@ export interface PastProgramme {
   title: string;
 }
 
+/** A programme that hasn't closed, as the awards page introduces it. */
+export interface CurrentProgramme {
+  slug: string;
+  title: string;
+  /** What it's about, from the first paragraph of its introduction. */
+  summary: string;
+  /** Its brand colour, from the "Colour" field. */
+  colour: string;
+  /** The names of the other organisations behind it. */
+  partners: string[];
+  /** The month it starts, such as "January 2027", or "" once it has started. */
+  starts: string;
+  /** Marked "Runs indefinitely": the general programme, which is always there. */
+  alwaysRunning: boolean;
+}
+
 /**
- * The published programmes that have closed, most recently ended first: those with
- * an end date that has passed, unless they are marked as running indefinitely.
+ * The published programmes, split by whether they've closed: an end date that has passed, unless they're
+ * marked as running indefinitely. Current ones are the always running first, then by start date; past ones
+ * are the most recently ended first.
  */
-export async function getPastProgrammes(now = new Date()): Promise<{ programmes: PastProgramme[]; cacheHints: CacheHint[] }> {
+export async function getProgrammeList(
+  now = currentTime(),
+): Promise<{ current: CurrentProgramme[]; past: PastProgramme[]; cacheHints: CacheHint[] }> {
   const result = await getEmDashCollection("programmes", { status: "published", limit: 100 });
   if (result.error) throw result.error;
-  const programmes = (result.entries as unknown as Entry[]).flatMap((entry) => {
+  const listed = (result.entries as unknown as Entry[]).flatMap((entry) => {
     const slug = String(entry.data.slug ?? "").trim();
     const title = String(entry.data.title ?? "").trim();
     const end = entry.data.end_date ? new Date(String(entry.data.end_date)) : null;
     const closed = end !== null && !Number.isNaN(end.getTime()) && end < now && !entry.data.runs_indefinitely;
-    return slug && title && closed ? [{ slug, title, end: end.getTime() }] : [];
+    return slug && title ? [{ slug, title, ended: closed ? end.getTime() : null }] : [];
   });
-  programmes.sort((a, b) => b.end - a.end);
-  return { programmes: programmes.map(({ slug, title }) => ({ slug, title })), cacheHints: [result.cacheHint] };
+
+  // Partners are only read with a programme on its own, and there are only ever a few current ones
+  const read = await Promise.all(listed.filter((item) => item.ended === null).map((item) => getProgramme(item.slug)));
+  const current = read
+    .flatMap(({ programme }) => programme ?? [])
+    .sort(
+      (a, b) =>
+        Number(b.runs.indefinitely) - Number(a.runs.indefinitely) ||
+        (a.runs.start ?? "").localeCompare(b.runs.start ?? "") ||
+        a.title.localeCompare(b.title, "en-GB"),
+    )
+    .map(({ slug, title, summary, accent, partners, runs }) => ({
+      slug,
+      title,
+      summary,
+      colour: accent[400],
+      partners: partners.map(({ name }) => name).filter((name) => name !== title),
+      starts:
+        runs.start && new Date(runs.start) > now
+          ? new Date(runs.start).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Europe/London" })
+          : "",
+      alwaysRunning: runs.indefinitely,
+    }));
+
+  const past = listed
+    .flatMap(({ slug, title, ended }) => (ended === null ? [] : [{ slug, title, ended }]))
+    .sort((a, b) => b.ended - a.ended)
+    .map(({ slug, title }) => ({ slug, title }));
+
+  return { current, past, cacheHints: [result.cacheHint, ...read.map(({ cacheHint }) => cacheHint)] };
 }
 
 /** The slug of every published programme, for the sitemap. */

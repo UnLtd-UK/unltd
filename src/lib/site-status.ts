@@ -139,7 +139,7 @@ export interface ApplyStatus {
  * Whether something can be applied for: open now (until when), opening (on which day, in the soonest round),
  * or not planned.
  */
-export function applyStatus(windows: ApplyWindow[], now: Date = new Date()): ApplyStatus {
+export function applyStatus(windows: ApplyWindow[], now: Date = currentTime()): ApplyStatus {
   const next = nextWindow(windows, now);
   if (!next) return { kind: "none", text: "Not open for applications yet", short: "" };
   const closes = formatShortDate(next.window.closes);
@@ -153,7 +153,7 @@ export function applyStatus(windows: ApplyWindow[], now: Date = new Date()): App
  * What to say about when a promoted item can be applied for, or null when it can be now (so that "new"
  * is not mistaken for "open").
  */
-export function availability(windows: ApplyWindow[], now: Date = new Date()): string | null {
+export function availability(windows: ApplyWindow[], now: Date = currentTime()): string | null {
   const status = applyStatus(windows, now);
   return status.kind === "open" ? null : status.text;
 }
@@ -170,21 +170,30 @@ export function windowsForAwards(rounds: StatusRound[], awardSlugs: string[]): A
     }));
 }
 
-/** The time to work things out from. In development, ?status-now=2027-01-27 shows a page as it would be on that day. */
+/**
+ * The date the site is pretending it is, as an ISO date and time, or "" for the real one. Only `astro dev` and a
+ * branch preview can have one (see readSiteDate in astro.config.mjs). The clock stands still at it.
+ */
+export const pretendDate: string = typeof __SITE_DATE__ !== "undefined" ? __SITE_DATE__ : "";
+
+/**
+ * The time to work things out from: use this, not `new Date()`, for anything that depends on the date. In
+ * development, ?status-now=2027-01-27 also shows what the browser works out as it would be on that day.
+ */
 export function currentTime(): Date {
   if (import.meta.env?.DEV && typeof location !== "undefined") {
     const override = new URLSearchParams(location.search).get("status-now");
     const date = override ? new Date(override) : null;
     if (date && !Number.isNaN(date.getTime())) return date;
   }
-  return new Date();
+  return pretendDate ? new Date(pretendDate) : new Date();
 }
 
 /**
  * The promoted items in the order they can be applied for: those that can be now first, then by the day
  * applications open, soonest first, and those with no round planned last. Items that tie keep their order.
  */
-export function sortShowcase(items: ShowcaseItem[], now: Date = new Date()): ShowcaseItem[] {
+export function sortShowcase(items: ShowcaseItem[], now: Date = currentTime()): ShowcaseItem[] {
   const rank = (item: ShowcaseItem) => {
     const next = nextWindow(item.windows, now);
     return next ? (next.open ? 0 : new Date(next.window.opens).getTime()) : Infinity;
@@ -200,7 +209,7 @@ export function sortShowcase(items: ShowcaseItem[], now: Date = new Date()): Sho
  * A round with no places left has effectively closed, so it is left out. The most urgent comes
  * first, then those open before those opening, then the soonest.
  */
-export function roundStatusItems(rounds: StatusRound[], now: Date = new Date()): RoundStatusItem[] {
+export function roundStatusItems(rounds: StatusRound[], now: Date = currentTime()): RoundStatusItem[] {
   const today = londonDay(now);
   const items: RoundStatusItem[] = [];
 

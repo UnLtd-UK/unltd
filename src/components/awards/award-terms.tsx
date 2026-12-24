@@ -1,6 +1,7 @@
-import { useState } from "react"
+import { useRef, useState, type MouseEvent } from "react"
 import { Dialog } from "@base-ui/react/dialog"
-import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check"
+import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight"
+import { CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr/CalendarBlank"
 import { CoinsIcon } from "@phosphor-icons/react/dist/ssr/Coins"
 import { FlowerIcon } from "@phosphor-icons/react/dist/ssr/Flower"
 import { PlusIcon } from "@phosphor-icons/react/dist/ssr/Plus"
@@ -9,7 +10,8 @@ import { XIcon } from "@phosphor-icons/react/dist/ssr/X"
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatMoney, type Award } from "@lib/awards"
-import { grantName } from "@lib/names"
+import { grantName, programmeName } from "@lib/names"
+import type { CurrentProgramme } from "@lib/programmes-runtime"
 
 const PARTS = [
   { name: "Grant", icon: CoinsIcon, meaning: "Money you don't pay back" },
@@ -64,16 +66,87 @@ export function AwardStatement() {
   )
 }
 
+const partnerList = new Intl.ListFormat("en-GB", { type: "conjunction" })
+
+// The programmes under one heading, each opening its own sheet in place of the dialog
+function ProgrammeList({
+  title,
+  note,
+  programmes,
+  onOpen,
+}: {
+  title: string
+  note: string
+  programmes: CurrentProgramme[]
+  onOpen: (event: MouseEvent) => void
+}) {
+  if (programmes.length === 0) return null
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 className="font-heading text-base font-bold">{title}</h3>
+      <p className="text-muted-foreground">{note}</p>
+      <ul className="flex flex-col gap-2">
+        {programmes.map((programme) => (
+          <li key={programme.slug}>
+            <a
+              href={`/awards/programmes/${programme.slug}`}
+              data-programme-sheet={programme.slug}
+              onClick={onOpen}
+              className="flex items-center gap-3 rounded-xl border border-l-4 bg-white/5 px-4 py-3 transition-colors hover:border-primary/60 hover:bg-white/10"
+              style={{ borderLeftColor: programme.colour }}
+            >
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="text-base font-semibold">{programmeName(programme.title)}</span>
+                  {programme.starts && (
+                    <span className="text-xs font-medium text-primary">
+                      Starts {programme.starts}
+                    </span>
+                  )}
+                </span>
+                <span className="text-muted-foreground">{programme.summary}</span>
+                {programme.partners.length > 0 && (
+                  <span className="text-xs font-medium">
+                    With {partnerList.format(programme.partners)}
+                  </span>
+                )}
+              </span>
+              <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 text-primary" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 // A question for each of the three words, answered in a dialog that can move between them
-export function AwardQuestions({ awards, services }: { awards: Award[]; services: string[] }) {
+export function AwardQuestions({
+  awards,
+  programmes,
+  services,
+}: {
+  awards: Award[]
+  programmes: CurrentProgramme[]
+  services: string[]
+}) {
   const [term, setTerm] = useState<Term>("award")
+  const [open, setOpen] = useState(false)
+  const questions = useRef<HTMLUListElement>(null)
   const grants = [...new Map(awards.map((award) => [award.grant.id, award])).values()].sort(
     (a, b) => a.maximum - b.maximum,
   )
 
+  // A programme's sheet takes over from the dialog, and hands focus back to the question when it closes
+  const leaveForProgramme = (event: MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    setOpen(false)
+    questions.current?.querySelectorAll("button")[TERMS.findIndex(({ id }) => id === "programme")]?.focus()
+  }
+
   return (
-    <Dialog.Root>
-      <ul className="flex flex-col items-start">
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <ul ref={questions} className="flex flex-col items-start">
         {TERMS.map(({ id, question }) => (
           <li key={id}>
             <Dialog.Trigger
@@ -140,38 +213,67 @@ export function AwardQuestions({ awards, services }: { awards: Award[]; services
                     </li>
                   ))}
                 </ul>
+                <p className="flex items-start gap-2.5 font-semibold">
+                  <CalendarBlankIcon
+                    aria-hidden="true"
+                    weight="bold"
+                    className="mt-0.5 size-4 shrink-0 text-primary"
+                  />
+                  You must spend it within 12 months of approval.
+                </p>
                 <a
-                  className="w-fit underline underline-offset-4"
+                  className="flex items-center justify-between gap-3 rounded-xl border bg-white/5 px-4 py-3 transition-colors hover:border-primary/60 hover:bg-white/10"
                   href="/resources/prepare-your-budget/introduction-to-your-budget"
                 >
-                  What you can spend a grant on
+                  <span className="flex flex-col">
+                    <span className="font-semibold">Introduction to your budget</span>
+                    <span className="text-muted-foreground">
+                      What you can and can't spend a grant on
+                    </span>
+                  </span>
+                  <ArrowRightIcon
+                    aria-hidden="true"
+                    weight="bold"
+                    className="size-4 shrink-0 text-primary"
+                  />
                 </a>
               </TabsContent>
 
               <TabsContent value="programme" className="flex flex-col gap-4">
                 <p className="text-lg/snug font-semibold text-pretty">
-                  A programme is the support that comes with your grant.
+                  With your grant, you join one of our programmes. Each one has its own focus.
                 </p>
                 <p className="text-muted-foreground">
-                  It gives you access to support services for you and your venture. Which ones you
-                  get depends on the programme.
+                  A focus is often a sector, an age group or a place, and some programmes are
+                  branded with our partners. When you apply in a round, we consider you for every
+                  award you qualify for and match you to one.
                 </p>
+                <ProgrammeList
+                  title="Our general programme"
+                  note="Always running, and suits nearly every social entrepreneur."
+                  programmes={programmes.filter((programme) => programme.alwaysRunning)}
+                  onOpen={leaveForProgramme}
+                />
+                <ProgrammeList
+                  title="Our focused programmes"
+                  note="These change over time."
+                  programmes={programmes.filter((programme) => !programme.alwaysRunning)}
+                  onOpen={leaveForProgramme}
+                />
                 {services.length > 0 && (
-                  <ul
-                    aria-label="Support services across our programmes"
-                    className="flex flex-col gap-2 rounded-xl border bg-card p-4"
-                  >
-                    {services.map((service) => (
-                      <li key={service} className="flex items-start gap-2.5 font-semibold">
-                        <CheckIcon
-                          aria-hidden="true"
-                          weight="bold"
-                          className="mt-0.5 size-4 shrink-0 text-primary"
-                        />
-                        {service}
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="flex flex-col gap-2">
+                    <h3 className="font-heading text-base font-bold">Support you could get</h3>
+                    <p className="text-muted-foreground">
+                      Which support services you get depends on the programme.
+                    </p>
+                    <ul className="flex flex-wrap gap-2">
+                      {services.map((service) => (
+                        <li key={service} className="rounded-full bg-muted px-3 py-1 text-sm font-medium">
+                          {service}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
               </TabsContent>
             </Tabs>

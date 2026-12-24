@@ -22,6 +22,7 @@ import {
   type RoundGroup,
 } from "@lib/awards"
 import { cn } from "@lib/utils"
+import type { CurrentProgramme } from "@lib/programmes-runtime"
 import { AwardQuestions, AwardStatement } from "./award-terms"
 import { HowApplyingWorks } from "./application-stages"
 import { AwardsSidebarExtras, OneToOneButton, type InfoSession } from "./awards-sidebar"
@@ -72,10 +73,12 @@ interface Props {
   sessions: InfoSession[]
   /** The support services the programmes offer, by name. */
   services: string[]
+  /** The programmes that haven't closed. */
+  programmes: CurrentProgramme[]
   children: React.ReactNode
 }
 
-export default function AwardsPage({ catalogue, children, sessions, services }: Props) {
+export default function AwardsPage({ catalogue, children, sessions, services, programmes }: Props) {
   const [view, setView] = useState<LaneView>("timeline")
   const [group, setGroup] = useState("all")
   const [grant, setGrant] = useState("all")
@@ -133,7 +136,7 @@ export default function AwardsPage({ catalogue, children, sessions, services }: 
         </h1>
       </div>
       <AwardStatement />
-      <AwardQuestions awards={catalogue.awards} services={services} />
+      <AwardQuestions awards={catalogue.awards} programmes={programmes} services={services} />
       <p className="max-w-prose border-t pt-4 text-sm text-muted-foreground">{COPY.rule}</p>
       <div className="flex flex-col gap-4 pt-3">
         <p role="status" className="flex items-start gap-2.5 text-base/snug font-semibold">

@@ -5,7 +5,7 @@
 // the sentence is checked again in the browser (see the script), so it is right on the day. "Learn more"
 // goes to the sheet's Awards tab, when it has one.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
-import { applyStatus, windowsForAwards, type ApplyWindow } from "@lib/site-status";
+import { applyStatus, currentTime, windowsForAwards, type ApplyWindow } from "@lib/site-status";
 import { loadSiteShell } from "@lib/site-shell";
 
 interface Props {
@@ -24,7 +24,7 @@ const { awardSlugs = [], awardsTab = false, closesAt, windows: given } = Astro.p
 const windows = given ?? windowsForAwards((await loadSiteShell(Astro)).status.rounds, awardSlugs);
 const statusText = (now: Date) =>
     closesAt && now >= new Date(closesAt) ? "No longer accepting applications" : applyStatus(windows, now).text;
-const initial = statusText(new Date());
+const initial = statusText(currentTime());
 const data = JSON.stringify(windows);
 ---
 

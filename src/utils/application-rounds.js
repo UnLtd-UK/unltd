@@ -3,7 +3,7 @@
  * Processes rounds data (see data/rounds.ts) with date formatting and status calculations
  */
 
-import { getCurrentDate } from '@config/dev.config.js';
+import { currentTime as getCurrentDate } from '@lib/site-status';
 import { parseRoundDate } from '@utils/round-date.js';
 
 /**

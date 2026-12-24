@@ -21,7 +21,7 @@ import {
 } from "@lib/awards";
 import { accentFor } from "@lib/accent";
 import { grantName, programmeName } from "@lib/names";
-import { formatShortDate } from "@lib/site-status";
+import { currentTime, formatShortDate } from "@lib/site-status";
 
 interface Props {
     group: RoundGroup;
@@ -63,7 +63,7 @@ const places =
             : { label: "Received", value: Math.min(round.applicationsReceived, limit), unit: `of ${limit} applications` };
 
 // What happens, in order, from the day applications open to the day every decision has been sent
-const now = new Date();
+const now = currentTime();
 const stages: { id: StageId; opens: string; closes: string }[] = [
     { id: "applications", opens: round.opens, closes: round.closes },
     { id: "review", ...round.stages.review },

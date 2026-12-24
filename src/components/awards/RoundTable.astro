@@ -16,12 +16,8 @@ interface Props {
     rounds?: RoundEntry[];
 }
 
-const { allRounds, currentRound, nextRound, devDateTime } = getRoundData(await resolveRounds(Astro.props.rounds));
-const { round: displayRound } = getRoundStatus({
-    currentRound,
-    nextRound,
-    devDateTime,
-});
+const { allRounds, currentRound, nextRound } = getRoundData(await resolveRounds(Astro.props.rounds));
+const { round: displayRound } = getRoundStatus({ currentRound, nextRound });
 
 // ─── Helpers ────────────────────────────────────────────────────────────
 

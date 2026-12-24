@@ -6,6 +6,7 @@ import sitemap from "@astrojs/sitemap";
 import cloudflare from "@astrojs/cloudflare";
 import { cacheCloudflare } from "@astrojs/cloudflare/cache";
 import fs from "node:fs";
+import { parseEnv } from "node:util";
 
 import emdash from "emdash/astro";
 import { d1, r2, sandbox } from "@emdash-cms/cloudflare";
@@ -31,6 +32,25 @@ function readEmdashHost() {
   }
 }
 const emdashHost = readEmdashHost();
+
+// The date the site pretends it is, to see rounds and the like as they will be (see src/lib/site-status.ts).
+// `astro dev` takes it from --date=2027-01-11, or DEV_DATETIME (in the environment or .env); a preview build
+// from PREVIEW_DATE. Nothing else reads any of them, so the production build always has the real date.
+// It is read when the server starts, so restart `astro dev` after changing it.
+function readSiteDate() {
+  let value;
+  if (process.argv.includes("dev")) {
+    value = process.argv.find((arg) => arg.startsWith("--date="))?.slice("--date=".length) ?? process.env.DEV_DATETIME;
+    if (value === undefined && fs.existsSync(".env")) value = parseEnv(fs.readFileSync(".env", "utf8")).DEV_DATETIME;
+  } else if (process.env.WORKER_NAME) {
+    value = process.env.PREVIEW_DATE;
+  }
+  if (!value) return "";
+  // A day on its own means midday, so that whatever opens that morning is open
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00` : value);
+  if (Number.isNaN(date.getTime())) throw new Error(`Not a date: "${value}". Use 2027-01-11 or 2027-01-11T09:30.`);
+  return date.toISOString();
+}
 
 // Prerendered pages render in Node (prerenderEnvironment: "node" below), where
 // the `cloudflare:workers` module EmDash's middleware imports doesn't exist.
@@ -148,6 +168,7 @@ export default defineConfig({
     // the production build: see src/lib/drafts-mode.ts
     define: {
       __PREVIEW_DRAFTS__: JSON.stringify(Boolean(process.env.WORKER_NAME) && process.env.PREVIEW_DRAFTS === "1"),
+      __SITE_DATE__: JSON.stringify(readSiteDate()),
     },
     plugins: [tailwindcss(), stubCloudflareWorkersInPrerender, skipEmdashMiddlewareInPrerender],
     ssr: {

@@ -1,6 +1,7 @@
 import { searchCollection, type CacheHint, type EditProxy } from "emdash";
 import { getDb } from "emdash/runtime";
 import { getEmDashCollection, getEmDashEntry } from "./drafts.ts";
+import { currentTime } from "./site-status.ts";
 import { postYear } from "@utils/post-format";
 import type { PostAuthor, PostEntry, PostImage } from "@data/posts";
 
@@ -137,7 +138,7 @@ export async function getPostsMentioning(
     .flatMap((item): PostMention[] => {
       const row = byId.get(item.id);
       // A post with no publish date, or dated in the future, is not out yet
-      if (!row?.published_at || new Date(row.published_at).getTime() > Date.now()) return [];
+      if (!row?.published_at || new Date(row.published_at).getTime() > currentTime().getTime()) return [];
       return [
         {
           slug: String(item.slug).trim(),

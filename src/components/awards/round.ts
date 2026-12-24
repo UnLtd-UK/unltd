@@ -15,7 +15,7 @@
 
 import type { RoundEntry } from "@data/rounds.ts";
 import { processAllRounds } from "@utils/application-rounds.js";
-import { getDevDateTimeString } from "@config/dev.config.js";
+import { currentTime } from "@lib/site-status";
 import { parseRoundDate } from "@utils/round-date.js";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
@@ -131,8 +131,6 @@ export interface RoundDataProps {
     nextRound: ProcessedRound | null;
     /** All rounds serialized (for table display) */
     allRounds: ProcessedRound[];
-    /** Dev datetime string (if DEV_DATETIME is set) */
-    devDateTime: string | undefined;
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -265,7 +263,6 @@ export function getRoundData(rounds: RoundEntry[]): RoundDataProps {
         currentRound: serializeRound(rawCurrent),
         nextRound: serializeRound(rawNext),
         allRounds: rawAll.map(serializeRound).filter(Boolean) as ProcessedRound[],
-        devDateTime: getDevDateTimeString(),
     };
 }
 
@@ -275,13 +272,11 @@ export function getRoundData(rounds: RoundEntry[]): RoundDataProps {
 export function getRoundStatus({
     currentRound,
     nextRound,
-    devDateTime,
 }: {
     currentRound?: ProcessedRound | null;
     nextRound?: ProcessedRound | null;
-    devDateTime?: string;
 }): RoundStatusResult {
-    const now = devDateTime ? new Date(devDateTime) : new Date();
+    const now = currentTime();
 
     // ── Determine display round & state ─────────────────────────────────
 

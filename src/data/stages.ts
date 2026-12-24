@@ -50,16 +50,16 @@ export const stages: Stage[] = [
         subtitle: "Prepare your application",
         steps: [
             {
+                icon: "list-checks",
+                title: "Check your eligibility",
+                subtitle:
+                    "Complete our eligibility checker. It's a required first step before you can apply.",
+            },
+            {
                 icon: "pencil-simple-line",
                 title: "Submit your application",
                 subtitle:
-                    "Complete all sections of the application form through our portal.",
-            },
-            {
-                icon: "hourglass-medium",
-                title: "Submit before deadline",
-                subtitle:
-                    "We assess applications in rounds. Submit before the round closes or capacity is full to be considered.",
+                    "Complete all sections of the application form through our portal. We assess applications in rounds, so submit before the round closes or capacity is full to be considered.",
             },
         ],
         phase: "apply",

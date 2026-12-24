@@ -165,14 +165,14 @@ export const ROUND_PHASES: RoundPhaseStep[] = [
     summary: "Applications are taken",
     items: [
       {
-        id: "submit",
-        title: "Submit your application",
-        text: "Complete all sections of the application form through our portal.",
+        id: "eligibility",
+        title: "Check your eligibility",
+        text: "Complete our eligibility checker. It's a required first step before you can apply.",
       },
       {
-        id: "deadline",
-        title: "Submit before the deadline",
-        text: "We assess applications in rounds. Submit before the round closes or capacity is full to be considered.",
+        id: "submit",
+        title: "Submit your application",
+        text: "Complete all sections of the application form through our portal. We assess applications in rounds, so submit before the round closes or capacity is full to be considered.",
       },
     ],
   },
