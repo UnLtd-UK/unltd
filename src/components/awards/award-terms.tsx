@@ -2,8 +2,6 @@ import { useRef, useState, type MouseEvent } from "react"
 import { Dialog } from "@base-ui/react/dialog"
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight"
 import { CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr/CalendarBlank"
-import { CoinsIcon } from "@phosphor-icons/react/dist/ssr/Coins"
-import { FlowerIcon } from "@phosphor-icons/react/dist/ssr/Flower"
 import { PlusIcon } from "@phosphor-icons/react/dist/ssr/Plus"
 import { QuestionIcon } from "@phosphor-icons/react/dist/ssr/Question"
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X"
@@ -12,34 +10,59 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatMoney, type Award } from "@lib/awards"
 import { grantName, programmeName } from "@lib/names"
 import type { CurrentProgramme } from "@lib/programmes-runtime"
+import { cn } from "@lib/utils"
 
 const PARTS = [
-  { name: "Grant", icon: CoinsIcon, meaning: "Money you don't pay back" },
-  { name: "Programme", icon: FlowerIcon, meaning: "Access to support services" },
+  { name: "Grant", meaning: "Money you don't pay back" },
+  { name: "Programme", meaning: "Access to support services" },
 ]
 
-const TERMS = [
-  { id: "award", tab: "Award", question: "What is an award?" },
-  { id: "grant", tab: "Grant", question: "What is a grant?" },
-  { id: "programme", tab: "Programme", question: "What is a programme?" },
+// The person and the thing, which are easy to take for each other
+const WHO = [
+  { name: "Social entrepreneur", meaning: "The person" },
+  { name: "Social venture", meaning: "What they start or grow" },
+]
+
+// Two sets of questions that are never mixed: what you can get, and who it's for
+const GROUPS = [
+  [
+    { id: "award", tab: "Award", question: "What is an award?" },
+    { id: "grant", tab: "Grant", question: "What is a grant?" },
+    { id: "programme", tab: "Programme", question: "What is a programme?" },
+  ],
+  [
+    { id: "entrepreneur", tab: "Social entrepreneur", question: "What is a social entrepreneur?" },
+    { id: "venture", tab: "Social venture", question: "What is a social venture?" },
+  ],
 ] as const
+
+const TERMS = GROUPS.flat()
 
 type Term = (typeof TERMS)[number]["id"]
 
-// The two things every award is made of, joined by a plus
-function AwardParts() {
+// Two things side by side, with what joins them in between
+function Pair({
+  parts,
+  joiner: Joiner,
+  current,
+}: {
+  parts: typeof PARTS
+  joiner: typeof PlusIcon
+  /** The one being explained, which is outlined. */
+  current?: string
+}) {
   return (
-    <div className="@container relative">
+    <div className="relative">
       <dl className="grid h-full grid-cols-2 gap-2">
-        {PARTS.map(({ name, icon: Icon, meaning }) => (
+        {parts.map(({ name, meaning }) => (
           <div
             key={name}
-            className="flex flex-col gap-1.5 rounded-xl border bg-card p-3 first:pr-5 last:pl-5"
+            className={cn(
+              "flex flex-col gap-1.5 rounded-xl border bg-card p-3 first:pr-5 last:pl-5",
+              name === current && "border-primary",
+            )}
           >
-            <dt className="flex flex-col items-start gap-1.5 font-heading text-base font-bold @2xs:flex-row @2xs:items-center">
-              <Icon aria-hidden="true" weight="fill" className="size-5 shrink-0 text-primary" />
-              {name}
-            </dt>
+            <dt className="font-heading text-base leading-tight font-bold">{name}</dt>
             <dd className="text-sm/snug font-semibold text-pretty">{meaning}</dd>
           </div>
         ))}
@@ -48,19 +71,26 @@ function AwardParts() {
         aria-hidden="true"
         className="absolute top-1/2 left-1/2 flex size-7 -translate-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground ring-4 ring-background"
       >
-        <PlusIcon weight="bold" className="size-4" />
+        <Joiner weight="bold" className="size-4" />
       </span>
     </div>
   )
 }
 
+// The two things every award is made of, joined by a plus
+function AwardParts() {
+  return <Pair parts={PARTS} joiner={PlusIcon} />
+}
+
 // No hooks, so the page can also render it on the server: it's there before the lanes load and without JavaScript
-export function AwardStatement() {
+export function AwardIntro({ subtitle }: { subtitle?: string }) {
   return (
     <div className="flex flex-col gap-3">
-      <p className="font-heading text-2xl/tight font-bold tracking-tight text-balance">
-        An award is a grant and a programme.
-      </p>
+      {subtitle && (
+        <p className="font-heading text-2xl/tight font-bold tracking-tight text-balance">
+          {subtitle}
+        </p>
+      )}
       <AwardParts />
     </div>
   )
@@ -120,7 +150,7 @@ function ProgrammeList({
   )
 }
 
-// A question for each of the three words, answered in a dialog that can move between them
+// A question for each of the words, answered in a dialog that can move between the ones in its group
 export function AwardQuestions({
   awards,
   programmes,
@@ -132,7 +162,8 @@ export function AwardQuestions({
 }) {
   const [term, setTerm] = useState<Term>("award")
   const [open, setOpen] = useState(false)
-  const questions = useRef<HTMLUListElement>(null)
+  const questions = useRef<HTMLDivElement>(null)
+  const tabs = GROUPS.find((group) => group.some(({ id }) => id === term)) ?? GROUPS[0]
   const grants = [...new Map(awards.map((award) => [award.grant.id, award])).values()].sort(
     (a, b) => a.maximum - b.maximum,
   )
@@ -146,19 +177,26 @@ export function AwardQuestions({
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <ul ref={questions} className="flex flex-col items-start">
-        {TERMS.map(({ id, question }) => (
-          <li key={id}>
-            <Dialog.Trigger
-              onClick={() => setTerm(id)}
-              className="flex cursor-pointer items-center gap-2 py-1 text-sm font-semibold underline decoration-foreground/40 underline-offset-4 hover:decoration-primary"
-            >
-              <QuestionIcon aria-hidden="true" weight="bold" className="size-4 text-primary" />
-              {question}
-            </Dialog.Trigger>
-          </li>
+      <div ref={questions} className="flex flex-col">
+        {GROUPS.map((group) => (
+          <ul
+            key={group[0].id}
+            className="mt-2 flex flex-col items-start border-t pt-2 first:mt-0 first:border-t-0 first:pt-0"
+          >
+            {group.map(({ id, question }) => (
+              <li key={id}>
+                <Dialog.Trigger
+                  onClick={() => setTerm(id)}
+                  className="flex cursor-pointer items-center gap-2 py-1 text-sm font-semibold underline decoration-foreground/40 underline-offset-4 hover:decoration-primary"
+                >
+                  <QuestionIcon aria-hidden="true" weight="bold" className="size-4 text-primary" />
+                  {question}
+                </Dialog.Trigger>
+              </li>
+            ))}
+          </ul>
         ))}
-      </ul>
+      </div>
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-violet-990/70 backdrop-blur-sm transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
         <Dialog.Viewport className="fixed inset-0 z-50 grid place-items-center overflow-y-auto p-3 sm:p-6">
@@ -178,7 +216,7 @@ export function AwardQuestions({
 
             <Tabs value={term} onValueChange={(value) => setTerm(value as Term)} className="flex-col gap-5">
               <TabsList aria-label="Choose what to explain" className="h-10 w-full">
-                {TERMS.map(({ id, tab }) => (
+                {tabs.map(({ id, tab }) => (
                   <TabsTrigger key={id} value={id}>
                     {tab}
                   </TabsTrigger>
@@ -275,6 +313,40 @@ export function AwardQuestions({
                     </ul>
                   </div>
                 )}
+              </TabsContent>
+
+              <TabsContent value="entrepreneur" className="flex flex-col gap-4">
+                <p className="text-lg/snug font-semibold text-pretty">
+                  A social entrepreneur is a person with a solution that changes society for the
+                  better.
+                </p>
+                <Pair parts={WHO} joiner={ArrowRightIcon} current="Social entrepreneur" />
+                <p className="text-muted-foreground">
+                  They come from all kinds of backgrounds. What unites them is a passion to solve a
+                  social problem, and the entrepreneurial flair to make it happen.
+                </p>
+                <p className="text-muted-foreground">
+                  When you apply, this is you: the founder or leader of the venture.
+                </p>
+              </TabsContent>
+
+              <TabsContent value="venture" className="flex flex-col gap-4">
+                <p className="text-lg/snug font-semibold text-pretty">
+                  A social venture is what a social entrepreneur starts or grows to solve a social
+                  problem.
+                </p>
+                <Pair parts={WHO} joiner={ArrowRightIcon} current="Social venture" />
+                <div className="flex flex-col gap-2">
+                  <p>To get an award, your venture needs to:</p>
+                  <ul className="flex list-disc flex-col gap-1 pl-5 font-semibold marker:text-primary">
+                    <li>be clearly driven by a social purpose</li>
+                    <li>do more than raise awareness of a social issue</li>
+                    <li>have the potential to be financially sustainable with our support</li>
+                  </ul>
+                </div>
+                <p className="text-muted-foreground">
+                  It doesn't need a legal structure yet. You can apply before you've decided on one.
+                </p>
               </TabsContent>
             </Tabs>
           </Dialog.Popup>

@@ -26,46 +26,51 @@ export type Progress = "current" | "done" | "next"
 export type StageId = "applications" | "review" | "panel" | "result"
 
 // Each stage has its own colour, explained once in the key rather than written on every round. What
-// state a stage is in shows in how its bar is drawn: solid with a ring while it is under way, muted
-// once it is finished, and dashed and lightly tinted while it is still to come.
-export const STAGES: Record<StageId, { label: string; solid: string; coming: string }> = {
+// state a stage is in shows in how its bar is drawn: solid with a darker edge while it is under way,
+// muted once it is finished, and dashed and lightly tinted while it is still to come.
+export const STAGES: Record<
+  StageId,
+  { label: string; solid: string; underWay: string; coming: string }
+> = {
   applications: {
     label: "Applications",
     solid: "border-amber-400 bg-amber-400",
+    underWay: "border-amber-600",
     coming: "border-amber-400 bg-amber-400/25",
   },
   review: {
     label: "Review",
     solid: "border-sky-400 bg-sky-400",
+    underWay: "border-sky-600",
     coming: "border-sky-400 bg-sky-400/25",
   },
   panel: {
     label: "Panel",
     solid: "border-pink-400 bg-pink-400",
+    underWay: "border-pink-600",
     coming: "border-pink-400 bg-pink-400/25",
   },
   result: {
     label: "Result",
     solid: "border-emerald-400 bg-emerald-400",
+    underWay: "border-emerald-600",
     coming: "border-emerald-400 bg-emerald-400/25",
   },
 }
 
-const PROGRESS_STYLES: Record<Progress, string> = {
-  current: "ring-2 ring-foreground/80",
-  done: "brightness-75 saturate-50",
-  next: "border-2 border-dashed",
+export const barStyle = (stage: StageId, progress: Progress) => {
+  const { solid, underWay, coming } = STAGES[stage]
+  if (progress === "current") return cn(solid, "border-2", underWay)
+  if (progress === "done") return cn(solid, "brightness-75 saturate-50")
+  return cn(coming, "border-2 border-dashed")
 }
-
-export const barStyle = (stage: StageId, progress: Progress) =>
-  cn(progress === "next" ? STAGES[stage].coming : STAGES[stage].solid, PROGRESS_STYLES[progress])
 
 // The same three states, drawn in neutral grey for the key.
 export const STATE_KEY: { progress: Progress; label: string; swatch: string }[] = [
   {
     progress: "current",
     label: "Under way",
-    swatch: "border-muted-foreground bg-muted-foreground ring-2 ring-foreground/80",
+    swatch: "border-2 border-[oklch(0.55_0.06_291)] bg-muted-foreground",
   },
   {
     progress: "done",

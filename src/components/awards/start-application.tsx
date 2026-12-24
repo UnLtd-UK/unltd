@@ -18,8 +18,38 @@ import { LinkButton } from "./link-button"
 import { weekdayDate, weekdayDateTime } from "./round-apply-button"
 import { useRounds } from "./rounds-context"
 
-// Both of the page's actions are the same width and height, the first filled and the second outlined
-const BIG = "h-12 w-full max-w-72 justify-between px-4 text-base font-bold"
+// As wide as the page's other actions, and as tall as its two lines need
+const BIG =
+  "h-auto min-h-14 w-full justify-between gap-3 px-5 py-4 text-left text-base font-bold whitespace-normal has-data-[icon=inline-end]:pr-5"
+
+/** Where the rounds stand, said on the button. */
+export interface RoundsStatus {
+  tone: "open" | "soon"
+  text: string
+}
+
+// On the amber button: a dot for open, a ring for not yet
+const STATUS_DOT = {
+  open: "bg-emerald-700",
+  soon: "border-2 border-current",
+}
+
+function Label({ status }: { status?: RoundsStatus }) {
+  return (
+    <span className="flex flex-col gap-1">
+      <span className="text-base/snug">Check your eligibility</span>
+      {status && (
+        <span className="flex items-start gap-1.5 text-sm/snug font-semibold">
+          <span
+            aria-hidden="true"
+            className={cn("mt-[0.3em] size-2 shrink-0 rounded-full", STATUS_DOT[status.tone])}
+          />
+          {status.text}
+        </span>
+      )}
+    </span>
+  )
+}
 
 // Said for a round whose check can be done before applying can start
 const earlyNote = (round: AwardRound) => `You can't apply until ${weekdayDate(round.opens)}`
@@ -30,7 +60,13 @@ const earlyNote = (round: AwardRound) => `You can't apply until ${weekdayDate(ro
 // check are one choice. One choice is a link straight there. More than one is a short list, since you
 // can only apply in one round at a time. With none, it can't be pressed, and says when the next
 // round opens.
-export function StartApplication({ groups }: { groups: RoundGroup[] }) {
+export function StartApplication({
+  groups,
+  status,
+}: {
+  groups: RoundGroup[]
+  status?: RoundsStatus
+}) {
   const rounds = groups.map(({ round }) => round)
   const every = useRounds()
   const byOpening = (a: AwardRound, b: AwardRound) => a.opens.localeCompare(b.opens)
@@ -51,7 +87,7 @@ export function StartApplication({ groups }: { groups: RoundGroup[] }) {
       )
       .sort()[0]
     return (
-      <Button variant="outline" size="lg" disabled className={BIG}>
+      <Button variant="outline" size="lg" disabled className={cn(BIG, "justify-center")}>
         {next && <CalendarBlankIcon aria-hidden="true" data-icon="inline-start" />}
         {next ? `Check eligibility from ${weekdayDate(next)}` : "No round is open right now"}
       </Button>
@@ -67,12 +103,13 @@ export function StartApplication({ groups }: { groups: RoundGroup[] }) {
         className={BIG}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Check your eligibility (opens in a new tab)${
-          getRoundStatus(round).state === "upcoming" ? `. ${earlyNote(round)}.` : ""
-        }`}
       >
-        Check your eligibility
-        <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />
+        <Label status={status} />
+        <span className="sr-only">
+          (opens in a new tab)
+          {getRoundStatus(round).state === "upcoming" ? `. ${earlyNote(round)}.` : ""}
+        </span>
+        <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" className="size-5" />
       </LinkButton>
     )
   }
@@ -80,18 +117,19 @@ export function StartApplication({ groups }: { groups: RoundGroup[] }) {
   return (
     <Menu.Root>
       <Menu.Trigger render={<Button size="lg" className={cn("group/start", BIG)} />}>
-        Check your eligibility
+        <Label status={status} />
         <CaretDownIcon
           aria-hidden="true"
           weight="bold"
           data-icon="inline-end"
-          className="transition-transform duration-200 group-aria-expanded/start:rotate-180 motion-reduce:transition-none"
+          className="size-5 transition-transform duration-200 group-aria-expanded/start:rotate-180 motion-reduce:transition-none"
         />
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="start" sideOffset={8} className="z-[60]">
-          <Menu.Popup className="w-80 max-w-[calc(100vw-2rem)] origin-(--transform-origin) rounded-2xl border border-white/15 bg-violet-950 p-2 text-violet-50 shadow-xl outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
-            <p className="px-3 pt-2 pb-2 text-xs text-violet-300">
+          {/* It's drawn outside the page, so it needs the awards' theme to get their amber */}
+          <Menu.Popup className="awards-theme flex w-(--anchor-width) max-w-[calc(100vw-2rem)] origin-(--transform-origin) flex-col gap-2 rounded-2xl border border-white/15 bg-violet-950 p-2 text-violet-50 shadow-xl outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
+            <p className="px-3 pt-2 text-xs text-violet-300">
               Choose a round. You can only apply in one at a time.
             </p>
             {choices.map((round) => {
@@ -102,13 +140,13 @@ export function StartApplication({ groups }: { groups: RoundGroup[] }) {
                   href={round.route!.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="group/item flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5 outline-none data-highlighted:bg-white/10"
+                  className="flex cursor-pointer items-center gap-3 rounded-xl bg-primary px-3 py-2.5 text-primary-foreground outline-none transition-colors data-highlighted:bg-amber-400 data-highlighted:ring-2 data-highlighted:ring-violet-50"
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="font-heading text-sm leading-snug font-semibold">
+                    <span className="font-heading text-sm leading-snug font-bold">
                       {roundTitle(round)} round
                     </span>
-                    <span className="text-xs text-violet-300 tabular-nums">
+                    <span className="text-xs font-medium tabular-nums">
                       {state === "upcoming"
                         ? earlyNote(round)
                         : days
@@ -119,10 +157,7 @@ export function StartApplication({ groups }: { groups: RoundGroup[] }) {
                         ` · ${applicationsLeft(round)} of ${round.applicationLimit} left`}
                     </span>
                   </span>
-                  <ArrowSquareOutIcon
-                    aria-hidden="true"
-                    className="mt-0.5 size-4 shrink-0 text-violet-300 group-data-highlighted/item:text-primary"
-                  />
+                  <ArrowSquareOutIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />
                 </Menu.LinkItem>
               )
             })}

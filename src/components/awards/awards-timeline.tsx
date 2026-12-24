@@ -54,17 +54,41 @@ const monthStart = (day: number) => {
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / DAY_MS
 }
 
-function Legend() {
+// A round's four stages in order, and whether each is finished, under way or still to come. The bars
+// and the key both read this, so the key can't name something that isn't drawn.
+function stageBars(round: AwardRound, today: number) {
+  const status = getRoundStatus(round)
+  const after = (window: { opens: string; closes: string }): Progress =>
+    today > dayOf(window.closes) ? "done" : today >= dayOf(window.opens) ? "current" : "next"
+  const bars: { id: StageId; opens: string; closes: string; progress: Progress }[] = [
+    {
+      id: "applications",
+      opens: round.opens,
+      closes: round.closes,
+      progress: status.state === "open" ? "current" : status.state === "upcoming" ? "next" : "done",
+    },
+    { id: "review", ...round.stages.review, progress: after(round.stages.review) },
+    { id: "panel", ...round.stages.panel, progress: after(round.stages.panel) },
+    { id: "result", ...round.stages.result, progress: after(round.stages.result) },
+  ]
+  return bars
+}
+
+// The key to what is on the timeline as it stands. Anything with no bar to match is left out, so
+// nobody goes looking for it. The line for today is always drawn.
+function Legend({ bars }: { bars: ReturnType<typeof stageBars> }) {
+  const stages = (Object.keys(STAGES) as StageId[]).filter((id) => bars.some((bar) => bar.id === id))
+  const states = STATE_KEY.filter(({ progress }) => bars.some((bar) => bar.progress === progress))
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-      {(Object.keys(STAGES) as StageId[]).map((id) => (
+      {stages.map((id) => (
         <li key={id} className="flex items-center gap-1.5">
           <span aria-hidden="true" className={cn("h-3 w-5 rounded-sm border", STAGES[id].solid)} />
           {STAGES[id].label}
         </li>
       ))}
-      <li aria-hidden="true" className="hidden h-4 w-px bg-border sm:block" />
-      {STATE_KEY.map(({ label, swatch }) => (
+      {stages.length > 0 && <li aria-hidden="true" className="hidden h-4 w-px bg-border sm:block" />}
+      {states.map(({ label, swatch }) => (
         <li key={label} className="flex items-center gap-1.5">
           <span aria-hidden="true" className={cn("h-3 w-5 rounded-sm border", swatch)} />
           {label}
@@ -267,7 +291,8 @@ export function AwardsTimeline({
 }) {
   const scroller = useRef<HTMLDivElement>(null)
   const [today] = useState(() => dayOf(currentTime()))
-  const { rows: rounds, folding } = useFoldingRows(all.filter((r) => showPast || !r.past))
+  const wanted = all.filter((r) => showPast || !r.past)
+  const { rows: rounds, folding } = useFoldingRows(wanted)
   // The rows there to begin with are simply there; only later arrivals grow in
   const arrived = useRef(false)
   useEffect(() => {
@@ -368,21 +393,7 @@ export function AwardsTimeline({
     // From the day applications open to the end of the day the last decision is sent.
     const life = x(dayOf(round.stages.result.closes) + 1)
     const cardLeft = (start - axis.origin) * PX_PER_DAY - CARD_PAD
-
-    const after = (window: { opens: string; closes: string }): Progress =>
-      today > dayOf(window.closes) ? "done" : today >= dayOf(window.opens) ? "current" : "next"
-    const bars: { id: StageId; opens: string; closes: string; progress: Progress }[] = [
-      {
-        id: "applications",
-        opens: round.opens,
-        closes: round.closes,
-        progress:
-          status.state === "open" ? "current" : status.state === "upcoming" ? "next" : "done",
-      },
-      { id: "review", ...round.stages.review, progress: after(round.stages.review) },
-      { id: "panel", ...round.stages.panel, progress: after(round.stages.panel) },
-      { id: "result", ...round.stages.result, progress: after(round.stages.result) },
-    ]
+    const bars = stageBars(round, today)
 
     // Where each bar goes, and where its dates go beneath it. The dates are as wide as their text,
     // and a stage's dates drop to a second row when the stage before has taken the room. The last
@@ -562,7 +573,7 @@ export function AwardsTimeline({
     <TooltipProvider delay={150}>
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <Legend />
+          <Legend bars={wanted.flatMap(({ round }) => stageBars(round, today))} />
           <Button
             type="button"
             variant="outline"

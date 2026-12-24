@@ -17,55 +17,48 @@ import {
   getRoundStatus,
   groupRounds,
   plural,
-  roundTitle,
   type Catalogue,
   type RoundGroup,
 } from "@lib/awards"
 import { cn } from "@lib/utils"
 import type { CurrentProgramme } from "@lib/programmes-runtime"
-import { AwardQuestions, AwardStatement } from "./award-terms"
+import { AwardIntro, AwardQuestions } from "./award-terms"
 import { HowApplyingWorks } from "./application-stages"
 import { AwardsSidebarExtras, OneToOneButton, type InfoSession } from "./awards-sidebar"
 import { AwardRow, RoundBlock } from "./round-block"
 import { weekdayDate } from "./round-apply-button"
 import { RoundsTimeline } from "./rounds-timeline"
 import { RoundsContext } from "./rounds-context"
-import { StartApplication } from "./start-application"
+import { StartApplication, type RoundsStatus } from "./start-application"
 
 const COPY = {
   title: "Awards",
-  rule: "Choose a round and make one application in it. We consider you for every award in that round you qualify for, and match you to one. The awards in a round share its places. You can only apply in one open round at a time, so if two are open, choose one.",
+  rounds:
+    "Each round runs from the day applications open until every decision has been sent. You make one application in a round. We consider you for every award in it you qualify for, and match you to one. The awards in a round share its places, and you can only apply in one open round at a time.",
+  timeline:
+    "On the timeline, the first bar is when you can apply and the bars after it are what happens next. Select a round to see its awards.",
   full: "These rounds have had all the applications they take, so they closed early. Awards with a next round are also listed under Opening soon.",
   soon: "Not open yet. You can check your eligibility once the round opens.",
 }
 
-// One sentence for where the rounds stand: what is open and when it closes, and what opens next
-function roundsStatus(available: RoundGroup[], upcoming: RoundGroup[]) {
-  const within = (days: number) => (days ? `in ${plural(days, "day")}` : "today")
+// Where the rounds stand, in the few words that fit on the eligibility button
+function roundsStatus(available: RoundGroup[], upcoming: RoundGroup[]): RoundsStatus | undefined {
   const open = available[0]?.round
-  const next = upcoming[0]?.round
-  const opens = next
-    ? `The ${roundTitle(next)} round opens on ${weekdayDate(next.opens)}, ${within(getRoundStatus(next).days)}.`
-    : ""
   if (open) {
-    const closes = `closes ${within(getRoundStatus(open).days)}`
-    const text =
-      available.length > 1
-        ? `${plural(available.length, "round")} are open. The ${roundTitle(open)} round closes first, ${within(getRoundStatus(open).days)}.`
-        : `The ${roundTitle(open)} round is open and ${closes}.`
-    return { tone: "open" as const, text: next ? `${text} ${opens}` : text }
+    const { days } = getRoundStatus(open)
+    // Each half is kept whole, so that a narrow button can only break the line between them
+    const whole = (words: string) => words.replaceAll(" ", "\u00a0")
+    const closes = `closes ${days ? `in ${plural(days, "day")}` : "today"}`
+    return {
+      tone: "open",
+      text:
+        available.length > 1
+          ? `${whole(`${available.length} rounds open,`)} ${whole(`first ${closes}`)}`
+          : `${whole("1 round open,")} ${whole(closes)}`,
+    }
   }
-  if (next) return { tone: "soon" as const, text: opens }
-  return {
-    tone: "none" as const,
-    text: "Nothing is open or planned right now.",
-  }
-}
-
-const STATUS_DOT = {
-  open: "bg-emerald-400",
-  soon: "bg-amber-400",
-  none: "bg-muted-foreground/60",
+  const next = upcoming[0]?.round
+  if (next) return { tone: "soon", text: `Next round opens ${weekdayDate(next.opens)}` }
 }
 
 interface Props {
@@ -75,10 +68,19 @@ interface Props {
   services: string[]
   /** The programmes that haven't closed. */
   programmes: CurrentProgramme[]
+  /** The line under the page's title, the same as the header menu's. */
+  subtitle?: string
   children: React.ReactNode
 }
 
-export default function AwardsPage({ catalogue, children, sessions, services, programmes }: Props) {
+export default function AwardsPage({
+  catalogue,
+  children,
+  sessions,
+  services,
+  programmes,
+  subtitle,
+}: Props) {
   const [view, setView] = useState<LaneView>("timeline")
   const [group, setGroup] = useState("all")
   const [grant, setGrant] = useState("all")
@@ -135,22 +137,12 @@ export default function AwardsPage({ catalogue, children, sessions, services, pr
           {COPY.title}
         </h1>
       </div>
-      <AwardStatement />
+      <AwardIntro subtitle={subtitle} />
       <AwardQuestions awards={catalogue.awards} programmes={programmes} services={services} />
-      <p className="max-w-prose border-t pt-4 text-sm text-muted-foreground">{COPY.rule}</p>
-      <div className="flex flex-col gap-4 pt-3">
-        <p role="status" className="flex items-start gap-2.5 text-base/snug font-semibold">
-          <span
-            aria-hidden="true"
-            className={cn("mt-1.5 size-2.5 shrink-0 rounded-full", STATUS_DOT[status.tone])}
-          />
-          {status.text}
-        </p>
-        <div className="flex flex-col gap-2">
-          <StartApplication groups={groups} />
-          <HowApplyingWorks />
-          <OneToOneButton />
-        </div>
+      <div className="flex flex-col gap-3 pt-3">
+        <StartApplication groups={groups} status={status} />
+        <HowApplyingWorks />
+        <OneToOneButton />
       </div>
     </header>
   )
@@ -196,6 +188,11 @@ export default function AwardsPage({ catalogue, children, sessions, services, pr
           </TabsList>
         </Tabs>
       </div>
+
+      <p className="max-w-prose text-sm text-muted-foreground">
+        {COPY.rounds}
+        {view === "timeline" && ` ${COPY.timeline}`}
+      </p>
 
       {view === "timeline" ? (
         <RoundsTimeline groups={groups} showPast={showPast} />

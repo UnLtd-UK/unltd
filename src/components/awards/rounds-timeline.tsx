@@ -15,14 +15,5 @@ export function RoundsTimeline({ groups, showPast }: { groups: RoundGroup[]; sho
     }
   })
 
-  return (
-    <div className="flex flex-col gap-4">
-      <p className="max-w-prose text-sm text-muted-foreground">
-        Each round runs from the day applications open until every decision has been sent. The first
-        bar is when you can apply. The bars after it are what happens next. Select a round to see
-        its awards.
-      </p>
-      <AwardsTimeline rounds={all} showPast={showPast} onSelect={openRound} />
-    </div>
-  )
+  return <AwardsTimeline rounds={all} showPast={showPast} onSelect={openRound} />
 }

@@ -122,7 +122,7 @@ export function HowApplyingWorks({ className }: { className?: string }) {
         id="how-applying-works"
         className={cn(
           buttonVariants({ variant: "outline", size: "lg" }),
-          "h-12 w-full max-w-72 cursor-pointer justify-between bg-white/5 px-4 text-base font-semibold hover:border-primary/60 hover:bg-white/10 dark:bg-white/5 dark:hover:border-primary/60 dark:hover:bg-white/10",
+          "h-14 w-full cursor-pointer justify-between bg-white/5 px-5 text-base font-semibold hover:border-primary/60 hover:bg-white/10 dark:bg-white/5 dark:hover:border-primary/60 dark:hover:bg-white/10",
           className,
         )}
       >

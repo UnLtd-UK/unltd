@@ -24,7 +24,7 @@ export function OneToOneButton() {
       href={ONE_TO_ONE_URL}
       variant="outline"
       size="lg"
-      className="h-auto w-full max-w-72 justify-between gap-3 bg-white/5 px-4 py-3 text-left whitespace-normal hover:border-primary/60 hover:bg-white/10 dark:bg-white/5 dark:hover:border-primary/60 dark:hover:bg-white/10"
+      className="h-auto w-full justify-between gap-3 bg-white/5 px-5 py-4 text-left whitespace-normal hover:border-primary/60 hover:bg-white/10 dark:bg-white/5 dark:hover:border-primary/60 dark:hover:bg-white/10"
     >
       <span className="flex flex-col gap-1">
         <span className="text-base/snug font-semibold text-balance">
