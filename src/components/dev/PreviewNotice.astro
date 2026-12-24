@@ -1,0 +1,41 @@
+---
+/**
+ * Says so when the page is showing drafts (see lib/drafts-mode.ts) or pretending it is another date (see
+ * pretendDate in lib/site-status.ts), so that nobody mistakes it for what is live.
+ */
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import { includeDrafts } from "@lib/drafts-mode";
+import { pretendDate } from "@lib/site-status";
+
+const shownDate = pretendDate
+    ? new Date(pretendDate).toLocaleString("en-GB", {
+          weekday: "short",
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          timeZone: "Europe/London",
+      })
+    : "";
+const card = "flex items-center gap-2 rounded-full border bg-violet-975/95 px-3.5 py-2 text-xs font-semibold shadow-lg backdrop-blur-sm";
+---
+
+{
+    (includeDrafts || shownDate) && (
+        <div class="pointer-events-none fixed bottom-4 left-4 z-9999 flex flex-col items-start gap-2">
+            {shownDate && (
+                <div class={`${card} border-sky-300/60 text-sky-200`}>
+                    <PhosphorIcon name="clock" weight="fill" />
+                    Preview: showing {shownDate}
+                </div>
+            )}
+            {includeDrafts && (
+                <div class={`${card} border-amber-300/60 text-amber-200`}>
+                    <PhosphorIcon name="pencil-simple-line" weight="fill" />
+                    Preview: showing unpublished drafts
+                </div>
+            )}
+        </div>
+    )
+}

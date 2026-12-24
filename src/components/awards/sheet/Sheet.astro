@@ -1,0 +1,646 @@
+---
+// The drawer on the awards page: a rounded panel that slides in over the page to show a
+// programme, a grant, an award or a round. On a wide screen it floats in from the right, clear of
+// the screen's edges; on a narrow one it rises from the bottom with a handle. Either way
+// it can be swiped away (see the script). It is the template for all of them, and what
+// differs between them is in `KINDS` in the script below. A link marked
+// data-programme-sheet, data-grant-sheet, data-award-sheet or data-round-sheet opens it (the content
+// is fetched from /programme-sheet/<slug>, /grant-sheet/<slug>, /award-sheet/<slug> or /round-sheet/<slug>),
+// so the visitor never leaves the awards page, and the address becomes
+// the fuller page's address with a # for the first / after /awards: an award is
+// /awards#<slug>, a programme /awards#programmes/<slug>, a grant /awards#grants/<slug> and a round
+// /awards#rounds/<slug>. The timelines have no links to press, so they ask for a round with an
+// "award-sheet:open" event on the window instead.
+// The panel can expand into the fuller page, and expanded it lives at /awards/<slug>,
+// /awards/programmes/<slug>, /awards/grants/<slug> or /awards/rounds/<slug>. That address is what "Copy link"
+// copies, and opening it directly renders the awards page with the sheet already open
+// and expanded. Opening the # address opens the sheet too.
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import AwardView from "@components/awards/award/AwardView.astro";
+import GrantView from "@components/awards/grant/GrantView.astro";
+import RoundView from "@components/awards/round/RoundView.astro";
+import ProgrammeView from "@components/awards/programme/ProgrammeView.astro";
+import type { Award } from "@data/awards";
+import type { Event } from "@data/eventCollections";
+import type { ProgrammeEntry } from "@data/programmes.ts";
+import { accentFor } from "@lib/accent";
+import type { AwardRound, RoundGroup } from "@lib/awards";
+import { grantName, programmeName } from "@lib/names";
+import type { AwardGrant } from "@lib/award-entry";
+import type { CompareColumn } from "@lib/criteria-compare";
+import type { PostMention } from "@lib/posts-runtime";
+
+interface Props {
+    /** The programme to show open and expanded, when its address was opened directly. */
+    programme?: ProgrammeEntry;
+    /** The grant to show open and expanded instead, when its address was opened directly. */
+    grant?: AwardGrant;
+    /** Or the award. */
+    award?: Award;
+    /** Or the round, with every round to say when its eligibility check can start. */
+    round?: RoundGroup;
+    rounds?: AwardRound[];
+    /** The grants' and programmes' criteria, which a sheet compares its own with. */
+    grantColumns?: CompareColumn[];
+    programmeColumns?: CompareColumn[];
+    /** That programme's upcoming information sessions. */
+    sessions?: Event[];
+    /** Every award; the programme or grant shows its own. */
+    awards?: Award[];
+    /** The posts that name the programme, and whether there are more than these. */
+    posts?: PostMention[];
+    morePosts?: boolean;
+}
+
+const { programme, grant, award, round, rounds = [], grantColumns = [], programmeColumns = [], sessions = [], awards = [], posts = [], morePosts = false } = Astro.props;
+const landed = programme ?? grant ?? award ?? round;
+
+// The colour of what is shown, so the bar can pick it up (the script sets it for one loaded later).
+// A grant or a round has no colour of its own, so it is violet.
+const accentStyle = landed
+    ? Object.entries(programme?.accent ?? accentFor("violet"))
+          .map(([shade, color]) => `--a-${shade}: ${color}`)
+          .join("; ")
+    : undefined;
+
+const button =
+    "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-violet-200 transition-colors hover:bg-white/10 hover:text-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200";
+---
+
+<award-sheet>
+    <dialog
+        data-sheet
+        data-landed={landed ? "" : undefined}
+        data-expanded={landed ? "true" : "false"}
+        aria-label={programme ? programmeName(programme.title) : grant ? grantName(grant.title) : round ? `${round.round.round} round` : (award?.name ?? "Award programme")}
+        style={accentStyle}
+        class="group/sheet fixed inset-x-0 top-auto bottom-0 m-0 h-[calc(100dvh-1.5rem)] max-h-none w-full max-w-none overflow-hidden rounded-t-4xl border border-b-0 border-white/10 bg-violet-975 p-0 text-violet-50 shadow-2xl shadow-black/50 sm:inset-x-auto sm:top-3 sm:right-3 sm:bottom-auto sm:w-136 sm:rounded-4xl sm:border-b sm:data-[expanded=true]:w-[min(80rem,calc(100vw-1.5rem))]"
+    >
+        <p role="status" class="sr-only" data-status></p>
+        <div data-scroller class="@container h-full overflow-y-auto overscroll-contain">
+            <!-- Sits over the top of the content, which scrolls beneath it. Dragging it swipes the drawer away. -->
+            <div data-drag class="sheet-bar sticky top-0 z-20 -mb-14 touch-none border-b max-sm:-mb-19">
+                <div aria-hidden="true" class="flex h-5 cursor-grab items-end justify-center sm:hidden">
+                    <span class="h-1.5 w-12 rounded-full bg-white/25"></span>
+                </div>
+                <div class="flex h-14 items-center justify-end gap-2 px-4">
+                    <button type="button" data-action="copy" class={button}>
+                        <PhosphorIcon name="link" weight="bold" />
+                        <span data-copy-label>Copy link</span>
+                    </button>
+                    <button type="button" data-action="expand" aria-pressed={landed ? "true" : "false"} class:list={[button, "max-sm:hidden"]}>
+                        <PhosphorIcon name="arrows-out-simple" weight="bold" class="group-data-[expanded=true]/sheet:hidden" />
+                        <PhosphorIcon name="arrows-in-simple" weight="bold" class="hidden group-data-[expanded=true]/sheet:block" />
+                        <span class="group-data-[expanded=true]/sheet:hidden">Expand</span>
+                        <span class="hidden group-data-[expanded=true]/sheet:inline">Collapse</span>
+                    </button>
+                    <button type="button" data-action="close" class={button}>
+                        <PhosphorIcon name="x" weight="bold" />
+                        <span>Close</span>
+                    </button>
+                </div>
+            </div>
+            <div data-body>
+                {programme && <ProgrammeView programme={programme} sessions={sessions} awards={awards} columns={programmeColumns} posts={posts} morePosts={morePosts} />}
+                {grant && <GrantView grant={grant} columns={grantColumns} awards={awards} />}
+                {award && <AwardView award={award} awards={awards} />}
+                {round && <RoundView group={round} rounds={rounds} />}
+            </div>
+        </div>
+    </dialog>
+    <noscript>
+        <style>
+            [data-panel],
+            award-sheet dialog[data-landed] {
+                display: block !important;
+            }
+            award-sheet dialog[data-landed] {
+                translate: 0 0 !important;
+            }
+        </style>
+    </noscript>
+</award-sheet>
+
+<style is:global>
+    /*
+     * Opening: it decelerates into place. @starting-style gives it somewhere to slide in from:
+     * below on a narrow screen, and from the right, clear of the screen's edge, on a wide one.
+     */
+    award-sheet dialog[data-sheet] {
+        translate: 0 100%;
+        transition:
+            translate 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+            width 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    @media (min-width: 40rem) {
+        award-sheet dialog[data-sheet] {
+            translate: calc(100% + 1rem) 0;
+        }
+    }
+    award-sheet dialog[data-sheet][open] {
+        translate: 0 0;
+    }
+    /* The page behind is blurred, and fades back in as the drawer is swiped away (--swipe goes from 0 to 1) */
+    award-sheet dialog[data-sheet]::backdrop {
+        opacity: 0;
+        background: rgb(46 16 101 / 0.6);
+        backdrop-filter: blur(2px);
+        transition: opacity 0.34s ease-out;
+    }
+    award-sheet dialog[data-sheet][open]::backdrop {
+        opacity: calc(1 - var(--swipe, 0));
+    }
+    @starting-style {
+        award-sheet dialog[data-sheet][open] {
+            translate: 0 100%;
+        }
+        @media (min-width: 40rem) {
+            award-sheet dialog[data-sheet][open] {
+                translate: calc(100% + 1rem) 0;
+            }
+        }
+        award-sheet dialog[data-sheet][open]::backdrop {
+            opacity: 0;
+        }
+    }
+    /* While it is being dragged it follows the pointer with no easing */
+    award-sheet dialog[data-sheet][data-swiping],
+    award-sheet dialog[data-sheet][data-swiping]::backdrop {
+        transition: none;
+    }
+    /*
+     * Closing: the script sets data-closing, waits for this to finish, then closes the
+     * dialog. Browsers differ in animating a dialog that is being closed (Safari and
+     * Firefox just remove it), so the slide out is done while it is still open.
+     */
+    award-sheet dialog[data-sheet][open][data-closing] {
+        translate: 0 100%;
+        transition:
+            translate 0.26s cubic-bezier(0.4, 0, 1, 1),
+            width 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    @media (min-width: 40rem) {
+        award-sheet dialog[data-sheet][open][data-closing] {
+            translate: calc(100% + 1rem) 0;
+        }
+    }
+    award-sheet dialog[data-sheet][open][data-closing]::backdrop {
+        opacity: 0;
+        transition: opacity 0.26s ease-in;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        award-sheet dialog[data-sheet],
+        award-sheet dialog[data-sheet][data-closing],
+        award-sheet dialog[data-sheet]::backdrop,
+        award-sheet dialog[data-sheet][data-closing]::backdrop {
+            transition-duration: 0.01ms;
+        }
+    }
+    /* The bar is frosted glass: a light wash of the item's colour over the sheet's own violet, so the glow and the content scrolling beneath show through softly */
+    award-sheet .sheet-bar {
+        background:
+            linear-gradient(
+                to bottom,
+                color-mix(in oklab, var(--a-400, #a78bfa) 11%, transparent),
+                color-mix(in oklab, var(--a-400, #a78bfa) 3%, transparent)
+            ),
+            rgb(46 16 101 / 0.5);
+        border-bottom-color: color-mix(in oklab, var(--a-300, #c4b5fd) 14%, transparent);
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+    }
+    /* The page behind a modal sheet should not scroll */
+    html:has(award-sheet dialog[data-sheet][open]) {
+        overflow: hidden;
+    }
+</style>
+
+<script>
+    // The criteria comparison is only needed once a sheet is wanted, so it stays out of every other page's first load
+    let compareLoaded: Promise<unknown> | undefined;
+    const loadCompare = () => (compareLoaded ??= import("./compare.ts"));
+
+    type Kind = "programme" | "grant" | "award" | "round";
+    type Ref = { kind: Kind; slug: string; tab?: string };
+
+    /** `base` is the page the sheet sits on, and `landed` marks a sheet that was open when the page was loaded. */
+    type SheetState = { kind?: Kind; sheet: string; expanded: boolean; base: string; landed?: boolean; tab?: string; depth?: number };
+
+    // What differs between the things the sheet can show. To show something new, add it here and give it a
+    // fragment route and a view (and the page that opens it expanded).
+    const KINDS: Record<Kind, { trigger: string; fragment: string; page: string; hash: string; name: string }> = {
+        programme: { trigger: "programmeSheet", fragment: "/programme-sheet/", page: "/awards/programmes/", hash: "programmes/", name: "programme" },
+        grant: { trigger: "grantSheet", fragment: "/grant-sheet/", page: "/awards/grants/", hash: "grants/", name: "grant" },
+        award: { trigger: "awardSheet", fragment: "/award-sheet/", page: "/awards/", hash: "", name: "award" },
+        round: { trigger: "roundSheet", fragment: "/round-sheet/", page: "/awards/rounds/", hash: "rounds/", name: "round" },
+    };
+
+    const SKELETON = `<div class="animate-pulse space-y-4 px-6 pt-28 pb-12 @3xl:px-10" aria-hidden="true">
+        <div class="h-4 w-32 rounded bg-white/10"></div>
+        <div class="h-10 w-3/4 rounded bg-white/10"></div>
+        <div class="h-5 w-full max-w-xl rounded bg-white/10"></div>
+        <div class="h-5 w-2/3 rounded bg-white/10"></div>
+    </div>`;
+
+    const keyOf = ({ kind, slug }: Ref) => `${kind}/${slug}`;
+    const pageOf = ({ kind, slug }: Ref) => `${KINDS[kind].page}${slug}`;
+    const hashOf = ({ kind, slug }: Ref) => `#${KINDS[kind].hash}${slug}`;
+
+    class AwardSheet extends HTMLElement {
+        #dialog!: HTMLDialogElement;
+        #body!: HTMLElement;
+        #scroller!: HTMLElement;
+        #cache = new Map<string, Promise<string | null>>();
+        #ref: Ref | null = null;
+        #shown = "";
+        #base = "/awards";
+        #loadId = 0;
+        #redirected = new Set<string>();
+        #copyTimer = 0;
+        #hiding = false;
+        #leaving = false;
+        #stopClosing = () => {};
+
+        connectedCallback() {
+            this.#dialog = this.querySelector("dialog")!;
+            this.#body = this.querySelector("[data-body]")!;
+            this.#scroller = this.querySelector("[data-scroller]")!;
+            // Expanding or collapsing changes whether About is a tab, so keep the selected tab one that is on show
+            new ResizeObserver(() => {
+                const selected = this.#body.querySelector<HTMLElement>("[data-tab][aria-selected=true]");
+                if (selected) this.#activate(selected.dataset.tab ?? "about");
+            }).observe(this.#scroller);
+
+            this.#dialog.addEventListener("cancel", (event) => {
+                event.preventDefault();
+                this.#requestClose();
+            });
+            // A browser can close a modal dialog on Escape without a cancel event; the address still has to follow
+            this.#dialog.addEventListener("close", () => {
+                if (!this.#hiding) this.#leave();
+                this.#hiding = false;
+            });
+            // The panel fills the dialog, so a click that lands on the dialog itself is a click on the backdrop
+            this.#dialog.addEventListener("click", (event) => {
+                if (event.target === this.#dialog) this.#requestClose();
+            });
+            this.addEventListener("click", (event) => this.#onClick(event));
+            this.#initSwipe();
+            document.addEventListener("click", (event) => this.#onTrigger(event));
+            // The timelines, which draw their own rounds, ask for one this way
+            window.addEventListener("award-sheet:open", (event) => {
+                const { kind, slug } = (event as CustomEvent<Ref>).detail ?? {};
+                if (kind in KINDS && slug) this.#show({ kind, slug });
+            });
+            // Fetched as soon as a link is pointed at, so the sheet is usually ready by the time it is clicked
+            for (const type of ["pointerover", "focusin"]) {
+                document.addEventListener(type, (event) => {
+                    const ref = this.#triggerRef(event);
+                    if (ref) void this.#load(ref);
+                });
+            }
+            // Keeps a partner's name tooltip inside the sheet when its logo is near an edge
+            for (const type of ["pointerover", "focusin"]) {
+                this.addEventListener(type, (event) => this.#placeTooltip(event));
+            }
+            window.addEventListener("popstate", () => {
+                const state = history.state as SheetState | null;
+                // Closing went back past every item opened since the page, so the entry reached is not to be opened
+                if (this.#leaving) {
+                    this.#leaving = false;
+                    if (state?.sheet) history.pushState({}, "", this.#base);
+                    this.#hide();
+                    return;
+                }
+                if (state?.sheet) {
+                    this.#base = state.base;
+                    void this.#open({ kind: state.kind ?? "programme", slug: state.sheet, tab: state.tab }, state.expanded);
+                    return;
+                }
+                const ref = this.#hashRef();
+                if (ref) this.#openFromHash(ref);
+                else this.#hide();
+            });
+
+            // Opened directly at /awards/programmes/<slug>, /awards/grants/<slug> or /awards/rounds/<slug>: the server rendered it in the sheet, to be slid in expanded
+            const view = this.#body.querySelector<HTMLElement>("[data-sheet-view]");
+            if (view && this.#dialog.hasAttribute("data-landed")) {
+                const ref = { kind: (view.dataset.kind ?? "programme") as Kind, slug: view.dataset.slug ?? "" };
+                this.#ref = ref;
+                this.#shown = keyOf(ref);
+                this.#cache.set(this.#shown, Promise.resolve(this.#body.innerHTML));
+                history.replaceState(
+                    { kind: ref.kind, sheet: ref.slug, expanded: true, base: this.#base, landed: true } satisfies SheetState,
+                    "",
+                );
+                this.#dialog.removeAttribute("data-landed");
+                void loadCompare();
+                this.#dialog.showModal();
+                this.#activate(location.hash === "#eligibility" ? "eligibility" : "about");
+                return;
+            }
+
+            // Opened at /awards#<slug>, /awards#programmes/<slug>, /awards#grants/<slug> or /awards#rounds/<slug>
+            const ref = this.#hashRef();
+            if (ref) this.#openFromHash(ref);
+        }
+
+        // Dragging the bar swipes the drawer away: to the right on a wide screen, down on a narrow one.
+        // It follows the pointer, and lets go of the page behind (the backdrop fades by --swipe). Past a third of
+        // its size, or flicked quickly, it closes the way the Close button does; otherwise it springs back.
+        #initSwipe() {
+            const bar = this.querySelector<HTMLElement>("[data-drag]");
+            if (!bar) return;
+            const dialog = this.#dialog;
+            let drag: { axis: "x" | "y"; origin: number; time: number; size: number; id: number } | null = null;
+            const along = (event: PointerEvent, axis: "x" | "y") => (axis === "x" ? event.clientX : event.clientY);
+
+            bar.addEventListener("pointerdown", (event) => {
+                if (event.button !== 0 || !dialog.open || dialog.hasAttribute("data-closing")) return;
+                if ((event.target as Element).closest("button")) return;
+                const axis = matchMedia("(min-width: 40rem)").matches ? "x" : "y";
+                drag = {
+                    axis,
+                    origin: along(event, axis),
+                    time: event.timeStamp,
+                    size: axis === "x" ? dialog.offsetWidth : dialog.offsetHeight,
+                    id: event.pointerId,
+                };
+                bar.setPointerCapture(event.pointerId);
+                dialog.setAttribute("data-swiping", "");
+            });
+
+            bar.addEventListener("pointermove", (event) => {
+                if (!drag || event.pointerId !== drag.id) return;
+                const moved = along(event, drag.axis) - drag.origin;
+                // A little give the other way, but it only goes where it can be dismissed to
+                const offset = moved > 0 ? moved : moved / 8;
+                dialog.style.translate = drag.axis === "x" ? `${offset}px 0` : `0 ${offset}px`;
+                dialog.style.setProperty("--swipe", String(Math.min(Math.max(offset / drag.size, 0), 1)));
+            });
+
+            const release = (event: PointerEvent) => {
+                if (!drag || event.pointerId !== drag.id) return;
+                const moved = Math.max(along(event, drag.axis) - drag.origin, 0);
+                const speed = moved / Math.max(event.timeStamp - drag.time, 1);
+                const dismiss = event.type === "pointerup" && (moved > drag.size / 3 || (speed > 0.5 && moved > 40));
+                drag = null;
+                // Handing the position back to the stylesheet makes it ease from where it was let go
+                dialog.removeAttribute("data-swiping");
+                dialog.style.removeProperty("translate");
+                dialog.style.removeProperty("--swipe");
+                if (dismiss) this.#requestClose();
+            };
+            bar.addEventListener("pointerup", release);
+            bar.addEventListener("pointercancel", release);
+        }
+
+        // The address already has the slug and nothing was pushed for it, so closing has to take the #fragment off
+        async #openFromHash(ref: Ref) {
+            // Something with no card on the page can still be opened by its address
+            if (!(await this.#load(ref))) return this.#hide();
+            this.#base = location.pathname + location.search;
+            history.replaceState({ kind: ref.kind, sheet: ref.slug, expanded: false, base: this.#base, landed: true } satisfies SheetState, "");
+            void this.#open(ref, false);
+        }
+
+        #placeTooltip(event: Event) {
+            const partner = (event.target as Element).closest?.("[data-partner]");
+            const tooltip = partner?.querySelector<HTMLElement>("[data-tooltip]");
+            const pill = tooltip?.querySelector<HTMLElement>("[data-tooltip-pill]");
+            if (!tooltip || !pill) return;
+            pill.style.transform = "";
+            const bounds = this.#scroller.getBoundingClientRect();
+            const box = pill.getBoundingClientRect();
+            const edge = 12;
+            const shift = Math.max(bounds.left + edge - box.left, 0) - Math.max(box.right - (bounds.right - edge), 0);
+            if (shift) pill.style.transform = `translateX(${Math.round(shift)}px)`;
+        }
+
+        // The #fragment of the address, unless it points at something on the page (such as #faq): then it names what to
+        // open. It is the full address after /awards: programmes/<slug>, grants/<slug>, or just an award's <slug>.
+        #hashRef(): Ref | null {
+            const hash = decodeURIComponent(location.hash.slice(1));
+            if (!hash || document.getElementById(hash)) return null;
+            // The awards island may not have mounted its section anchors yet.
+            if (["how-applying-works", "our-award-winners", "application-assistance"].includes(hash)) return null;
+            const kinds = Object.keys(KINDS) as Kind[];
+            for (const kind of kinds) {
+                const prefix = KINDS[kind].hash;
+                if (prefix && hash.startsWith(prefix)) return { kind, slug: hash.slice(prefix.length) };
+            }
+            const bare = kinds.find((kind) => KINDS[kind].hash === "");
+            return bare ? { kind: bare, slug: hash } : null;
+        }
+
+        #triggerRef(event: Event): Ref | null {
+            const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[data-programme-sheet], a[data-grant-sheet], a[data-award-sheet], a[data-round-sheet]");
+            if (!link) return null;
+            for (const kind of Object.keys(KINDS) as Kind[]) {
+                const slug = link.dataset[KINDS[kind].trigger];
+                if (slug) return { kind, slug, tab: link.dataset.sheetTab };
+            }
+            return null;
+        }
+
+        #onTrigger(event: MouseEvent) {
+            const ref = this.#triggerRef(event);
+            if (!ref || event.defaultPrevented || event.button !== 0) return;
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            this.#show(ref);
+        }
+
+        #show(ref: Ref) {
+            // From a link inside the sheet (to a programme from a grant, say) it stays as open or expanded as it is
+            const switching = this.#dialog.open;
+            const expanded = switching && this.#dialog.dataset.expanded === "true";
+            if (!switching) this.#base = location.pathname + location.search;
+            this.#leaving = false;
+            const depth = switching ? ((history.state as SheetState | null)?.depth ?? 0) + 1 : 1;
+            history.pushState(
+                { kind: ref.kind, sheet: ref.slug, tab: ref.tab, expanded, base: this.#base, depth } satisfies SheetState,
+                "",
+                expanded ? pageOf(ref) : `${this.#base}${hashOf(ref)}`,
+            );
+            void this.#open(ref, expanded);
+        }
+
+        #onClick(event: MouseEvent) {
+            const target = event.target as Element;
+            const action = target.closest<HTMLElement>("[data-action]")?.dataset.action;
+            if (action === "close") return this.#requestClose();
+            if (action === "expand") return this.#setExpanded(this.#dialog.dataset.expanded !== "true", true);
+            if (action === "copy") return void this.#copyLink();
+
+            const tab = target.closest<HTMLElement>("[data-tab], [data-tab-target]");
+            if (!tab) return;
+            this.#activate(tab.dataset.tab ?? tab.dataset.tabTarget ?? "about");
+            // A link elsewhere in the view that opens a tab brings the tabs into view
+            if (tab.dataset.tabTarget) {
+                this.#body.querySelector("[role=tablist]")?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+        }
+
+        // The address follows the sheet: expanded is /awards/programmes/<slug> (or /awards/grants/<slug>), collapsed is <page>#<slug>
+        #setExpanded(expanded: boolean, updateUrl = false) {
+            this.#dialog.dataset.expanded = String(expanded);
+            this.querySelector("[data-action=expand]")?.setAttribute("aria-pressed", String(expanded));
+            if (!updateUrl || !this.#ref) return;
+            const state = history.state as SheetState | null;
+            history.replaceState(
+                { kind: this.#ref.kind, sheet: this.#ref.slug, tab: this.#ref.tab, expanded, base: this.#base, landed: state?.landed, depth: state?.depth } satisfies SheetState,
+                "",
+                expanded ? pageOf(this.#ref) : `${this.#base}${hashOf(this.#ref)}`,
+            );
+        }
+
+        async #open(ref: Ref, expanded: boolean) {
+            // Opened again while it was still sliding out: bring it back
+            this.#stopClosing();
+            this.#ref = ref;
+            this.#setExpanded(expanded);
+            if (!this.#dialog.open) this.#dialog.showModal();
+            if (this.#shown === keyOf(ref)) {
+                this.#showTab(ref);
+                return;
+            }
+
+            const loadId = ++this.#loadId;
+            this.#shown = "";
+            this.#body.innerHTML = SKELETON;
+            const html = await this.#load(ref);
+            if (loadId !== this.#loadId) return;
+            if (this.#redirected.delete(keyOf(ref))) {
+                location.assign(pageOf(ref));
+                return;
+            }
+
+            this.#shown = html ? keyOf(ref) : "";
+            this.#body.innerHTML =
+                html ??
+                `<div class="px-6 pt-28 pb-12 @3xl:px-10"><p class="text-lg text-violet-100">This ${KINDS[ref.kind].name} could not be loaded.</p>
+                <a class="mt-4 inline-block font-semibold text-violet-300 underline" href="${pageOf(ref)}">Open its page</a></div>`;
+            this.#showTab(ref);
+        }
+
+        #showTab(ref: Ref) {
+            this.#activate(ref.tab ?? "about");
+            this.#scroller.scrollTop = 0;
+        }
+
+        #load(ref: Ref) {
+            const key = keyOf(ref);
+            let html = this.#cache.get(key);
+            if (!html) {
+                void loadCompare();
+                this.#redirected.delete(key);
+                html = fetch(`${KINDS[ref.kind].fragment}${encodeURIComponent(ref.slug)}`, { redirect: "manual" })
+                    .then((response) => {
+                        // A fragment never redirects, except to a login page (such as Cloudflare Access on a preview, once
+                        // its session has ended), which a fetch cannot follow. #open then goes to the item's own page,
+                        // which can: it signs in again. Never from here, as pointing at a link also loads it.
+                        if (response.type === "opaqueredirect") {
+                            this.#redirected.add(key);
+                            return null;
+                        }
+                        return response.ok ? response.text() : null;
+                    })
+                    .catch(() => null);
+                this.#cache.set(key, html);
+                void html.then((value) => value === null && this.#cache.delete(key));
+            }
+            return html;
+        }
+
+        #activate(id: string) {
+            const view = this.#body.querySelector<HTMLElement>("[data-sheet-view]");
+            if (!view) return;
+            // Wide (expanded), About is not a tab: its text is always on show, so start on the next tab
+            const aboutTab = view.querySelector<HTMLElement>("[data-tab=about]");
+            if (id === "about" && aboutTab && getComputedStyle(aboutTab).display === "none") {
+                id = view.querySelector<HTMLElement>("[data-tab]:not([data-tab=about])")?.dataset.tab ?? id;
+            }
+            this.#dialog.setAttribute("aria-label", view.dataset.title ?? "Award programme");
+            // The item's colour reaches the bar, which sits outside the view
+            this.#dialog.setAttribute("style", view.getAttribute("style") ?? "");
+            for (const tab of view.querySelectorAll<HTMLElement>("[data-tab]")) {
+                tab.setAttribute("aria-selected", String(tab.dataset.tab === id));
+            }
+            for (const panel of view.querySelectorAll<HTMLElement>("[data-panel]")) {
+                const off = panel.dataset.panel !== id;
+                // The About panel is also on show beside the tabs when expanded, which the hidden attribute would override
+                if (panel.dataset.panel === "about") panel.toggleAttribute("data-off", off);
+                else panel.hidden = off;
+            }
+        }
+
+        #requestClose() {
+            this.#leave();
+            this.#hide();
+        }
+
+        // Takes the address back to the page behind the sheet
+        #leave() {
+            const state = history.state as SheetState | null;
+            // Every item opened from another one added an entry, and all of them go
+            if (state?.sheet && !state.landed) {
+                this.#leaving = true;
+                history.go(-(state.depth ?? 1));
+            }
+            // Opened by address, so there is no earlier page to go back to
+            else if (state?.landed) history.pushState({}, "", this.#base);
+        }
+
+        // Slides the sheet out (see the data-closing rule above), then closes the dialog
+        #hide() {
+            this.#loadId++;
+            const dialog = this.#dialog;
+            if (!dialog.open || dialog.hasAttribute("data-closing")) return;
+            this.#hiding = true;
+
+            if (matchMedia("(prefers-reduced-motion: reduce)").matches) return dialog.close();
+            const finish = () => {
+                clearTimeout(timer);
+                dialog.removeEventListener("transitionend", onEnd);
+                this.#stopClosing = () => {};
+                dialog.removeAttribute("data-closing");
+                dialog.close();
+            };
+            const onEnd = (event: TransitionEvent) => {
+                if (event.target === dialog && event.propertyName === "translate") finish();
+            };
+            // In case no transition runs (a hidden tab, say), so the sheet can never stay stuck open
+            const timer = window.setTimeout(finish, 400);
+            this.#stopClosing = () => {
+                clearTimeout(timer);
+                dialog.removeEventListener("transitionend", onEnd);
+                dialog.removeAttribute("data-closing");
+                this.#hiding = false;
+            };
+            dialog.addEventListener("transitionend", onEnd);
+            dialog.setAttribute("data-closing", "");
+        }
+
+        async #copyLink() {
+            const label = this.querySelector<HTMLElement>("[data-copy-label]")!;
+            const status = this.querySelector<HTMLElement>("[data-status]")!;
+            let message = "Link copied";
+            try {
+                if (!this.#ref) throw new Error("Nothing is open");
+                await navigator.clipboard.writeText(new URL(pageOf(this.#ref), location.origin).href);
+            } catch {
+                message = "Could not copy the link";
+            }
+            label.textContent = message;
+            status.textContent = message;
+            clearTimeout(this.#copyTimer);
+            this.#copyTimer = window.setTimeout(() => {
+                label.textContent = "Copy link";
+                status.textContent = "";
+            }, 2000);
+        }
+    }
+
+    if (!customElements.get("award-sheet")) customElements.define("award-sheet", AwardSheet);
+</script>

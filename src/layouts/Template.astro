@@ -9,25 +9,23 @@ const {
     name = "UnLtd",
     description = "Funding and support for social entrepreneurs",
     theme = palette["UnLtd"],
-    // CSS variables the theme's classes read, when the page is coloured from a CMS field
-    themeStyle = undefined,
     noindex = false,
     hideFloatingBanner = false,
-    // Pages that read the rounds from EmDash themselves pass them in, so the banner matches the page.
-    rounds: providedRounds,
+    hasSheet = false,
 } = Astro.props.frontmatter || Astro.props;
 
 import Footer from "@components/Footer.astro";
 import Header from "@components/ui/Header.jsx";
-import RoundBanner from "@components/awards/RoundBanner.astro";
-import DevDateTimeIndicator from "@components/dev/DevDateTimeIndicator.astro";
+import SiteStatus from "@components/SiteStatus.astro";
+import Sheet from "@components/awards/sheet/Sheet.astro";
+import PreviewNotice from "@components/dev/PreviewNotice.astro";
+import { includeDrafts } from "@lib/drafts-mode";
+import { pretendDate } from "@lib/site-status";
 // import ScamAlertBanner from "@components/ScamAlertBanner";
-import AcceleratorNotice from "@components/AcceleratorNotice.astro";
 import PostHog from "@components/posthog.astro";
 
 const shell = await loadSiteShell(Astro);
 const { footerLinks } = shell;
-const rounds = providedRounds ?? shell.rounds;
 const navigation = await withNavigationIcons(Astro, shell.navigation);
 ---
 
@@ -37,7 +35,12 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
         <meta charset="UTF-8" />
         <meta http-equiv="X-UA-Compatible" content="IE=edge" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <link rel="shortcut icon" type="image/jpg" href="/favicon.ico" />
+        <link rel="icon" href="/favicon.ico" sizes="48x48" />
+        <link rel="icon" type="image/svg+xml" href="/unltd-icon.svg" />
+        <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+        <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+        <link rel="manifest" href="/site.webmanifest" />
         <meta name="theme-color" content="#1d0745" />
         <link rel="sitemap" href="/sitemap-index.xml" />
 
@@ -72,13 +75,13 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
         />
         <meta property="og:image" content="" />
 
-        {noindex && <meta name="robots" content="noindex, nofollow" />}
+        {(noindex || includeDrafts || pretendDate) && <meta name="robots" content="noindex, nofollow" />}
         <PostHog />
     </head>
     <body class={`dark ${palette["UnLtd"].bg}`}>
         <div class="flex flex-col justify-between h-full">
             <!-- <ScamAlertBanner client:load /> -->
-            <RoundBanner rounds={rounds} />
+            <SiteStatus status={shell.status} showcase={!hideFloatingBanner} />
 
             {navigation && (
                 <Header
@@ -88,14 +91,19 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
                 />
             )}
 
-            <main class={`${theme.bg}`} style={themeStyle}>
+            <main class={`${theme.bg}`}>
                 <slot />
             </main>
             <Footer footerLinks={footerLinks} />
-            {!hideFloatingBanner && <AcceleratorNotice />}
 
-            <!-- Dev tools (only renders in development) -->
-            <DevDateTimeIndicator />
+            <!-- Says when the page is not showing what is live -->
+            <PreviewNotice />
         </div>
+        <!-- The drawer for a programme, grant, award or round, so a link to one opens over any page. A page that renders it with its content (the awards page) says so with hasSheet. -->
+        {!hasSheet && (
+            <div class="awards-theme">
+                <Sheet />
+            </div>
+        )}
     </body>
 </html>

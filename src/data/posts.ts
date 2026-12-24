@@ -1,4 +1,5 @@
 import type { PortableTextBlock, ImageValue } from "emdash";
+import { currentTime } from "../lib/site-status.ts";
 import {
   EMDASH_URL,
   createEmDashClient,
@@ -71,7 +72,7 @@ export async function latestPosts(limit: number): Promise<PostEntry[]> {
     if (item.slug) items.push(item);
   }
 
-  const now = Date.now();
+  const now = currentTime().getTime();
   const newest = items
     // A published post dated in the future should not appear yet.
     .filter((item) => !(item.status === "published" && new Date(dateOf(item)).getTime() > now))

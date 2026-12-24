@@ -3,7 +3,6 @@ import { isPhosphorClass } from "../lib/phosphor-name.ts";
 import { forms } from "./forms.ts";
 import { pages } from "./pages.ts";
 import { programmes } from "./awardLinks.ts";
-import { programmes as programmeEntries } from "./programmes.ts";
 
 interface MenuItem {
   id: string;
@@ -30,11 +29,9 @@ export interface NavLink {
   external: boolean;
   /** Non-icon classes from the EmDash "CSS Classes" field; the dropdown styles links from these. */
   classes: string[];
-  /** Links nested under this one, such as the accelerators and programmes under Awards. */
+  /** Links nested under this one, such as the programmes under Awards. */
   children?: NavLink[];
-  /** Set for an accelerator or programme, so the dropdown can group and label them. */
-  kind?: "accelerator" | "programme";
-  /** CSS colour from an accelerator's "Colour" field. */
+  /** CSS colour from a programme's "Colour" field. */
   accent?: string;
   enabled: true;
 }
@@ -50,14 +47,14 @@ export interface NavGroup {
 
 // The EmDash menu only holds a label and a URL for each link. The blurb shown
 // in the dropdowns is kept here, keyed by URL. A link's "Title attribute" in
-// EmDash, when set, is used as its description instead, and an accelerator uses
+// EmDash, when set, is used as its description instead, and a programme uses
 // its own subtitle.
 // A link's icon is set in the EmDash "CSS Classes" field as Phosphor classes
 // (e.g. "ph-award", or "ph-fill ph-award" for another weight); any other
 // classes are passed through as they are.
 const LINK_DETAILS: Record<string, { description: string }> = {
   "/awards": {
-    description: "Grants & services for social entrepreneurs",
+    description: "A grant and a support programme combined, for social entrepreneurs",
   },
   "https://growthimpactfund.org.uk": {
     description: "Investment & services for social ventures",
@@ -91,13 +88,10 @@ const normaliseUrl = (url: string) => url.replace(/\/$/, "");
 
 interface Resolved {
   url: string;
-  kind?: NavLink["kind"];
   accent?: string;
   /** Used under the name when the menu item has no title attribute. */
   description?: string;
 }
-
-const serviceProgrammeSlugs = new Set(programmeEntries.filter((p) => p.services.length > 0).map((p) => p.slug));
 
 function resolveReference(item: MenuItem): Resolved | null {
   if (item.type === "custom") return item.customUrl ? { url: item.customUrl } : null;
@@ -107,15 +101,9 @@ function resolveReference(item: MenuItem): Resolved | null {
   }
   if (item.referenceCollection === "programmes") {
     const programme = programmes.find((p) => p.id === item.referenceId);
-    if (!programme) return null;
-    // A programme that offers services has its page under /awards; one without is an accelerator page
-    if (serviceProgrammeSlugs.has(programme.slug)) return { url: `/awards/programmes/${programme.slug}`, kind: "programme" };
-    return {
-      url: `/awards/programmes/${programme.slug}`,
-      kind: "accelerator",
-      accent: programme.accent,
-      description: programme.description,
-    };
+    return programme
+      ? { url: `/awards/programmes/${programme.slug}`, accent: programme.accent, description: programme.description }
+      : null;
   }
   if (item.referenceCollection === "forms") {
     const form = forms.find((f) => f.id === item.referenceId);
@@ -150,7 +138,6 @@ function toLink(menu: string, item: MenuItem): NavLink | null {
     icon: classes.filter(isPhosphorClass).join(" "),
     external: /^https?:\/\//.test(href),
     classes: classes.filter((c) => !isPhosphorClass(c)),
-    ...(resolved.kind && { kind: resolved.kind }),
     ...(resolved.accent && { accent: resolved.accent }),
     enabled: true,
   };

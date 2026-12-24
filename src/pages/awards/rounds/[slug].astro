@@ -1,0 +1,32 @@
+---
+import AwardsPage from "@components/awards/AwardsPage.astro";
+import { getAwards } from "@lib/awards-runtime";
+import { loadAwardsPageData } from "@lib/awards-page";
+import { catalogueFromCms } from "@lib/awards-from-cms";
+import { groupRounds } from "@lib/awards";
+
+// A round's own address: the awards page with the round's sheet already open
+// and expanded, so it reads as part of the awards page and closing it leaves
+// the visitor on /awards. Rendered on demand so an edited round shows without a
+// rebuild.
+export const prerender = false;
+
+const slug = Astro.params.slug;
+if (!slug) return Astro.rewrite("/404");
+
+const [{ awards, cacheHints: awardHints }, data] = await Promise.all([getAwards(), loadAwardsPageData(Astro)]);
+const round = groupRounds(catalogueFromCms(awards, data.rounds)).groups.find((item) => item.round.slug === slug);
+if (!round) return Astro.rewrite("/404");
+
+if (Astro.cache?.enabled) {
+  const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";
+  if (editing) Astro.cache.set(false);
+  else {
+    [...awardHints, ...data.cacheHints].forEach((hint) => Astro.cache.set(hint));
+    // What it says depends on the time (open, or opening soon), so it is kept for a minute and not ten
+    Astro.cache.set({ maxAge: 60 });
+  }
+}
+---
+
+<AwardsPage awards={awards} data={data} round={round} />

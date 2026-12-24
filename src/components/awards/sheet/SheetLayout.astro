@@ -1,0 +1,107 @@
+---
+// The template for what the award sheet shows (Sheet.astro is the panel that
+// slides in; this is its content). A programme, a grant, an award and a round all use it, so they
+// look and behave alike: a glow in the item's colour, a header, the About text
+// and a row of tabs. It is laid out with container queries, so it follows the
+// width of the sheet it sits in (the .@container wrapper in Sheet.astro) rather
+// than the width of the screen. Colours come from the --a-* variables in
+// `accentStyle`.
+//
+// Narrow, it is one column: the header, then the tabs (About first). Wide (the
+// expanded sheet), the header and its About text keep the narrow sheet's width
+// and the other tabs take the rest. The wrapper around the tabs only exists to
+// group them there, so narrow it is display: contents and the order classes put
+// the tabs and panels in sequence.
+//
+// Slots:
+//   header   what sits at the top: the eyebrow, the title and anything under it
+//   about    the About panel's content (wide, it is always on show beside the tabs)
+//   default  the other tab panels, each shaped like
+//            <div id="panel-x" data-panel="x" role="tabpanel" aria-labelledby="tab-x" hidden class="order-4 max-w-3xl">
+interface Tab {
+    id: string;
+    label: string;
+    /** A number shown on the tab, such as how many sessions are booked. */
+    count?: number;
+    /** Said after the number to a screen reader, such as "upcoming". */
+    countLabel?: string;
+}
+
+interface Props {
+    kind: "programme" | "grant" | "award" | "round";
+    slug: string;
+    title: string;
+    /** The id of the title in the header slot, which names the whole view. */
+    headingId: string;
+    /** What the row of tabs is called to a screen reader. */
+    tabsLabel: string;
+    tabs: Tab[];
+    /** The item's colour as --a-* variables. */
+    accentStyle: string;
+}
+
+const { kind, slug, title, headingId, tabsLabel, tabs, accentStyle } = Astro.props;
+---
+
+<article
+    data-sheet-view
+    data-kind={kind}
+    data-slug={slug}
+    data-title={title}
+    aria-labelledby={headingId}
+    style={accentStyle}
+    class="relative isolate overflow-clip"
+>
+    <div
+        aria-hidden="true"
+        class="absolute inset-x-0 top-0 -z-10 h-120"
+        style="background: radial-gradient(40rem 22rem at 100% -10%, color-mix(in oklab, var(--a-500) 30%, transparent), transparent 70%), radial-gradient(30rem 16rem at -5% 100%, color-mix(in oklab, var(--a-800) 45%, transparent), transparent 70%); mask-image: linear-gradient(to bottom, #000 60%, transparent)"
+    >
+    </div>
+
+    <div class="grid grid-cols-1 px-6 pb-14 @4xl:grid-cols-[31rem_minmax(0,1fr)] @4xl:grid-rows-[auto_1fr] @4xl:gap-x-12 @4xl:px-10">
+        <header class="order-1 pt-22 pb-8 @4xl:order-none @4xl:col-start-1 @4xl:row-start-1">
+            <slot name="header" />
+        </header>
+
+        <div
+            id="panel-about"
+            data-panel="about"
+            role="tabpanel"
+            aria-labelledby="tab-about"
+            class="order-3 max-w-3xl @4xl:order-none @4xl:col-start-1 @4xl:row-start-2 @4xl:max-w-none data-off:hidden @4xl:data-off:block"
+        >
+            <slot name="about" />
+        </div>
+
+        <div class="contents @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1 @4xl:block @4xl:min-w-0 @4xl:pt-22">
+            <div role="tablist" aria-label={tabsLabel} class="order-2 mb-8 flex max-w-3xl scroll-mt-20 gap-5 overflow-x-auto overflow-y-hidden border-b border-white/15 [scrollbar-width:none] @4xl:gap-6 [&::-webkit-scrollbar]:hidden">
+                {tabs.map((tab, index) => (
+                    <button
+                        type="button"
+                        role="tab"
+                        id={`tab-${tab.id}`}
+                        aria-controls={`panel-${tab.id}`}
+                        aria-selected={index === 0 ? "true" : "false"}
+                        data-tab={tab.id}
+                        class:list={[
+                            "shrink-0 cursor-pointer border-b-4 border-transparent pb-3 text-base font-bold text-violet-300 transition-colors hover:text-violet-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--a-300) aria-selected:border-(--a-400) aria-selected:text-violet-50",
+                            // Wide, the About text is always on show beside the tabs, so it is not a tab
+                            tab.id === "about" && "@4xl:hidden",
+                        ]}
+                    >
+                        {tab.label}
+                        {tab.count !== undefined && (
+                            <span class="ml-2 inline-flex min-w-5 items-center justify-center rounded-full bg-(--a-400)/20 px-1.5 text-xs/5 font-bold text-(--a-300)">
+                                {tab.count}
+                                {tab.countLabel && <span class="sr-only"> {tab.countLabel}</span>}
+                            </span>
+                        )}
+                    </button>
+                ))}
+            </div>
+
+            <slot />
+        </div>
+    </div>
+</article>

@@ -58,8 +58,6 @@ export interface ProgrammeEntry {
   accent: Accent;
   /** Ticked "Show in site notice": promoted in the status bar on every page. */
   inNotice: boolean;
-  /** Ticked "Show in the top bar": a small card for it in the status bar itself, always in view. */
-  inBar: boolean;
   /** When the programme runs. Dates are ISO (only the month and year matter), or null when not set. */
   runs: { start: string | null; end: string | null; indefinitely: boolean };
   entrepreneurCriteria: ProgrammeCriterion[];

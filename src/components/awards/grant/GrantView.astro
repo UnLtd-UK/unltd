@@ -1,0 +1,162 @@
+---
+// A grant as shown in the sheet on the awards page and, expanded, at
+// /awards/grants/<slug>. SheetLayout is the template it shares with the
+// programme. It shows what the grant gives and can be used for, the awards that
+// have it, and the eligibility criteria that are its own. The least it
+// gives (the "Minimum" field) is not shown yet.
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import Availability from "@components/awards/sheet/Availability.astro";
+import Criteria from "@components/awards/sheet/Criteria.astro";
+import EligibilityCompare from "@components/awards/sheet/EligibilityCompare.astro";
+import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
+import type { Award } from "@data/awards";
+import { accentFor } from "@lib/accent";
+import { grantName } from "@lib/names";
+import type { AwardGrant } from "@lib/award-entry";
+import type { CompareColumn } from "@lib/criteria-compare";
+
+interface Props {
+    grant: AwardGrant;
+    /** The grants' criteria, so this one can be compared with the others. */
+    columns?: CompareColumn[];
+    /** Every award; the ones that have this grant are shown. */
+    awards?: Award[];
+}
+
+const { grant, columns = [], awards: allAwards = [] } = Astro.props;
+
+// A grant has no colour of its own, so it is violet
+const accentStyle = Object.entries(accentFor("violet"))
+    .map(([shade, color]) => `--a-${shade}: ${color}`)
+    .join("; ");
+
+const maximum = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 }).format(
+    grant.maximum,
+);
+
+// Starting Up before Scaling Up, as the awards come in
+const awards = allAwards
+    .filter((award) => award.grantSlug === grant.slug)
+    .map((award) => ({ slug: award.slug, name: award.name }));
+
+const criteria = [
+    { heading: "Social entrepreneur", icon: "user", rows: grant.entrepreneurCriteria },
+    { heading: "Social venture", icon: "buildings", rows: grant.ventureCriteria },
+].filter((group) => group.rows.length > 0);
+
+const tabs = [
+    { id: "about", label: "About" },
+    ...(awards.length > 0 ? [{ id: "awards", label: "Awards" }] : []),
+    { id: "eligibility", label: "Eligibility criteria" },
+];
+
+const empty = "rounded-2xl border border-dashed border-white/20 px-6 py-10 text-center text-base text-violet-300";
+---
+
+<SheetLayout
+    kind="grant"
+    slug={grant.slug}
+    title={grantName(grant.title)}
+    headingId="grant-title"
+    tabsLabel="About this grant"
+    tabs={tabs}
+    accentStyle={accentStyle}
+>
+    <Fragment slot="header">
+        <p class="text-sm font-semibold text-(--a-300)">Award grant</p>
+        <h1 id="grant-title" class="mt-4 max-w-4xl text-3xl font-extrabold tracking-tight text-balance text-violet-50">
+            {grantName(grant.title)}
+        </h1>
+        {grant.subtitle && <p class="mt-5 max-w-2xl text-lg/8 text-violet-200">{grant.subtitle}</p>}
+        <Availability
+            awardSlugs={allAwards.filter((award) => award.grantSlug === grant.slug).map((award) => award.slug)}
+            awardsTab={awards.length > 0}
+        />
+        {
+            grant.maximum > 0 && (
+                <p class="mt-7">
+                    <span class="block text-sm/4 text-violet-300">Up to</span>
+                    <span class="text-5xl/tight font-extrabold text-(--a-300)">{maximum}</span>
+                </p>
+            )
+        }
+    </Fragment>
+    <Fragment slot="about">
+        {
+            grant.usage.length > 0 ? (
+                <section aria-labelledby="grant-usage">
+                    <h2 id="grant-usage" class="text-2xl font-bold text-violet-50">Can be used for</h2>
+                    <ul class="mt-4 space-y-2">
+                        {grant.usage.map((use) => (
+                            <li class="flex items-start gap-2 text-base/7 text-violet-200">
+                                <PhosphorIcon name="check-circle" weight="fill" class="mt-1 shrink-0 text-(--a-300)" />
+                                {use}
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            ) : (
+                <p class={empty}>What this grant can be used for is coming soon.</p>
+            )
+        }
+    </Fragment>
+
+    {
+        awards.length > 0 && (
+            <div
+                id="panel-awards"
+                data-panel="awards"
+                role="tabpanel"
+                aria-labelledby="tab-awards"
+                hidden
+                class="order-4 max-w-3xl"
+            >
+                <h2 class="text-2xl font-bold text-violet-50">Awards with this grant</h2>
+                <p class="mt-2 text-base/7 text-violet-300">This grant is part of the awards below.</p>
+                <ul class="mt-6 divide-y divide-white/10 border-y border-white/10">
+                    {awards.map((award) => (
+                        <li class="py-5">
+                            <h3 class="text-base/5 font-bold text-violet-50">{award.name}</h3>
+                            <p class="mt-2 text-sm/6 text-violet-300">
+                                <a
+                                    href={`/awards/${award.slug}`}
+                                    data-award-sheet={award.slug}
+                                    class="underline decoration-(--a-400) underline-offset-4 hover:text-violet-100"
+                                >
+                                    View eligibility criteria
+                                </a>
+                            </p>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        )
+    }
+
+    <div
+        id="panel-eligibility"
+        data-panel="eligibility"
+        role="tabpanel"
+        aria-labelledby="tab-eligibility"
+        hidden
+        class="order-4 max-w-3xl"
+    >
+        {
+            criteria.length > 0 ? (
+                <EligibilityCompare current={grant.slug} columns={columns}>
+                    <p class="mb-6 text-base/7 text-violet-300">
+                        These are the starting point for every award with this grant. A programme or an individual
+                        award can change some of them.
+                    </p>
+                    <div class="flex flex-col gap-6">
+                        {criteria.map((group, index) => (
+                            <Criteria id={`criteria-${index}`} heading={group.heading} icon={group.icon} rows={group.rows} />
+                        ))}
+                    </div>
+                </EligibilityCompare>
+            ) : (
+                <p class={empty}>The eligibility criteria for this grant are coming soon.</p>
+            )
+        }
+    </div>
+</SheetLayout>

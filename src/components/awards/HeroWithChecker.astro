@@ -7,7 +7,7 @@ import { benefits, checkerUrl } from "@data/eligibilityChecker";
 const typeformEmbedUrl = `${checkerUrl}?typeform-embed=embed-widget`;
 
 const hero = {
-    eyebrow: "For social entrepreneurs",
+    eyebrow: "Grants and programmes for social entrepreneurs",
     title: "Awards",
     description:
         "You have an idea, or you are already creating positive social impact with your venture and are looking to develop. We combine funding and support specifically tailored to you.",
@@ -16,14 +16,14 @@ const hero = {
 const navCards = [
     {
         href: "#our-award-winners",
-        icon: "medal",
+        icon: "users-three",
         title: "Our Award Winners",
         description:
             "Meet the inspiring entrepreneurs who have received our Awards.",
     },
     {
         href: "#our-awards",
-        icon: "trophy",
+        icon: "medal",
         title: "Our Awards",
         description: "Explore our Starting Up and Scaling Up Awards.",
     },
@@ -35,7 +35,7 @@ const navCards = [
     },
     {
         href: "#apply",
-        icon: "chats-teardrop",
+        icon: "cursor-click",
         title: "Apply now",
         description: "First, take our eligibility checker.",
     },
@@ -50,13 +50,6 @@ const navCards = [
 
 const usefulResources = [
     {
-        href: "/awards/eligibility-criteria",
-        icon: "check-circle",
-        title: "Eligibility Criteria",
-        description:
-            "Check through the eligibility criteria before you take the Eligibility Checker.",
-    },
-    {
         href: "/equity-commitments",
         icon: "hand-heart",
         title: "Equity Commitments",
@@ -64,7 +57,7 @@ const usefulResources = [
             "We are committed to supporting underrepresented entrepreneurs.",
     },
     {
-        href: "/resources/prepare-your-budget/introduction-to-your-budget",
+        href: "/resources/prepare-your-budget/your-application-budget",
         icon: "piggy-bank",
         title: "Award Budget Guidelines",
         description:
@@ -92,9 +85,11 @@ const checker = {
         <p class="text-base font-semibold leading-7 text-amber-500">
             {hero.eyebrow}
         </p>
+        <!-- The medal is the Awards' icon in the menu, so it is the page's too: quiet, in the same violet as the cards' icons -->
         <h1
-            class="mt-2 text-4xl font-bold tracking-tight text-violet-100 sm:text-5xl lg:text-6xl"
+            class="mt-2 flex items-center gap-3 text-4xl font-bold tracking-tight text-violet-100 sm:text-5xl lg:text-6xl"
         >
+            <PhosphorIcon name="medal" weight="fill" class="shrink-0 text-[0.6em] text-violet-400" />
             {hero.title}
         </h1>
         <p

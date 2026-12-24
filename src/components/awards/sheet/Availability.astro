@@ -1,0 +1,68 @@
+---
+// When something can be applied for, near the top of a programme's, grant's or award's sheet: open until
+// a day, opening on a day, or not planned. A programme or grant is applied for through its awards, so it
+// takes the rounds of all of them. The rounds are the ones read when the site was built (the site shell);
+// the sentence is checked again in the browser (see the script), so it is right on the day. "Learn more"
+// goes to the sheet's Awards tab, when it has one.
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import { applyStatus, currentTime, windowsForAwards, type ApplyWindow } from "@lib/site-status";
+import { loadSiteShell } from "@lib/site-shell";
+
+interface Props {
+    /** The addresses (slugs) of the awards that are applied for: an award's own, or those of its programme or grant. */
+    awardSlugs?: string[];
+    /** Or the windows themselves, for a round, which is one window of its own and not every round its awards are in. */
+    windows?: ApplyWindow[];
+    /** Whether the sheet has an Awards tab to send "Learn more" to. */
+    awardsTab?: boolean;
+    /** When a programme ends: from then on it no longer takes applications, whatever its rounds say. */
+    closesAt?: string;
+}
+
+const { awardSlugs = [], awardsTab = false, closesAt, windows: given } = Astro.props;
+
+const windows = given ?? windowsForAwards((await loadSiteShell(Astro)).status.rounds, awardSlugs);
+const statusText = (now: Date) =>
+    closesAt && now >= new Date(closesAt) ? "No longer accepting applications" : applyStatus(windows, now).text;
+const initial = statusText(currentTime());
+const data = JSON.stringify(windows);
+---
+
+<apply-status data-windows={data} data-closes-at={closesAt} class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm/6">
+    <span class="inline-flex items-center gap-2 font-semibold text-violet-50">
+        <PhosphorIcon name="calendar-blank" weight="bold" class="shrink-0 text-base text-(--a-300)" />
+        <span data-text>{initial}</span>
+    </span>
+    {
+        awardsTab && (
+            <button
+                type="button"
+                data-tab-target="awards"
+                class="cursor-pointer text-violet-200 underline decoration-(--a-400) underline-offset-4 hover:text-violet-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--a-300)"
+            >
+                Learn more
+            </button>
+        )
+    }
+</apply-status>
+
+<script>
+    import { applyStatus, currentTime, type ApplyWindow } from "../../../lib/site-status";
+
+    class ApplyStatusLine extends HTMLElement {
+        connectedCallback() {
+            const text = this.querySelector("[data-text]");
+            if (!text) return;
+            try {
+                const windows = JSON.parse(this.dataset.windows ?? "[]") as ApplyWindow[];
+                const now = currentTime();
+                const closesAt = this.dataset.closesAt;
+                text.textContent =
+                    closesAt && now >= new Date(closesAt) ? "No longer accepting applications" : applyStatus(windows, now).text;
+            } catch {
+                // The sentence the server wrote stays
+            }
+        }
+    }
+    if (!customElements.get("apply-status")) customElements.define("apply-status", ApplyStatusLine);
+</script>

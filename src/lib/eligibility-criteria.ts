@@ -1,105 +1,74 @@
 /**
  * Eligibility Criteria Data
  *
- * Transforms award eligibility data from EmDash into a format
- * suitable for rendering the eligibility comparison table.
+ * Turns the awards' eligibility into the rows of the comparison table (AwardsCompare.astro).
  */
 
 import type { Award } from "../data/awards.ts";
-import type { ProgrammeCriterion } from "../data/programmes.ts";
-import { slugify } from "./award-entry.ts";
 
-/** What an award requires: true for "Yes", false for "No", the words otherwise, or null when it has no such criterion. */
-export type EligibilityValue = boolean | string | string[] | null;
+export type AwardCode = Award["slug"];
 
-export type AwardKey = Award["slug"];
+/** What an award asks of an applicant for one criterion; null when the award doesn't have it. */
+export type EligibilityValue = boolean | string | null;
 
 export interface EligibilityCriterion {
     slug: string;
     name: string;
-    awards: Record<AwardKey, EligibilityValue>;
+    awards: Record<AwardCode, EligibilityValue>;
     learnMoreUrl?: string;
 }
 
 export interface EligibilityCategory {
     name: string;
+    /** The heading over its table, and the Phosphor icon beside it. */
+    heading: string;
+    icon: string;
     criteria: EligibilityCriterion[];
 }
 
-export interface AwardInfo {
-    name: string;
-    stage: Award["stage"];
-    stageLabel: string;
-    programmeName: string;
-    programmeColour: string;
-}
-
-const toValue = (requirement: string): EligibilityValue =>
-    /^yes$/i.test(requirement) ? true : /^no$/i.test(requirement) ? false : requirement || null;
+/** Where a criterion's question mark links to, keyed by its label in lower case. */
+const LEARN_MORE_URLS: Record<string, string> = {
+    "you are applying to fund activities that have already been running for more than four years":
+        "/awards#faq-how-do-you-determine-whether-activities-have-been-running-for-four-years-or-more",
+};
 
 const normalise = (label: string) => label.trim().toLowerCase().replace(/\s+/g, " ");
 
-/**
- * One category of the comparison table. Its rows are every criterion any of the
- * awards has, in the order they first appear, and an award without one shows N/A.
- */
-function buildCategory(
-    name: string,
-    awards: Award[],
-    rowsOf: (award: Award) => ProgrammeCriterion[],
-): EligibilityCategory {
-    const criteria = new Map<string, EligibilityCriterion>();
-    for (const award of awards) {
-        for (const row of rowsOf(award)) {
-            const key = normalise(row.label);
-            if (!criteria.has(key)) {
-                criteria.set(key, { slug: slugify(row.label), name: row.label, awards: {} });
+/** "Yes" and "No" are shown as a tick and a cross, anything else as written. */
+const toValue = (requirement: string): EligibilityValue => {
+    const text = requirement.trim();
+    if (/^yes$/i.test(text)) return true;
+    if (/^no$/i.test(text)) return false;
+    return text || null;
+};
+
+/** The eligibility comparison table for the given awards: one row per label any of them has, in the order they first appear. */
+export function buildEligibility(awards: Award[]) {
+    const buildCriteria = (group: keyof Award["eligibility"]): EligibilityCriterion[] => {
+        const labels = new Map<string, string>();
+        for (const award of awards) {
+            for (const row of award.eligibility[group]) {
+                if (!labels.has(normalise(row.label))) labels.set(normalise(row.label), row.label);
             }
         }
-    }
-    for (const award of awards) {
-        const requirements = new Map(rowsOf(award).map((row) => [normalise(row.label), row.requirement]));
-        for (const [key, criterion] of criteria) {
-            const requirement = requirements.get(key);
-            criterion.awards[award.slug] = requirement === undefined ? null : toValue(requirement);
-        }
-    }
-    return { name, criteria: [...criteria.values()] };
-}
+        return [...labels].map(([key, name]) => ({
+            slug: key.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+            name,
+            learnMoreUrl: LEARN_MORE_URLS[key],
+            awards: Object.fromEntries(
+                awards.map((award) => {
+                    const row = award.eligibility[group].find((item) => normalise(item.label) === key);
+                    return [award.slug, row ? toValue(row.requirement) : null];
+                }),
+            ),
+        }));
+    };
 
-/** The eligibility comparison table for the given awards, organised by category. */
-export function buildEligibility(awards: Award[]) {
-    const eligibilityData = [
-        buildCategory("Social entrepreneur", awards, (award) => award.eligibility.entrepreneur),
-        buildCategory("Social venture", awards, (award) => award.eligibility.venture),
-        buildCategory("Award", awards, (award) => award.eligibility.award),
-    ].filter((category) => category.criteria.length > 0);
+    const eligibilityData: EligibilityCategory[] = [
+        { name: "Social entrepreneur", heading: "Social entrepreneur requirements", icon: "user", criteria: buildCriteria("entrepreneur") },
+        { name: "Social venture", heading: "Social venture requirements", icon: "buildings", criteria: buildCriteria("venture") },
+        { name: "This award", heading: "Award requirements", icon: "medal", criteria: buildCriteria("award") },
+    ];
 
-    const awardInfo = new Map<AwardKey, AwardInfo>(
-        awards.map((award) => [
-            award.slug,
-            {
-                name: award.name,
-                stage: award.stage,
-                stageLabel: award.stage === "starting-up" ? "Starting up" : "Scaling up",
-                programmeName: award.programme.name,
-                programmeColour: award.programme.colour,
-            },
-        ]),
-    );
-
-    return { awardKeys: awards.map((award) => award.slug), eligibilityData, awardInfo };
-}
-
-// Helper function to render criterion values
-export function renderCriterionValue(value: EligibilityValue): {
-    type: "null" | "true" | "false" | "array" | "string";
-    text?: string;
-    count?: number;
-} {
-    if (value === null) return { type: "null" };
-    if (value === true) return { type: "true" };
-    if (value === false) return { type: "false" };
-    if (Array.isArray(value)) return { type: "array", count: value.length };
-    return { type: "string", text: value };
+    return { awardKeys: awards.map((award) => award.slug), eligibilityData };
 }

@@ -1,18 +1,15 @@
 ---
 import { getEditMeta } from "emdash";
 import { PortableText } from "emdash/ui";
-import { accentProseClasses, proseClasses } from "@components/markdoc/proseClasses";
+import { proseClasses } from "@components/markdoc/proseClasses";
 import Heading from "./Heading.astro";
 import Link from "./Link.astro";
 import ImageBlock from "./ImageBlock.astro";
 import { withHeadingIds } from "@data/functions/portableHeadings";
 
 // "compact" is for narrow columns, such as a sidebar: it keeps the text at the base size.
-// "accent" is for a page coloured from a CMS field: the text, links and tables take
-// the --a-<shade> variables that the page sets, instead of violet.
-const { value = [], compact = false, accent = false } = Astro.props;
-const base = accent ? accentProseClasses : proseClasses;
-const classes = compact ? base.replace("lg:prose-lg", "prose-sm") : base;
+const { value = [], compact = false } = Astro.props;
+const classes = compact ? proseClasses.replace("lg:prose-lg", "prose-sm") : proseClasses;
 
 // In EmDash's edit mode the value carries the metadata that turns it into an
 // inline editor; copying it (to add heading ids) would drop that, so it is
@@ -24,11 +21,11 @@ const withIds = editing ? value : withHeadingIds(value);
 
 // EmDash tables default to light greys, which leave the light prose text
 // unreadable on the dark theme; these variables are what its Table component reads.
-const tableTheme = (
-  accent
-    ? ["--color-border: var(--a-600)", "--color-surface: var(--a-900)", "--color-bg-subtle: color-mix(in oklab, var(--a-500) 12%, transparent)"]
-    : ["--color-border: #7c3aed", "--color-surface: #4c1d95", "--color-bg-subtle: rgb(139 92 246 / 0.12)"]
-).join("; ");
+const tableTheme = [
+  "--color-border: #7c3aed",
+  "--color-surface: #4c1d95",
+  "--color-bg-subtle: rgb(139 92 246 / 0.12)",
+].join("; ");
 
 const components = {
   block: {

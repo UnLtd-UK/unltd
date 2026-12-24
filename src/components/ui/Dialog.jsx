@@ -11,10 +11,10 @@ export default function DialogComp({ nav, styles, mobileMenuOpen, setMobileMenuO
 
     return (
         <Dialog as="div" className="lg:hidden" open={mobileMenuOpen} onClose={setMobileMenuOpen}>
-            <div className="fixed inset-0 z-10" />
-            <Dialog.Panel className={`fixed inset-y-0 right-0 z-10 w-full overflow-y-auto px-6 py-6 sm:max-w-sm sm:ring-1 sm:ring-violet-900/10 ${styles.bg}`}>
-                <div className="flex items-center justify-between">
-                    <a href="/" className="-m-1.5 p-1.5">
+            <div className="fixed inset-0 z-50" />
+            <Dialog.Panel className={`fixed inset-y-0 right-0 z-50 w-full overflow-y-auto px-6 py-6 sm:max-w-sm sm:ring-1 sm:ring-violet-900/10 ${styles.bg}`}>
+                <div className="flex items-center justify-between sm:justify-end">
+                    <a href="/" className="-m-1.5 p-1.5 sm:hidden">
                         <Logo colour={styles.fill} />
                     </a>
                     <button

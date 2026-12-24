@@ -1,0 +1,34 @@
+---
+import RoundView from "@components/awards/round/RoundView.astro";
+import { getAwards } from "@lib/awards-runtime";
+import { catalogueFromCms } from "@lib/awards-from-cms";
+import { groupRounds } from "@lib/awards";
+import { getRounds } from "@lib/rounds-runtime";
+
+// The round as shown in the sheet on the awards page: just the round, without
+// the site's header and footer, fetched when a visitor opens it. Not for search
+// engines.
+export const prerender = false;
+export const partial = true;
+
+const slug = Astro.params.slug;
+if (!slug) return new Response(null, { status: 404 });
+
+const [{ awards, cacheHints: awardHints }, { rounds, cacheHints: roundHints }] = await Promise.all([getAwards(), getRounds()]);
+const catalogue = catalogueFromCms(awards, rounds);
+const group = groupRounds(catalogue).groups.find((item) => item.round.slug === slug);
+if (!group) return new Response(null, { status: 404 });
+
+Astro.response.headers.set("X-Robots-Tag", "noindex");
+if (Astro.cache?.enabled) {
+    const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";
+    if (editing) Astro.cache.set(false);
+    else {
+        [...awardHints, ...roundHints].forEach((hint) => Astro.cache.set(hint));
+        // What it says depends on the time (open, or opening soon), so it is kept for a minute and not ten
+        Astro.cache.set({ maxAge: 60 });
+    }
+}
+---
+
+<RoundView group={group} rounds={catalogue.rounds} />

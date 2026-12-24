@@ -46,12 +46,8 @@ const lastUpdatedText = lastUpdated
     : null;
 
 // Get round capacity data
-const { currentRound, nextRound, devDateTime } = getRoundData(await resolveRounds(rounds));
-const { state: roundState, round: displayRound } = getRoundStatus({
-    currentRound,
-    nextRound,
-    devDateTime,
-});
+const { currentRound, nextRound } = getRoundData(await resolveRounds(rounds));
+const { state: roundState, round: displayRound } = getRoundStatus({ currentRound, nextRound });
 const showCapacityWarning =
     (roundState === "open" || roundState === "closing") &&
     displayRound?.hasCapacity;

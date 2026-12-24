@@ -1,20 +1,5 @@
 ---
-// PROPS
-const props = {
-    name: "Awards",
-    slug: "/awards",
-    description:
-        "You have an idea, or you are already creating positive social impact with your venture and are looking to develop. We combine funding and support specifically tailored to you.",
-};
-
-const breadcrumbs = [
-    {
-        name: "Awards",
-        path: "/awards",
-    },
-];
-
-// DATA
+import AwardsPage from "@components/awards/AwardsPage.astro";
 import { getAwards } from "@lib/awards-runtime";
 import { loadAwardsPageData } from "@lib/awards-page";
 import { CMS_PAGE_CACHE } from "@lib/route-cache";
@@ -25,60 +10,11 @@ import { CMS_PAGE_CACHE } from "@lib/route-cache";
 // The upcoming events come from the build (Eventbrite), as before.
 export const prerender = false;
 
-const [{ awards, cacheHints: awardHints }, { faqs, rounds, programmeEvents, welshGovernmentLogo, cacheHints }] =
-    await Promise.all([getAwards(), loadAwardsPageData(Astro)]);
+const [{ awards, cacheHints: awardHints }, data] = await Promise.all([getAwards(), loadAwardsPageData(Astro)]);
 if (Astro.cache?.enabled) {
-    [...awardHints, ...cacheHints].forEach((hint) => Astro.cache.set(hint));
+    [...awardHints, ...data.cacheHints].forEach((hint) => Astro.cache.set(hint));
     Astro.cache.set(CMS_PAGE_CACHE);
 }
-
-// LAYOUT
-import Template from "@layouts/Template.astro";
-import Container from "@components/Container.astro";
-import Breadcrumbs from "@components/Breadcrumbs.astro";
-
-// COMPONENTS
-import HeroWithChecker from "@components/awards/HeroWithChecker.astro";
-import Awards from "@components/awards/Awards.astro";
-import RoundTable from "@components/awards/RoundTable.astro";
-import RoundStages from "@components/awards/RoundStage.astro";
-import EligibilityChecker from "@components/awards/EligibilityChecker.astro";
-import Sessions from "@components/awards/Sessions.astro";
-import VideoShowcase from "@components/awards/VideoShowcase.astro";
 ---
 
-<Template name={props.name} description={props.description} rounds={rounds}>
-    <Container>
-        <Breadcrumbs breadcrumbs={breadcrumbs} />
-    </Container>
-    <Container id="hero" class="bg-violet-975 py-16 mt-8">
-        <HeroWithChecker />
-    </Container>
-    <Container id="our-award-winners" class="bg-violet-900 py-16 mt-8">
-        <VideoShowcase />
-    </Container>
-    <Container id="our-awards" class="bg-violet-975 py-16 mt-8">
-        <Awards awards={awards} />
-    </Container>
-    <Container id="how-applying-works" class="bg-violet-900 py-16 mt-8">
-        <div class="flex flex-col gap-8">
-            <div class="text-center">
-                <h2 class="text-3xl md:text-4xl font-bold text-violet-100 mb-4">
-                    How applying works
-                </h2>
-                <p class="text-lg text-violet-300 max-w-2xl mx-auto">
-                    Our application process has clear stages so you know exactly
-                    what to expect at every step.
-                </p>
-            </div>
-            <RoundStages rounds={rounds} />
-            <RoundTable rounds={rounds} />
-        </div>
-    </Container>
-    <Container id="apply" class="bg-violet-975 py-16 mt-8 scroll-mt-24">
-        <EligibilityChecker />
-    </Container>
-    <Container id="application-assistance" class="bg-violet-900 py-16 mt-8">
-        <Sessions faqs={faqs} programmeEvents={programmeEvents} welshGovernmentLogo={welshGovernmentLogo} />
-    </Container>
-</Template>
+<AwardsPage awards={awards} data={data} />

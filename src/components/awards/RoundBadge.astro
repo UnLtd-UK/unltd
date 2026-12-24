@@ -20,13 +20,13 @@ interface Props {
 }
 
 const rounds = await resolveRounds(Astro.props.rounds);
-const { currentRound, nextRound, devDateTime } = getRoundData(rounds);
+const { currentRound, nextRound } = getRoundData(rounds);
 const {
     state,
     round: displayRound,
     urgency,
     closedReason,
-} = getRoundStatus({ currentRound, nextRound, devDateTime });
+} = getRoundStatus({ currentRound, nextRound });
 
 // ─── Badge styling ──────────────────────────────────────────────────────
 const badgeClassMap = {

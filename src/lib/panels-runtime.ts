@@ -1,4 +1,4 @@
-import type { CacheHint, EditProxy } from "emdash";
+import { type CacheHint, type EditProxy } from "emdash";
 import { getEmDashEntry } from "./drafts.ts";
 import { pronounsText } from "../utils/pronouns.ts";
 

@@ -1,0 +1,448 @@
+---
+// Every award's eligibility criteria side by side, in a centred dialog on the awards page. It
+// replaces the old /awards/eligibility-criteria page, which is now this dialog already open
+// (the awards page behind it, and closing it leaves the visitor on /awards). It takes the
+// look of the drawers: rounded, floating over a blurred page, and it slides and fades in.
+//
+// The table is rendered here, on the server, so its content is in the page whether or not the
+// dialog is open. A link marked data-compare-trigger, or any link to the old address, opens it
+// (the address becomes /awards#eligibility-criteria, so Back closes it). A column is an award.
+// The criteria are the ones each award ends up with: its grant's, changed by its programme's
+// and its own, and the criteria that are the award's alone (see mergeCriteria).
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import type { Award } from "@data/awards";
+import { accentFor } from "@lib/accent";
+import { buildEligibility } from "@lib/eligibility-criteria";
+
+interface Props {
+    awards: Award[];
+    /** Open the dialog as the page loads, as the old eligibility page's address does. */
+    open?: boolean;
+}
+
+const { awards: everyAward, open = false } = Astro.props;
+const awards = everyAward;
+
+const { awardKeys, eligibilityData } = buildEligibility(awards);
+
+const money = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 });
+const columns = awards.map((award) => ({
+    slug: award.slug,
+    grant: award.grantTitle || award.name,
+    programme: award.programme.name,
+    amount: award.grant > 0 ? money.format(award.grant) : "",
+    dot: accentFor(award.programme.colour)[400],
+}));
+
+const text = (value: boolean | string | null) => (value === true ? "yes" : value === false ? "no" : value === null ? "none" : "text");
+// A criterion differs when the awards don't all ask the same of the applicant
+const differs = (values: (boolean | string | null)[]) => new Set(values.map((value) => String(value).trim().toLowerCase())).size > 1;
+
+const groups = eligibilityData
+    .map((category) => ({
+        ...category,
+        rows: category.criteria.map((criterion) => {
+            const values = awardKeys.map((key) => criterion.awards[key] ?? null);
+            return { ...criterion, values, differs: differs(values) };
+        }),
+    }))
+    .filter((group) => group.rows.length > 0);
+
+const rowsDiffering = groups.reduce((total, group) => total + group.rows.filter((row) => row.differs).length, 0);
+const rowsTotal = groups.reduce((total, group) => total + group.rows.length, 0);
+
+const button =
+    "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-violet-200 transition-colors hover:bg-white/10 hover:text-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200";
+// The first column stays put when the table scrolls sideways, so it needs a background of its own
+const stick = "sticky left-0 z-10 bg-violet-975";
+---
+
+<awards-compare>
+    <dialog
+        data-compare
+        data-landed={open ? "" : undefined}
+        aria-labelledby="compare-title"
+        class="fixed inset-0 m-auto max-h-[calc(100dvh-1.5rem)] w-[min(76rem,calc(100vw-1.5rem))] max-w-none flex-col overflow-clip open:flex rounded-4xl border border-white/10 bg-violet-975 p-0 text-violet-50 shadow-2xl shadow-black/50 sm:max-h-[calc(100dvh-3rem)]"
+    >
+        <p role="status" class="sr-only" data-status></p>
+
+        <header class="border-b border-white/10 px-6 pt-6 pb-5 sm:px-8">
+            <!-- The buttons stay on the title's row at any width: on a phone they are just their icons -->
+            <div class="flex items-start justify-between gap-4">
+                <h2 id="compare-title" class="min-w-0 text-2xl font-extrabold tracking-tight text-violet-50 sm:text-3xl">Compare eligibility criteria</h2>
+                <div class="flex shrink-0 items-center gap-2">
+                    <button type="button" data-action="copy" class={button}>
+                        <PhosphorIcon name="link" weight="bold" />
+                        <span data-copy-label class="max-sm:sr-only">Copy link</span>
+                    </button>
+                    <button type="button" data-action="close" class={button}>
+                        <PhosphorIcon name="x" weight="bold" />
+                        <span class="max-sm:sr-only">Close</span>
+                    </button>
+                </div>
+            </div>
+            <p class="mt-2 max-w-2xl text-base/7 text-violet-300">
+                Every Award side by side, as an applicant would meet it.
+                {rowsDiffering > 0 && ` ${rowsDiffering} of the ${rowsTotal} criteria differ between them.`}
+            </p>
+        </header>
+
+        <div class="flex items-center justify-between gap-4 border-b border-white/10 px-6 py-3 sm:px-8">
+            <p id="compare-switch-label" class="text-sm font-semibold text-violet-100">Only show where they differ</p>
+            <button
+                type="button"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="compare-switch-label"
+                data-action="differences"
+                class="group/switch relative h-6 w-11 shrink-0 cursor-pointer rounded-full border border-white/15 bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 aria-checked:border-transparent aria-checked:bg-violet-300"
+            >
+                <span class="absolute top-0.5 left-0.5 size-4.5 rounded-full bg-violet-100 shadow transition-transform group-aria-checked/switch:translate-x-5 group-aria-checked/switch:bg-violet-950"></span>
+            </button>
+        </div>
+
+        <div data-scroller class="min-h-0 flex-1 overflow-auto overscroll-contain">
+            <!-- Fixed columns: the awards share the width, but each keeps at least --col, so many awards scroll sideways. They are narrower on a phone. -->
+            <table
+                class="w-full table-fixed border-separate border-spacing-0 text-left [--col:10.5rem] [--label:10.5rem] sm:[--col:13rem] sm:[--label:17rem]"
+                style={`min-width: calc(var(--label) + ${columns.length} * var(--col))`}
+            >
+                <caption class="sr-only">Eligibility criteria for each Award</caption>
+                <colgroup>
+                    <col style="width: var(--label)" />
+                    {columns.map(() => <col />)}
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th scope="col" class={`${stick} top-0 z-20 px-4 py-4 align-bottom text-sm font-bold text-violet-300 sm:px-8`}>Criteria</th>
+                        {
+                            columns.map((column) => (
+                                <th scope="col" class="sticky top-0 z-10 border-l border-white/10 bg-violet-975 px-5 py-4 align-bottom">
+                                    <span class="block text-base/5 font-extrabold text-violet-50">{column.grant}</span>
+                                    <span class="mt-1.5 flex items-center gap-2 text-sm/5 font-semibold text-violet-200">
+                                        <span aria-hidden="true" class="size-2.5 shrink-0 rounded-full" style={`background: ${column.dot}`} />
+                                        {column.programme}
+                                    </span>
+                                    {column.amount && <span class="mt-1 block text-xs/5 font-medium text-violet-300">Up to {column.amount}</span>}
+                                </th>
+                            ))
+                        }
+                    </tr>
+                </thead>
+                {
+                    groups.map((group) => (
+                        <tbody data-group>
+                            <tr data-group-row>
+                                <th scope="colgroup" colspan={columns.length + 1} class="sticky top-(--head,0px) z-15 border-y border-white/10 bg-violet-950 p-0 text-left">
+                                    <!-- The cell spans every column, so the heading itself is what sticks to the left edge while scrolling -->
+                                    <span class="sticky left-0 flex w-max max-w-[min(76rem,calc(100vw-1.5rem))] items-center gap-2.5 px-4 py-3 text-sm font-bold text-violet-100 sm:px-8">
+                                        <PhosphorIcon name={group.icon} weight="fill" class="text-violet-300" />
+                                        {group.heading}
+                                    </span>
+                                </th>
+                            </tr>
+                            {group.rows.map((row) => (
+                                <tr data-row data-same={row.differs ? undefined : ""}>
+                                    <th
+                                        scope="row"
+                                        class:list={[
+                                            stick,
+                                            "relative border-b border-white/10 px-4 py-3.5 text-left align-top text-sm/6 font-normal text-violet-100 sm:px-8",
+                                            row.differs &&
+                                                "before:absolute before:inset-y-3 before:left-1 before:w-1 before:rounded-full before:bg-violet-300 sm:before:left-4",
+                                        ]}
+                                    >
+                                        {row.name}
+                                        {row.learnMoreUrl && (
+                                            <a
+                                                href={row.learnMoreUrl}
+                                                data-learn-more
+                                                class="ml-1 inline-flex align-middle text-violet-300 transition-colors hover:text-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+                                                title="Learn more"
+                                            >
+                                                <PhosphorIcon name="question" weight="bold" />
+                                                <span class="sr-only">Learn more about: {row.name}</span>
+                                            </a>
+                                        )}
+                                    </th>
+                                    {row.values.map((value, index) => (
+                                        <td class="border-b border-l border-white/10 px-5 py-3.5 align-top text-sm/6">
+                                            {text(value) === "yes" && (
+                                                <span class:list={["inline-flex items-center gap-1.5 font-bold", row.differs ? "text-violet-300" : "text-violet-200"]}>
+                                                    <PhosphorIcon name="check" weight="bold" />
+                                                    Yes
+                                                </span>
+                                            )}
+                                            {text(value) === "no" && (
+                                                <span class:list={["inline-flex items-center gap-1.5 font-bold", row.differs ? "text-violet-50" : "text-violet-200"]}>
+                                                    <PhosphorIcon name="x" weight="bold" />
+                                                    No
+                                                </span>
+                                            )}
+                                            {text(value) === "none" && (
+                                                <span class="text-violet-400">
+                                                    N/A
+                                                    <span class="sr-only"> for {columns[index]?.programme}</span>
+                                                </span>
+                                            )}
+                                            {text(value) === "text" && <span class:list={["font-semibold", row.differs ? "text-violet-300" : "text-violet-200"]}>{value}</span>}
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))}
+                        </tbody>
+                    ))
+                }
+            </table>
+        </div>
+    </dialog>
+    <noscript>
+        <style>
+            awards-compare dialog[data-landed] {
+                display: flex !important;
+                translate: 0 0 !important;
+                opacity: 1 !important;
+                scale: 1 !important;
+            }
+        </style>
+    </noscript>
+</awards-compare>
+
+<style is:global>
+    /* Opening: it settles into the middle of the page. @starting-style gives it somewhere to come from. */
+    awards-compare dialog[data-compare] {
+        opacity: 0;
+        translate: 0 1.5rem;
+        scale: 0.97;
+        transition:
+            opacity 0.28s ease-out,
+            translate 0.34s cubic-bezier(0.32, 0.72, 0, 1),
+            scale 0.34s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    awards-compare dialog[data-compare][open] {
+        opacity: 1;
+        translate: 0 0;
+        scale: 1;
+    }
+    awards-compare dialog[data-compare]::backdrop {
+        opacity: 0;
+        background: rgb(46 16 101 / 0.6);
+        backdrop-filter: blur(2px);
+        transition: opacity 0.3s ease-out;
+    }
+    awards-compare dialog[data-compare][open]::backdrop {
+        opacity: 1;
+    }
+    @starting-style {
+        awards-compare dialog[data-compare][open] {
+            opacity: 0;
+            translate: 0 1.5rem;
+            scale: 0.97;
+        }
+        awards-compare dialog[data-compare][open]::backdrop {
+            opacity: 0;
+        }
+    }
+    /* Closing: the script sets data-closing and closes the dialog once this has played (see the drawers) */
+    awards-compare dialog[data-compare][open][data-closing] {
+        opacity: 0;
+        translate: 0 1rem;
+        scale: 0.98;
+        transition:
+            opacity 0.2s ease-in,
+            translate 0.22s cubic-bezier(0.4, 0, 1, 1),
+            scale 0.22s cubic-bezier(0.4, 0, 1, 1);
+    }
+    awards-compare dialog[data-compare][open][data-closing]::backdrop {
+        opacity: 0;
+        transition: opacity 0.2s ease-in;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        awards-compare dialog[data-compare],
+        awards-compare dialog[data-compare][data-closing],
+        awards-compare dialog[data-compare]::backdrop,
+        awards-compare dialog[data-compare][data-closing]::backdrop {
+            transition-duration: 0.01ms;
+        }
+    }
+    /* Only the differing criteria: the rows that are the same go, and a group with none left goes with them */
+    awards-compare dialog[data-differences-only] tr[data-same],
+    awards-compare dialog[data-differences-only] tbody[data-group][data-empty] {
+        display: none;
+    }
+    /* The page behind a modal should not scroll */
+    html:has(awards-compare dialog[data-compare][open]) {
+        overflow: hidden;
+    }
+</style>
+
+<script>
+    const ADDRESS = "#eligibility-criteria";
+    type State = { compare: true; base: string; landed?: boolean };
+
+    class AwardsCompare extends HTMLElement {
+        #dialog!: HTMLDialogElement;
+        #base = "/awards";
+        #copyTimer = 0;
+        #hiding = false;
+        #stopClosing = () => {};
+
+        connectedCallback() {
+            this.#dialog = this.querySelector("dialog")!;
+            this.#dialog.addEventListener("cancel", (event) => {
+                event.preventDefault();
+                this.#requestClose();
+            });
+            // A browser can close a modal dialog on Escape without a cancel event; the address still has to follow
+            this.#dialog.addEventListener("close", () => {
+                if (!this.#hiding) this.#leave();
+                this.#hiding = false;
+            });
+            // The panel fills the dialog, so a click that lands on the dialog itself is a click on the backdrop
+            this.#dialog.addEventListener("click", (event) => {
+                if (event.target === this.#dialog) this.#requestClose();
+            });
+            // The group headings stick just under the column headings, whose height varies with the content
+            const head = this.querySelector("thead")!;
+            new ResizeObserver(() => {
+                this.querySelector<HTMLElement>("[data-scroller]")!.style.setProperty("--head", `${head.offsetHeight}px`);
+            }).observe(head);
+            this.addEventListener("click", (event) => this.#onClick(event));
+            document.addEventListener("click", (event) => this.#onTrigger(event));
+            window.addEventListener("popstate", () => {
+                const state = history.state as State | null;
+                if (state?.compare) {
+                    this.#base = state.base;
+                    this.#show();
+                } else if (location.hash === ADDRESS) this.#landed();
+                else this.#hide();
+            });
+
+            // Opened at /awards/eligibility-criteria (rendered open) or /awards#eligibility-criteria
+            if (this.#dialog.hasAttribute("data-landed")) {
+                this.#dialog.removeAttribute("data-landed");
+                this.#base = "/awards";
+                history.replaceState({ compare: true, base: this.#base, landed: true } satisfies State, "");
+                this.#show();
+            } else if (location.hash === ADDRESS) this.#landed();
+        }
+
+        // The address already says it, and nothing was pushed for it, so closing has to take the #fragment off
+        #landed() {
+            this.#base = location.pathname + location.search;
+            history.replaceState({ compare: true, base: this.#base, landed: true } satisfies State, "");
+            this.#show();
+        }
+
+        #onTrigger(event: MouseEvent) {
+            const link = (event.target as Element | null)?.closest?.("a[data-compare-trigger], a[href='/awards/eligibility-criteria']");
+            if (!link || event.defaultPrevented || event.button !== 0) return;
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            this.#base = location.pathname + location.search;
+            history.pushState({ compare: true, base: this.#base } satisfies State, "", this.#base + ADDRESS);
+            this.#show();
+        }
+
+        #onClick(event: MouseEvent) {
+            const target = event.target as Element;
+            const action = target.closest<HTMLElement>("[data-action]")?.dataset.action;
+            if (action === "close") return this.#requestClose();
+            if (action === "copy") return void this.#copyLink();
+            if (action === "differences") return this.#toggleDifferences(target.closest<HTMLElement>("[data-action]")!);
+
+            // A "learn more" link goes to the page behind, so the dialog gets out of the way first
+            const more = target.closest<HTMLAnchorElement>("a[data-learn-more]");
+            if (more && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+                event.preventDefault();
+                const url = new URL(more.href, location.href);
+                this.#requestClose();
+                window.setTimeout(() => {
+                    if (url.pathname === location.pathname) {
+                        location.hash = url.hash;
+                    } else location.assign(more.href);
+                }, 300);
+            }
+        }
+
+        #show() {
+            this.#stopClosing();
+            if (!this.#dialog.open) this.#dialog.showModal();
+        }
+
+        #toggleDifferences(control: HTMLElement) {
+            const on = control.getAttribute("aria-checked") !== "true";
+            control.setAttribute("aria-checked", String(on));
+            this.#dialog.toggleAttribute("data-differences-only", on);
+            // A group whose criteria are all the same has nothing to show
+            for (const group of this.#dialog.querySelectorAll<HTMLElement>("tbody[data-group]")) {
+                group.toggleAttribute("data-empty", group.querySelectorAll("tr[data-row]:not([data-same])").length === 0);
+            }
+            const status = this.querySelector<HTMLElement>("[data-status]");
+            if (status) status.textContent = on ? "Showing only the criteria that differ" : "Showing every criterion";
+            this.querySelector<HTMLElement>("[data-scroller]")?.scrollTo({ top: 0 });
+        }
+
+        #requestClose() {
+            this.#leave();
+            this.#hide();
+        }
+
+        // Takes the address back to the page behind the dialog
+        #leave() {
+            const state = history.state as State | null;
+            if (state?.compare && !state.landed) history.back();
+            // Opened by address, so there is no earlier page to go back to
+            else if (state?.landed) history.pushState({}, "", this.#base);
+        }
+
+        // Fades it out (see the data-closing rule above), then closes the dialog
+        #hide() {
+            const dialog = this.#dialog;
+            if (!dialog.open || dialog.hasAttribute("data-closing")) return;
+            this.#hiding = true;
+
+            if (matchMedia("(prefers-reduced-motion: reduce)").matches) return dialog.close();
+            const finish = () => {
+                clearTimeout(timer);
+                dialog.removeEventListener("transitionend", onEnd);
+                this.#stopClosing = () => {};
+                dialog.removeAttribute("data-closing");
+                dialog.close();
+            };
+            const onEnd = (event: TransitionEvent) => {
+                if (event.target === dialog && event.propertyName === "opacity") finish();
+            };
+            // In case no transition runs (a hidden tab, say), so it can never stay stuck open
+            const timer = window.setTimeout(finish, 400);
+            this.#stopClosing = () => {
+                clearTimeout(timer);
+                dialog.removeEventListener("transitionend", onEnd);
+                dialog.removeAttribute("data-closing");
+                this.#hiding = false;
+            };
+            dialog.addEventListener("transitionend", onEnd);
+            dialog.setAttribute("data-closing", "");
+        }
+
+        async #copyLink() {
+            const label = this.querySelector<HTMLElement>("[data-copy-label]")!;
+            const status = this.querySelector<HTMLElement>("[data-status]")!;
+            let message = "Link copied";
+            try {
+                await navigator.clipboard.writeText(new URL("/awards/eligibility-criteria", location.origin).href);
+            } catch {
+                message = "Could not copy the link";
+            }
+            label.textContent = message;
+            status.textContent = message;
+            clearTimeout(this.#copyTimer);
+            this.#copyTimer = window.setTimeout(() => {
+                label.textContent = "Copy link";
+                status.textContent = "";
+            }, 2000);
+        }
+    }
+
+    if (!customElements.get("awards-compare")) customElements.define("awards-compare", AwardsCompare);
+</script>

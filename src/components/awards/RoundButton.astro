@@ -30,7 +30,7 @@ const {
     rounds,
 } = Astro.props;
 
-const { currentRound, nextRound, devDateTime } = getRoundData(await resolveRounds(rounds));
+const { currentRound, nextRound } = getRoundData(await resolveRounds(rounds));
 const {
     state,
     round: displayRound,
@@ -38,7 +38,7 @@ const {
     closesCountdown,
     opensCountdown,
     closedReason,
-} = getRoundStatus({ currentRound, nextRound, devDateTime });
+} = getRoundStatus({ currentRound, nextRound });
 
 const isHeroVariant = variant === "hero";
 
