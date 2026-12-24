@@ -1,7 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { CalendarDotIcon } from "@phosphor-icons/react/dist/ssr/CalendarDot"
-import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown"
-import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr/SealCheck"
 
 import { Button } from "@/components/ui/button"
@@ -23,7 +21,6 @@ import {
   formatMoney,
   getRoundStatus,
   isNearlyFull,
-  plural,
   roundTitle,
   type Award,
   type AwardRound,
@@ -102,10 +99,12 @@ function Legend({ bars }: { bars: ReturnType<typeof stageBars> }) {
   )
 }
 
-const CHIP_STYLES = {
-  open: "bg-primary text-primary-foreground",
-  upcoming: "bg-primary/15 text-primary",
-  closed: "bg-muted-foreground/25 text-foreground",
+// How a round's status is marked: a dot and plain words, so it can't be taken for a button. The
+// dots are the ones the list view's sections use.
+const STATUS_STYLES = {
+  open: { dot: "bg-emerald-500", text: "text-emerald-300" },
+  upcoming: { dot: "bg-amber-500", text: "text-muted-foreground" },
+  closed: { dot: "bg-muted-foreground/50", text: "text-muted-foreground" },
 } as const
 
 // How many applications a round has had, as a short bar and a line of words.
@@ -150,66 +149,31 @@ function Applications({ round }: { round: AwardRound }) {
   )
 }
 
-// The awards of a round, folded away behind one button so a card stays short. The button is its own
-// target, above the card's, so opening it never opens the card. Each award inside opens its own
-// drawer, the same one the list view and the round's sheet use.
+// The awards of a round, one under another at one width, so they read the same on a short round as
+// on a long one. Each is its own target, above the card's, and opens its own drawer, the same one
+// the list view and the round's sheet use.
 function RoundAwards({ round, awards }: { round: AwardRound; awards: Award[] }) {
-  const [open, setOpen] = useState(false)
-  const panel = useId()
   return (
-    <div className="relative z-10 flex flex-col">
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={panel}
-        onClick={() => setOpen((value) => !value)}
-        className="group/awards pointer-events-auto flex w-fit cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] py-1 pr-2 pl-2.5 text-xs font-medium outline-none transition-colors hover:border-primary/60 hover:bg-white/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:border-primary/40 aria-expanded:bg-white/10"
-      >
-        <MedalIcon aria-hidden="true" weight="fill" className="size-3.5 shrink-0 text-primary" />
-        <span>
-          {plural(awards.length, "award")}
-          <span className="sr-only"> in the {roundTitle(round)} round</span>
-        </span>
-        <CaretDownIcon
-          aria-hidden="true"
-          className="size-3 shrink-0 text-muted-foreground transition-transform duration-200 group-hover/awards:text-foreground group-aria-expanded/awards:rotate-180 motion-reduce:transition-none"
-        />
-      </button>
-      {/* The row height animates from nothing, and the folded awards can't be reached by keyboard. */}
-      <div
-        id={panel}
-        inert={!open}
-        className={cn(
-          "grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none",
-          open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
-        )}
-      >
-        <div className="-m-1 min-h-0 overflow-hidden p-1">
-          <ul
-            className="mt-2 grid gap-2"
-            style={{ gridTemplateColumns: "repeat(auto-fill, minmax(8.5rem, 1fr))" }}
+    <ul
+      aria-label={`Awards in the ${roundTitle(round)} round`}
+      className="relative z-10 flex w-full max-w-72 flex-col gap-1.5"
+    >
+      {awards.map((award) => (
+        <li key={award.id} className="flex">
+          <a
+            href={`/awards/${award.id}`}
+            data-award-sheet={award.id}
+            className="pointer-events-auto flex w-full flex-col gap-0.5 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-left outline-none transition-colors hover:border-primary/60 hover:bg-white/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            {awards.map((award) => (
-              <li key={award.id} className="flex">
-                <a
-                  href={`/awards/${award.id}`}
-                  data-award-sheet={award.id}
-                  className="pointer-events-auto flex w-full flex-col gap-0.5 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-left outline-none transition-colors hover:border-primary/60 hover:bg-white/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
-                >
-                  <span className="text-xs leading-snug font-semibold text-balance">
-                    {award.name}
-                  </span>
-                  <span className="text-[11px] text-muted-foreground tabular-nums">
-                    {/* The minimum isn't shown until it has been signed off */}
-                    Up to {formatMoney(award.maximum)}
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </div>
+            <span className="text-xs leading-snug font-semibold text-balance">{award.name}</span>
+            <span className="text-[11px] text-muted-foreground tabular-nums">
+              {/* The minimum isn't shown until it has been signed off */}
+              Up to {formatMoney(award.maximum)}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -424,9 +388,9 @@ export function AwardsTimeline({
     })
     const stages = positioned
     // The pinned block can only slide within its own card, so on a short round it is narrower, which
-    // leaves it room to stay in view while the card is scrolled past. On a long round it has all the
-    // room it could want, and its award cards sit side by side.
-    const blockWidth = `min(${Math.min(448, Math.max(232, life - 120))}px, 100cqw - 2.5rem)`
+    // leaves it room to stay in view while the card is scrolled past. It is never narrower than an
+    // award card, so those are the same width in every round.
+    const blockWidth = `min(${Math.min(448, Math.max(288, life - 120))}px, 100cqw - 2.5rem)`
     const rows = stages.some((stage) => stage.row === 1) ? 2 : 1
 
     return (
@@ -473,10 +437,14 @@ export function AwardsTimeline({
               </span>
               <span
                 className={cn(
-                  "rounded-full px-2 py-0.5 text-xs font-medium",
-                  CHIP_STYLES[status.state],
+                  "flex items-center gap-1.5 text-xs font-semibold",
+                  STATUS_STYLES[status.state].text,
                 )}
               >
+                <span
+                  aria-hidden="true"
+                  className={cn("size-2 shrink-0 rounded-full", STATUS_STYLES[status.state].dot)}
+                />
                 {statusText(round)}
               </span>
             </span>

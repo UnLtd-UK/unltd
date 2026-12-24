@@ -54,7 +54,7 @@ export interface NavGroup {
 // classes are passed through as they are.
 const LINK_DETAILS: Record<string, { description: string }> = {
   "/awards": {
-    description: "Grants and programmes for social entrepreneurs",
+    description: "A grant and a programme together, for social entrepreneurs",
   },
   "https://growthimpactfund.org.uk": {
     description: "Investment & services for social ventures",
