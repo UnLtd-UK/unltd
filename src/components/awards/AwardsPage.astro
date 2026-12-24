@@ -41,6 +41,9 @@ const description =
     "You have an idea, or you are already creating positive social impact with your venture and are looking to develop. We combine funding and support specifically tailored to you.";
 
 const catalogue = catalogueFromCms(awards, rounds);
+const services = [...new Set(awards
+    .filter((item) => catalogue.awards.some(({ id }) => id === item.slug))
+    .flatMap((item) => item.programmeServices.map(({ name }) => name)))];
 const sessions = sortEvents(programmeEvents).map(({ id, name, url, start, end, online_event, venue }) => ({
     id, url, start, end, title: name.text, format: online_event ? "Online" : (venue?.name ?? "Venue to be confirmed"),
 }));
@@ -51,6 +54,7 @@ import Container from "@components/Container.astro";
 
 // COMPONENTS
 import AwardsLane from "./award-lanes";
+import { AwardStatement } from "./award-terms";
 import Faq from "@components/Faq.astro";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import AwardsCompare from "@components/awards/AwardsCompare.astro";
@@ -69,6 +73,7 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
                 client:only="react"
                 catalogue={catalogue}
                 sessions={sessions}
+                services={services}
             >
                 {/* What is there until the lanes have loaded: the same shape as they have, so that nothing jumps when they arrive.
                     Without JavaScript there are no lanes, so the awards are listed instead. */}
@@ -78,6 +83,7 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
                             <PhosphorIcon name="medal" weight="fill" class="size-9 shrink-0 text-primary sm:size-11" />
                             <h1 class="font-heading text-4xl leading-none font-bold tracking-tight sm:text-5xl">Awards</h1>
                         </div>
+                        <AwardStatement />
                         <div aria-hidden="true" class="mt-2 flex animate-pulse flex-col gap-2.5 motion-reduce:animate-none">
                             <div class="h-3.5 w-full rounded bg-white/10"></div>
                             <div class="h-3.5 w-11/12 rounded bg-white/10"></div>

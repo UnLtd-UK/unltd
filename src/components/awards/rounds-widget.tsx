@@ -112,6 +112,7 @@ function AwardsCount({ awards, onPick }: { awards: Award[]; onPick?: () => void 
     <Tooltip>
       <TooltipTrigger
         render={<span />}
+        data-opens-round={onPick ? true : undefined}
         onClick={onPick}
         className={cn(
           "group/count pointer-events-auto inline-flex items-center gap-1 align-bottom",
@@ -290,14 +291,18 @@ function RoundsWidget({
           >
             {timeline.map(({ round, rows, status, urgency, stages }) => {
               return (
-                <li key={round.roundId} className="relative">
+                <li
+                  key={round.roundId}
+                  className="relative rounded-xl border border-transparent transition-colors has-[[data-opens-round]:hover]:border-primary/60 has-[[data-opens-round]:hover]:bg-white/[0.05] has-[>button:focus-visible]:border-primary has-[>button:focus-visible]:bg-white/[0.05] motion-reduce:transition-none"
+                >
                   {/* The whole row selects the round, as a card does on the full timeline. */}
                   {onSelect && (
                     <button
                       type="button"
+                      data-opens-round
                       onClick={() => onSelect(round.slug)}
                       aria-label={`${roundTitle(round)} round: see its awards`}
-                      className="absolute inset-0 rounded-xl outline-none transition-colors hover:bg-white/[0.05] focus-visible:bg-white/[0.05] focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50"
+                      className="absolute inset-0 cursor-pointer rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50"
                     />
                   )}
                   <div
@@ -338,7 +343,7 @@ function RoundsWidget({
                         </span>
                       </span>
                       <Capacity round={round} status={status} />
-                      <span className="pointer-events-auto mt-1.5 flex empty:hidden">
+                      <span className="mt-1.5 flex *:pointer-events-auto empty:hidden">
                         <RoundApplyButton round={round} size="xs" />
                       </span>
                     </div>
@@ -362,6 +367,7 @@ function RoundsWidget({
                           <Tooltip key={stage.id}>
                             <TooltipTrigger
                               render={<span />}
+                              data-opens-round={onSelect ? true : undefined}
                               onClick={onSelect && (() => onSelect(round.slug))}
                               className={cn(
                                 "pointer-events-auto absolute top-1/2 h-3 -translate-y-1/2 border",

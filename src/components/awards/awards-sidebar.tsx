@@ -1,4 +1,5 @@
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr/ArrowSquareOut"
+import { ChatsTeardropIcon } from "@phosphor-icons/react/dist/ssr/ChatsTeardrop"
 import { ClockIcon } from "@phosphor-icons/react/dist/ssr/Clock"
 import { VideoCameraIcon } from "@phosphor-icons/react/dist/ssr/VideoCamera"
 
@@ -13,6 +14,30 @@ export type InfoSession = Pick<Event, "id" | "start" | "end" | "url"> & {
 }
 
 const VIDEO_ID = "leYUo0Wy5SE"
+const ONE_TO_ONE_URL =
+  "/resources/additional-support/assistance-for-those-with-additional-support-needs"
+
+// Sits with the page's main actions, and says who it's for so that nobody has to open it to find out
+export function OneToOneButton() {
+  return (
+    <LinkButton
+      href={ONE_TO_ONE_URL}
+      variant="outline"
+      size="lg"
+      className="h-auto w-full max-w-72 justify-between gap-3 bg-white/5 px-4 py-3 text-left whitespace-normal hover:border-primary/60 hover:bg-white/10 dark:bg-white/5 dark:hover:border-primary/60 dark:hover:bg-white/10"
+    >
+      <span className="flex flex-col gap-1">
+        <span className="text-base/snug font-semibold text-balance">
+          One to one <span className="whitespace-nowrap">pre-application</span> assistance
+        </span>
+        <span className="text-sm/snug font-normal text-muted-foreground">
+          Only if you have additional support needs or face barriers to applying
+        </span>
+      </span>
+      <ChatsTeardropIcon aria-hidden="true" weight="bold" className="size-5 text-primary" />
+    </LinkButton>
+  )
+}
 
 // What sits beside the awards on the public page: a short video from award winners, the open
 // information sessions and other ways to get help before applying.
@@ -144,7 +169,7 @@ function SupportOptions() {
           </p>
         </div>
         <LinkButton
-          href="/resources/additional-support/assistance-for-those-with-additional-support-needs"
+          href={ONE_TO_ONE_URL}
           variant="outline"
           className="w-fit"
         >

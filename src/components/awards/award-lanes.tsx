@@ -22,8 +22,9 @@ import {
   type RoundGroup,
 } from "@lib/awards"
 import { cn } from "@lib/utils"
+import { AwardQuestions, AwardStatement } from "./award-terms"
 import { HowApplyingWorks } from "./application-stages"
-import { AwardsSidebarExtras, type InfoSession } from "./awards-sidebar"
+import { AwardsSidebarExtras, OneToOneButton, type InfoSession } from "./awards-sidebar"
 import { AwardRow, RoundBlock } from "./round-block"
 import { weekdayDate } from "./round-apply-button"
 import { RoundsTimeline } from "./rounds-timeline"
@@ -32,7 +33,7 @@ import { StartApplication } from "./start-application"
 
 const COPY = {
   title: "Awards",
-  rule: "Grants you don't pay back, with support alongside them. Choose a round and make one application in it. We consider you for every award in that round you qualify for, and match you to one. The awards in a round share its places. You can only apply in one open round at a time, so if two are open, choose one.",
+  rule: "Choose a round and make one application in it. We consider you for every award in that round you qualify for, and match you to one. The awards in a round share its places. You can only apply in one open round at a time, so if two are open, choose one.",
   full: "These rounds have had all the applications they take, so they closed early. Awards with a next round are also listed under Opening soon.",
   soon: "Not open yet. You can check your eligibility once the round opens.",
 }
@@ -69,10 +70,12 @@ const STATUS_DOT = {
 interface Props {
   catalogue: Catalogue
   sessions: InfoSession[]
+  /** The support services the programmes offer, by name. */
+  services: string[]
   children: React.ReactNode
 }
 
-export default function AwardsPage({ catalogue, children, sessions }: Props) {
+export default function AwardsPage({ catalogue, children, sessions, services }: Props) {
   const [view, setView] = useState<LaneView>("timeline")
   const [group, setGroup] = useState("all")
   const [grant, setGrant] = useState("all")
@@ -129,7 +132,9 @@ export default function AwardsPage({ catalogue, children, sessions }: Props) {
           {COPY.title}
         </h1>
       </div>
-      <p className="max-w-prose text-sm text-muted-foreground">{COPY.rule}</p>
+      <AwardStatement />
+      <AwardQuestions awards={catalogue.awards} services={services} />
+      <p className="max-w-prose border-t pt-4 text-sm text-muted-foreground">{COPY.rule}</p>
       <div className="flex flex-col gap-4 pt-3">
         <p role="status" className="flex items-start gap-2.5 text-base/snug font-semibold">
           <span
@@ -141,6 +146,7 @@ export default function AwardsPage({ catalogue, children, sessions }: Props) {
         <div className="flex flex-col gap-2">
           <StartApplication groups={groups} />
           <HowApplyingWorks />
+          <OneToOneButton />
         </div>
       </div>
     </header>

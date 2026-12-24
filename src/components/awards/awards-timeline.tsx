@@ -133,13 +133,13 @@ function RoundAwards({ round, awards }: { round: AwardRound; awards: Award[] }) 
   const [open, setOpen] = useState(false)
   const panel = useId()
   return (
-    <div className="pointer-events-auto relative z-10 flex flex-col">
+    <div className="relative z-10 flex flex-col">
       <button
         type="button"
         aria-expanded={open}
         aria-controls={panel}
         onClick={() => setOpen((value) => !value)}
-        className="group/awards flex w-fit cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] py-1 pr-2 pl-2.5 text-xs font-medium outline-none transition-colors hover:border-primary/60 hover:bg-white/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:border-primary/40 aria-expanded:bg-white/10"
+        className="group/awards pointer-events-auto flex w-fit cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] py-1 pr-2 pl-2.5 text-xs font-medium outline-none transition-colors hover:border-primary/60 hover:bg-white/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:border-primary/40 aria-expanded:bg-white/10"
       >
         <MedalIcon aria-hidden="true" weight="fill" className="size-3.5 shrink-0 text-primary" />
         <span>
@@ -170,7 +170,7 @@ function RoundAwards({ round, awards }: { round: AwardRound; awards: Award[] }) 
                 <a
                   href={`/awards/${award.id}`}
                   data-award-sheet={award.id}
-                  className="flex w-full flex-col gap-0.5 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-left outline-none transition-colors hover:border-primary/60 hover:bg-white/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="pointer-events-auto flex w-full flex-col gap-0.5 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-left outline-none transition-colors hover:border-primary/60 hover:bg-white/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   <span className="text-xs leading-snug font-semibold text-balance">
                     {award.name}
@@ -403,20 +403,25 @@ export function AwardsTimeline({
           padding: CARD_PAD,
         }}
         className={cn(
-          "relative block shrink-0 rounded-3xl border bg-violet-990 text-left text-foreground hover:bg-[oklch(0.2_0.1_291)]",
+          // The same amber outline as an award card, only while the pointer is on something that opens the
+          // round, so it never competes with the outline of a button inside
+          "relative block shrink-0 rounded-3xl border bg-violet-990 text-left text-foreground transition-[background-color,border-color,box-shadow] has-[[data-opens-round]:hover]:bg-[oklch(0.2_0.1_291)] motion-reduce:transition-none",
+          // An open round is outlined in amber already, so its outline gets heavier instead
           status.state === "open"
-            ? "border-primary/70"
-            : status.state === "upcoming"
-              ? "border-violet-400/40"
-              : "border-white/10",
+            ? "border-primary/70 has-[[data-opens-round]:hover]:border-primary has-[[data-opens-round]:hover]:ring-1 has-[[data-opens-round]:hover]:ring-primary has-[>button:focus-visible]:border-primary"
+            : cn(
+                "has-[[data-opens-round]:hover]:border-primary/60 has-[>button:focus-visible]:border-primary",
+                status.state === "upcoming" ? "border-violet-400/40" : "border-white/10",
+              ),
         )}
       >
         {/* The whole card opens its awards. The apply link sits above it, since a link can't be inside a button. */}
         <button
           type="button"
+          data-opens-round
           onClick={() => onSelect(round.slug)}
           aria-label={`${roundTitle(round)} round: see its awards`}
-          className="absolute inset-0 rounded-3xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="absolute inset-0 cursor-pointer rounded-3xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
         />
         {/* Stays in view while the round is scrolled past, so its name and places are always readable.
             It can only slide within its own card, so this track is as wide as the whole card, padding
@@ -445,7 +450,8 @@ export function AwardsTimeline({
               Every decision sent by {formatShortDate(round.stages.result.closes)}
             </span>
             <RoundAwards round={round} awards={awardList} />
-            <span className="pointer-events-auto flex pt-1">
+            {/* Only the button itself takes the pointer: the space beside it still opens the round */}
+            <span className="flex pt-1 *:pointer-events-auto">
               <RoundApplyButton round={round} always />
             </span>
           </span>
@@ -474,6 +480,7 @@ export function AwardsTimeline({
                   <Tooltip>
                     <TooltipTrigger
                       render={<span />}
+                      data-opens-round
                       onClick={() => onSelect(round.slug)}
                       className={cn(
                         "pointer-events-auto absolute top-0 h-6 cursor-pointer border",
