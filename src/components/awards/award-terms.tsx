@@ -261,10 +261,10 @@ export function AwardQuestions({
                 </p>
                 <a
                   className="flex items-center justify-between gap-3 rounded-xl border bg-white/5 px-4 py-3 transition-colors hover:border-primary/60 hover:bg-white/10"
-                  href="/resources/prepare-your-budget/introduction-to-your-budget"
+                  href="/resources/prepare-your-budget/your-application-budget"
                 >
                   <span className="flex flex-col">
-                    <span className="font-semibold">Introduction to your budget</span>
+                    <span className="font-semibold">Your application budget</span>
                     <span className="text-muted-foreground">
                       What you can and can't spend a grant on
                     </span>
