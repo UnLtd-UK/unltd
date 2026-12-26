@@ -101,6 +101,20 @@ const skipEmdashMiddlewareInPrerender = {
   },
 };
 
+// Works around a bug in Astro 7.5.2: when the dev server restarts itself (Vite's own restart, which the
+// Cloudflare plugin also asks for), the old server's `buildEnd` runs after the new one has loaded the fonts, and
+// clears them. Every font file is then a 404, and later every page is an error ("No data was found for the
+// --font-nunito family"). All `buildEnd` does in dev is that clearing, so it is left out there. Builds need
+// it, as it copies the fonts to the output, and keep it. Try without this after upgrading Astro.
+const keepFontsWhenDevRestarts = {
+  name: "keep-fonts-when-dev-restarts",
+  apply: "serve",
+  configResolved({ plugins }) {
+    const fonts = plugins.find(({ name }) => name === "astro:fonts");
+    if (fonts) delete fonts.buildEnd;
+  },
+};
+
 // https://astro.build/config
 export default defineConfig({
   integrations: [alpinejs(), react(), sitemap({
@@ -170,7 +184,12 @@ export default defineConfig({
       __PREVIEW_DRAFTS__: JSON.stringify(Boolean(process.env.WORKER_NAME) && process.env.PREVIEW_DRAFTS === "1"),
       __SITE_DATE__: JSON.stringify(readSiteDate()),
     },
-    plugins: [tailwindcss(), stubCloudflareWorkersInPrerender, skipEmdashMiddlewareInPrerender],
+    plugins: [
+      tailwindcss(),
+      stubCloudflareWorkersInPrerender,
+      skipEmdashMiddlewareInPrerender,
+      keepFontsWhenDevRestarts,
+    ],
     ssr: {
       noExternal: ['react', 'react-dom']
     }

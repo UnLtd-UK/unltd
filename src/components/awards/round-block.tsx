@@ -15,10 +15,11 @@ import {
   type AwardRound,
   type RoundGroup,
 } from "@lib/awards"
+import { Terms } from "@/components/glossary/terms"
 import { cn } from "@lib/utils"
 import { RoundApplyButton } from "./round-apply-button"
 import { RoundProgress } from "./round-progress"
-import { SHEET_LINK } from "./sheet-link"
+import { SHEET_LINK, openRound } from "./sheet-link"
 
 // A round and the awards in it. A round has one pool of places that all its awards share, so the
 // places are shown once, on the round, and not repeated on every award.
@@ -47,51 +48,71 @@ export function RoundBlock({
         : state === "open"
           ? `Closes ${formatShortDate(round.closes)}`
           : `Opens ${formatShortDate(round.opens)}`
+  const open = () => openRound(round.slug)
+  // A key term in what is said about the round opens it too, as pressing the space around it does
+  const mention = { "data-opens-round": true, className: "pointer-events-auto cursor-pointer", onClick: open }
   return (
     <section
       aria-labelledby={`round-${state}-${round.roundId}`}
       className="flex flex-col overflow-hidden rounded-xl border bg-card"
     >
-      <div className="flex flex-col gap-2 bg-muted/40 px-5 py-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <h3
-            id={`round-${state}-${round.roundId}`}
-            className={cn(
-              "font-heading text-base font-medium text-balance",
-              hideTitle && "sr-only",
-            )}
-          >
-            {titleOf(round)} round
-          </h3>
-          <span
-            className={cn(
-              "text-sm tabular-nums",
-              nearlyFull ? "font-medium text-destructive" : "text-muted-foreground",
-            )}
-          >
-            {when}
-          </span>
-        </div>
-        {state !== "closed" && round.applicationLimit > 0 && (
-          <ApplicationsMeter round={round} state={state === "upcoming" ? "upcoming" : "open"} />
-        )}
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p className="max-w-prose text-xs text-muted-foreground">
-            {past
-              ? `${total === 1 ? "This round held one award" : `${total} awards shared this round's places`}. It received ${round.applicationsReceived} of ${round.applicationLimit} applications.`
-              : `${total === 1 ? "This round holds one award." : `${total} awards share this round's places, so any of them can fill it.`} ${
-                  inviteOnly
-                    ? `${total === 1 ? "This award is" : "These awards are"} by invitation only. We contact the social ventures we'd like to invite.`
-                    : ""
-                }`}
-          </p>
-          {!inviteOnly && <RoundApplyButton round={round} always />}
-        </div>
-        {(past || state === "full") && (
-          <div className="border-t pt-3">
-            <RoundProgress round={round} />
+      {/* What is said about the round opens it, and lights up as an award does. The apply link and the stages
+          sit above the button, since neither can be inside one. */}
+      <div className="relative rounded-t-[calc(var(--radius-xl)-1px)] border border-transparent bg-muted/40 transition-colors has-[[data-opens-round]:hover]:border-primary/60 has-[[data-opens-round]:hover]:bg-white/10 has-[>button:focus-visible]:border-primary motion-reduce:transition-none">
+        <button
+          type="button"
+          data-opens-round
+          onClick={open}
+          aria-label={`${titleOf(round)} Round: see its dates and Awards`}
+          className="absolute inset-0 cursor-pointer rounded-[inherit] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+        />
+        <div className="pointer-events-none relative flex flex-col gap-2 px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-4">
+            <h3
+              id={`round-${state}-${round.roundId}`}
+              className={cn(
+                "font-heading text-base font-medium text-balance",
+                hideTitle && "sr-only",
+              )}
+            >
+              <Terms passive mention={mention}>{titleOf(round)} Round</Terms>
+            </h3>
+            <span
+              className={cn(
+                "text-sm tabular-nums",
+                nearlyFull ? "font-medium text-destructive" : "text-muted-foreground",
+              )}
+            >
+              {when}
+            </span>
           </div>
-        )}
+          {state !== "closed" && round.applicationLimit > 0 && (
+            <ApplicationsMeter round={round} state={state === "upcoming" ? "upcoming" : "open"} />
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className="max-w-prose text-xs text-muted-foreground">
+              <Terms passive mention={mention}>
+                {past
+                  ? `${total === 1 ? "This Round held one Award" : `This Round had ${total} Awards`}. It received ${round.applicationsReceived} of ${round.applicationLimit} applications.`
+                  : `${total === 1 ? "This Round holds one Award." : `This Round has ${total} Awards.${round.applicationLimit > 0 ? " The limit on applications covers all of them together." : ""}`} ${
+                      inviteOnly
+                        ? `${total === 1 ? "This Award is" : "These Awards are"} by invitation only. We contact the Social Ventures we'd like to invite.`
+                        : ""
+                    }`}
+              </Terms>
+            </p>
+            {!inviteOnly && (
+              <span className="flex *:pointer-events-auto empty:hidden">
+                <RoundApplyButton round={round} always />
+              </span>
+            )}
+          </div>
+          {(past || state === "full") && (
+            <div className="pointer-events-auto border-t pt-3">
+              <RoundProgress round={round} />
+            </div>
+          )}
+        </div>
       </div>
       <ul className="divide-y border-t">
         {rows.map((row) => (
@@ -117,7 +138,7 @@ export function AwardRow({ award }: { award: Award }) {
         <a
           href={href}
           data-award-sheet={award.id}
-          className="group/row flex min-w-0 items-center gap-2 rounded-md py-1.5 text-left outline-none hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="group/row -mx-2 flex min-w-0 items-center gap-2 rounded-lg border border-transparent px-[7px] py-1.5 text-left outline-none transition-colors hover:border-primary/60 hover:bg-white/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <CaretRightIcon
             aria-hidden="true"
@@ -144,7 +165,7 @@ export function AwardRow({ award }: { award: Award }) {
         >
           {programmeName(programme.name)}
           <InfoIcon aria-hidden="true" className="size-3.5 shrink-0" />
-          <span className="sr-only">. See what this programme offers</span>
+          <span className="sr-only">. See what this Programme offers</span>
         </a>
         <a
           href={`${href}#eligibility`}

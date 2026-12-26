@@ -164,7 +164,7 @@ export const getPhaseInfo = (phase, round) => {
             shortLabel: 'Assessing',
             description: round.interviewStart
                 ? `Interviews from ${formatDate(round.interviewStart)}`
-                : `Results from ${formatDate(round.resultsStart)}`,
+                : `Decisions from ${formatDate(round.resultsStart)}`,
             badgeClass: 'bg-amber-100 text-amber-700 border-amber-200',
             indicatorClass: 'bg-amber-500',
             icon: 'ph-fill ph-list-magnifying-glass'
@@ -172,22 +172,22 @@ export const getPhaseInfo = (phase, round) => {
         [RoundPhase.INTERVIEW]: {
             label: 'Interviewing',
             shortLabel: 'Interviews',
-            description: `Results from ${formatDate(round.resultsStart)}`,
+            description: `Decisions from ${formatDate(round.resultsStart)}`,
             badgeClass: 'bg-yellow-100 text-yellow-700 border-yellow-200',
             indicatorClass: 'bg-yellow-500',
             icon: 'ph-fill ph-chats'
         },
         [RoundPhase.AWAITING_RESULTS]: {
-            label: 'Awaiting Results',
+            label: 'Awaiting Decisions',
             shortLabel: 'Pending',
-            description: `Results from ${formatDate(round.resultsStart)}`,
+            description: `Decisions from ${formatDate(round.resultsStart)}`,
             badgeClass: 'bg-blue-100 text-blue-700 border-blue-200',
             indicatorClass: 'bg-blue-500',
             icon: 'ph-fill ph-hourglass-medium'
         },
         [RoundPhase.RESULTS]: {
-            label: 'Sending Results',
-            shortLabel: 'Results',
+            label: 'Sending Decisions',
+            shortLabel: 'Decisions',
             description: `Notifications until ${formatDate(round.resultsEnd)}`,
             badgeClass: 'bg-purple-100 text-purple-700 border-purple-200',
             indicatorClass: 'bg-purple-500',
@@ -196,7 +196,7 @@ export const getPhaseInfo = (phase, round) => {
         [RoundPhase.COMPLETED]: {
             label: 'Completed',
             shortLabel: 'Done',
-            description: 'This round has finished',
+            description: 'This Round has finished',
             badgeClass: 'bg-slate-100 text-slate-500 border-slate-200',
             indicatorClass: 'bg-slate-300',
             icon: 'ph-fill ph-check-circle'
@@ -282,7 +282,7 @@ export const getRoundTiming = (round) => {
             daysRemaining: daysRemaining === 1 ? '1 day left' : `${daysRemaining} days left`,
             daysElapsed: daysElapsed === 1 ? '1 day elapsed' : `${daysElapsed} days elapsed`,
             daysUntilOpen: daysUntilOpen === 1 ? 'Opens in 1 day' : `Opens in ${daysUntilOpen} days`,
-            daysUntilResults: daysUntilResults === 1 ? 'Results in 1 day' : `Results in ${daysUntilResults} days`,
+            daysUntilResults: daysUntilResults === 1 ? 'Decisions in 1 day' : `Decisions in ${daysUntilResults} days`,
             applicationWindow: `${totalApplicationDays} day application window`,
             assessmentWindow: `${totalAssessmentDays} day assessment period`
         }
@@ -299,7 +299,7 @@ export const getCapacityStatus = (percentage) => {
         return {
             status: 'full',
             label: 'Round Full',
-            description: 'The application portal has closed as we have reached capacity for this round.',
+            description: 'The application portal has closed as we have reached capacity for this Round.',
             badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
             indicatorClass: 'bg-slate-400',
             urgency: 'none'
@@ -309,7 +309,7 @@ export const getCapacityStatus = (percentage) => {
         return {
             status: 'almost-full',
             label: 'Almost Full',
-            description: 'Very limited spots remaining. Apply now to be assessed in this round.',
+            description: 'Very limited spots remaining. Apply now to be assessed in this Round.',
             badgeClass: 'bg-red-100 text-red-700 border-red-200',
             indicatorClass: 'bg-red-500',
             urgency: 'high'
@@ -338,7 +338,7 @@ export const getCapacityStatus = (percentage) => {
     return {
         status: 'open',
         label: 'Accepting Applications',
-        description: 'Plenty of spots available in this round.',
+        description: 'Plenty of spots available in this Round.',
         badgeClass: 'bg-emerald-100 text-emerald-700 border-emerald-200',
         indicatorClass: 'bg-emerald-500',
         urgency: 'none'

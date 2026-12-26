@@ -1,0 +1,90 @@
+---
+// The definitions of the key terms, shown when a mention of one is pointed at, focused or tapped. It is on
+// every page (see layouts/Template.astro). The words and definitions are in data/glossary.json.
+//
+// Text that Astro or EmDash wrote is marked here, in the browser, so it needs nothing in its own markup and
+// new content is covered as it is written. React components mark their own text with <Terms> (terms.tsx),
+// since they would lose anything added to what they have drawn. Text that shouldn't be marked sits inside
+// something with data-no-terms. The tooltip's "Learn more" opens the term's card (components/awards/term-cards.tsx).
+import { GLOSSARY, definitionId } from "@lib/glossary";
+---
+
+<div hidden data-no-terms>
+    {GLOSSARY.map(({ id, definition }) => <p id={definitionId(id)}>{definition}</p>)}
+</div>
+
+<style is:global>
+    [data-term] {
+        cursor: help;
+        text-decoration: underline dotted;
+        text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+        text-decoration-thickness: 1px;
+        text-underline-offset: 0.25em;
+    }
+    [data-term][tabindex] {
+        border-radius: 0.2em;
+    }
+    [data-term]:hover,
+    [data-term]:focus-visible {
+        text-decoration-color: currentColor;
+    }
+    [data-term][tabindex]:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+    /* A heading is big enough to be read without a line under it, and a control has a look of its own */
+    :is(h1, h2, h3, h4, dt) [data-term]:not(:hover, :focus-visible),
+    [data-opens-round][data-term] {
+        text-decoration-color: transparent;
+    }
+    [data-opens-round][data-term] {
+        cursor: pointer;
+    }
+
+    .glossary-tip {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        max-width: min(18rem, calc(100vw - 1rem));
+        border: 1px solid rgb(255 255 255 / 0.15);
+        border-radius: 0.75rem;
+        background: var(--color-violet-950);
+        padding: 0.625rem 0.75rem;
+        color: var(--color-violet-50);
+        font: 400 0.8125rem / 1.45 var(--font-nunito), sans-serif;
+        text-align: left;
+        box-shadow: 0 10px 25px rgb(0 0 0 / 0.35);
+    }
+    .glossary-tip strong {
+        display: block;
+        font-weight: 700;
+    }
+    .glossary-tip a {
+        display: block;
+        width: fit-content;
+        margin-top: 0.375rem;
+        border-radius: 0.2em;
+        color: var(--color-amber-400);
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 0.25em;
+    }
+    .glossary-tip a[hidden] {
+        display: none;
+    }
+    .glossary-tip a::after {
+        content: " →" / "";
+    }
+    .glossary-tip a:hover {
+        color: var(--color-amber-300);
+    }
+    .glossary-tip a:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
+</style>
+
+<script>
+    import { startGlossary } from "@lib/glossary-tooltip";
+    startGlossary();
+</script>

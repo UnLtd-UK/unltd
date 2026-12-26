@@ -1,0 +1,14 @@
+---
+// What one of a sheet's tabs shows (see SheetLayout.astro). The first tab's is the one on show to begin with.
+interface Props {
+    /** The id of its tab. */
+    id: string;
+    first?: boolean;
+}
+
+const { id, first = false } = Astro.props;
+---
+
+<div id={`panel-${id}`} data-panel={id} role="tabpanel" aria-labelledby={`tab-${id}`} hidden={!first} class="max-w-3xl">
+    <slot />
+</div>

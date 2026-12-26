@@ -4,6 +4,7 @@
  * Turns the awards' eligibility into the rows of the comparison table (AwardsCompare.astro).
  */
 
+import { TERM_ICONS } from "./term-cards.ts";
 import type { Award } from "../data/awards.ts";
 
 export type AwardCode = Award["slug"];
@@ -65,9 +66,9 @@ export function buildEligibility(awards: Award[]) {
     };
 
     const eligibilityData: EligibilityCategory[] = [
-        { name: "Social entrepreneur", heading: "Social entrepreneur requirements", icon: "user", criteria: buildCriteria("entrepreneur") },
-        { name: "Social venture", heading: "Social venture requirements", icon: "buildings", criteria: buildCriteria("venture") },
-        { name: "This award", heading: "Award requirements", icon: "medal", criteria: buildCriteria("award") },
+        { name: "Social Entrepreneur", heading: "Social Entrepreneur requirements", icon: TERM_ICONS["social-entrepreneur"], criteria: buildCriteria("entrepreneur") },
+        { name: "Social Venture", heading: "Social Venture requirements", icon: TERM_ICONS["social-venture"], criteria: buildCriteria("venture") },
+        { name: "This Award", heading: "Award requirements", icon: "medal", criteria: buildCriteria("award") },
     ];
 
     return { awardKeys: awards.map((award) => award.slug), eligibilityData };

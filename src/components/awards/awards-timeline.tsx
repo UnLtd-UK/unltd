@@ -7,11 +7,12 @@ import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { StageTooltipContent } from "./stage-tooltip"
 import { RoundApplyButton } from "./round-apply-button"
+import { CARD_LINK } from "./sheet-link"
 import {
   STAGES,
   STATE_KEY,
   barStyle,
-  dateRange,
+  dayAndTime,
   statusText,
   type Progress,
   type StageId,
@@ -26,6 +27,7 @@ import {
   type Award,
   type AwardRound,
 } from "@/lib/awards"
+import { Terms } from "@/components/glossary/terms"
 import { cn } from "@/lib/utils"
 import { currentTime, formatShortDate, londonDay as dayOf } from "@lib/site-status"
 
@@ -39,13 +41,19 @@ export interface TimelineRound {
 }
 
 const DAY_MS = 86400000
-const PX_PER_DAY = 4.5
-// The space inside a round card. Bars are offset by it, so they sit exactly on their dates.
-const CARD_PAD = 20
-// How many days into a month a round can open before the axis starts at the month before.
-const EDGE_DAYS = 15
-// About how wide a character of the small dates under each bar is.
-const CHAR_WIDTH = 6
+// How wide a stage's name, dates and times are. The axis is drawn at a scale that gives every stage this much
+// room before the next one starts, so they can always be read, and scrolls sideways beside the column of names.
+const LABEL_WIDTH = 116
+// Stages closer together than this many days don't zoom the axis in any further. Their dates wrap instead.
+const MIN_STAGE_DAYS = 7
+// The space at either end of the axis, so that nothing is drawn against its edge.
+const AXIS_PAD = 20
+// How many days are drawn after the last decision.
+const DAYS_AFTER = 5
+// How wide the column that says what each round is is, and how wide the timeline has to be to have it
+// beside the bars. Any narrower and what it says goes above them.
+const INFO_WIDTH = 304
+const WIDE = 640
 
 const monthStart = (day: number) => {
   const d = new Date(day * DAY_MS)
@@ -78,14 +86,15 @@ function Legend({ bars }: { bars: ReturnType<typeof stageBars> }) {
   const stages = (Object.keys(STAGES) as StageId[]).filter((id) => bars.some((bar) => bar.id === id))
   const states = STATE_KEY.filter(({ progress }) => bars.some((bar) => bar.progress === progress))
   return (
-    <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
+    <ul className="flex flex-1 basis-72 flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
       {stages.map((id) => (
         <li key={id} className="flex items-center gap-1.5">
           <span aria-hidden="true" className={cn("h-3 w-5 rounded-sm border", STAGES[id].solid)} />
-          {STAGES[id].label}
+          <Terms>{STAGES[id].label}</Terms>
         </li>
       ))}
-      {stages.length > 0 && <li aria-hidden="true" className="hidden h-4 w-px bg-border sm:block" />}
+      {/* The stages have a line to themselves, and how they are drawn goes under them */}
+      {stages.length > 0 && <li aria-hidden="true" className="-mt-2 basis-full" />}
       {states.map(({ label, swatch }) => (
         <li key={label} className="flex items-center gap-1.5">
           <span aria-hidden="true" className={cn("h-3 w-5 rounded-sm border", swatch)} />
@@ -150,21 +159,20 @@ function Applications({ round }: { round: AwardRound }) {
   )
 }
 
-// The awards of a round, one under another at one width, so they read the same on a short round as
-// on a long one. Each is its own target, above the card's, and opens its own drawer, the same one
-// the list view and the round's sheet use.
+// The awards of a round, one under another. Each is its own target, above the row's, and opens its own
+// drawer, the same one the list view and the round's sheet use.
 function RoundAwards({ round, awards }: { round: AwardRound; awards: Award[] }) {
   return (
     <ul
-      aria-label={`Awards in the ${roundTitle(round)} round`}
-      className="relative z-10 flex w-full max-w-76 flex-col gap-1.5"
+      aria-label={`Awards in the ${roundTitle(round)} Round`}
+      className="flex w-full max-w-76 flex-col gap-1.5"
     >
       {awards.map((award) => (
         <li key={award.id} className="flex">
           <a
             href={`/awards/${award.id}`}
             data-award-sheet={award.id}
-            className="pointer-events-auto flex w-full items-start gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 text-left outline-none transition-colors hover:border-primary/60 hover:bg-white/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+            className={cn(CARD_LINK, "pointer-events-auto flex w-full items-start gap-2 px-3 py-2 text-left")}
           >
             <MedalIcon aria-hidden="true" weight="fill" className="mt-px size-3.5 shrink-0 text-primary" />
             <span className="flex min-w-0 flex-col gap-0.5">
@@ -180,6 +188,9 @@ function RoundAwards({ round, awards }: { round: AwardRound; awards: Award[] }) 
     </ul>
   )
 }
+
+// What a word in a row has when pressing it opens the round, as pressing the space around it does
+const OPENS_ROUND = { "data-opens-round": true, className: "pointer-events-auto" }
 
 // How long a row takes to fold away, with a little to spare
 const FOLD_MS = 650
@@ -232,20 +243,20 @@ function TimelineRow({
     <li
       inert={folded}
       className={cn(
-        "grid border-b transition-[grid-template-rows,opacity] duration-500 ease-out last:border-b-0 motion-reduce:transition-none",
+        "grid border-b border-white/10 transition-[grid-template-rows,opacity] duration-500 ease-out last:border-b-0 motion-reduce:transition-none",
         open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
       )}
     >
-      <div className="flex min-h-0 items-center overflow-y-clip py-0">
-        <div className="flex w-full items-center py-5">{children}</div>
-      </div>
+      <div className="min-h-0 overflow-y-clip">{children}</div>
     </li>
   )
 }
 
 // Every round on one time axis, so you can see what's open, what's coming and how the rounds
-// overlap. A round is drawn from the day applications open to the day every decision has been sent:
-// first the bar for applying, then a bar for each stage that follows. Selecting a round shows its
+// overlap. It is laid out as the compact one in the status bar is (rounds-widget.tsx): a row for each
+// round, with everything there is to say about it in a column on the left, and only its stages on the
+// axis beside it. A round is drawn from the day applications open to the day every decision has been
+// sent: first the bar for applying, then a bar for each stage that follows. Selecting a round shows its
 // awards. It's drawn by hand, with bars positioned by date, so there's no charting package to carry.
 export function AwardsTimeline({
   rounds: all,
@@ -267,30 +278,52 @@ export function AwardsTimeline({
     arrived.current = true
   }, [])
 
-  // The axis starts at this month, or the month the earliest round shown opens in if that is earlier. A
-  // round that opens in the first half of its month starts the axis a month sooner, so its card, which
-  // begins a little before its first day, is drawn whole rather than cut off at the edge.
+  // How wide the timeline is, which is nothing while it is inside a closed panel
+  const [width, setWidth] = useState(0)
+  useLayoutEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    setWidth(el.clientWidth)
+    const observer = new ResizeObserver(() => setWidth(el.clientWidth))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  const wide = width >= WIDE
+  const infoWidth = wide ? INFO_WIDTH : 0
+
+  // The axis starts at this month, or the month the earliest round shown opens in if that is earlier
   const originOf = (list: TimelineRound[]) =>
-    Math.min(monthStart(today), ...list.map((r) => monthStart(dayOf(r.round.opens) - EDGE_DAYS)))
+    Math.min(monthStart(today), ...list.map((r) => monthStart(dayOf(r.round.opens))))
 
   const axis = useMemo(() => {
     const ends = rounds.map((r) => dayOf(r.round.stages.result.closes))
     const origin = originOf(rounds)
-    const last = monthStart(monthStart(Math.max(today, ...ends)) + 31)
+    const gaps = rounds.flatMap(({ round: { opens, stages } }) => {
+      const starts = [opens, stages.review.opens, stages.panel.opens, stages.result.opens].map(dayOf)
+      return starts.slice(1).map((start, i) => start - starts[i])
+    })
+    const zoom = LABEL_WIDTH / Math.max(MIN_STAGE_DAYS, Math.min(...gaps, 31))
+    // Far enough past the last decision for the dates of a short last stage to fit
+    const lastStarts = rounds.map((r) => dayOf(r.round.stages.result.opens) + LABEL_WIDTH / zoom)
+    const last = Math.ceil(Math.max(today + 1 + DAYS_AFTER, ...ends.map((end) => end + 1 + DAYS_AFTER), ...lastStarts))
+    const scale = Math.max(zoom, (width - infoWidth - AXIS_PAD * 2) / (last - origin))
     const months: { day: number; label: string; year?: number }[] = []
-    for (let day = origin; day < last;) {
+    for (let day = origin; day < last; day = monthStart(day + 32)) {
       const d = new Date(day * DAY_MS)
       months.push({
         day,
         label: d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }),
         year: months.length === 0 || d.getUTCMonth() === 0 ? d.getUTCFullYear() : undefined,
       })
-      day = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / DAY_MS
     }
-    return { origin, months, width: (last - origin) * PX_PER_DAY }
-  }, [rounds, today])
+    return { origin, months, scale, width: (last - origin) * scale + AXIS_PAD * 2 }
+  }, [rounds, today, width, infoWidth])
 
-  const todayX = (today - axis.origin) * PX_PER_DAY
+  // Where the start of a day is on the axis
+  const x = (day: number) => AXIS_PAD + (day - axis.origin) * axis.scale
+  const todayX = x(today)
+  // Whether there is more of the axis than fits, allowing for rounding
+  const scrolls = infoWidth + axis.width > width + 1
 
   const scrollTo = (left: number, smooth: boolean) =>
     scroller.current?.scrollTo({
@@ -299,15 +332,17 @@ export function AwardsTimeline({
         smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto",
     })
 
-  // When the axis grows or shrinks at its left, what is in view stays where it is
-  const origin = useRef(axis.origin)
+  // When the axis grows or shrinks, the day at its left edge stays where it is
+  const drawn = useRef(axis)
   useLayoutEffect(() => {
     const el = scroller.current
-    if (el && origin.current !== axis.origin) {
-      el.scrollLeft = Math.max(0, el.scrollLeft + (origin.current - axis.origin) * PX_PER_DAY)
+    const before = drawn.current
+    if (el && (before.origin !== axis.origin || before.scale !== axis.scale)) {
+      const day = before.origin + el.scrollLeft / before.scale
+      el.scrollLeft = Math.max(0, (day - axis.origin) * axis.scale)
     }
-    origin.current = axis.origin
-  }, [axis.origin])
+    drawn.current = axis
+  }, [axis])
 
   // Showing the past takes the view back to the latest of its rounds. Hiding it takes the view
   // forward to the start of this month, while they fold away.
@@ -317,181 +352,170 @@ export function AwardsTimeline({
       first.current = false
       return
     }
+    const toDay = (day: number) =>
+      scrollTo((day - drawn.current.origin) * drawn.current.scale, true)
     if (showPast) {
       const frame = requestAnimationFrame(() => {
         const past = all.filter((r) => r.past)
-        if (past.length === 0) return
-        const latest = Math.max(...past.map((r) => dayOf(r.round.opens)))
-        scrollTo((latest - origin.current) * PX_PER_DAY - CARD_PAD - 48, true)
+        if (past.length > 0) toDay(Math.max(...past.map((r) => dayOf(r.round.opens))))
       })
       return () => cancelAnimationFrame(frame)
     }
-    scrollTo((originOf(all.filter((r) => !r.past)) - origin.current) * PX_PER_DAY, true)
+    toDay(originOf(all.filter((r) => !r.past)))
   }, [showPast])
 
-  // Open on today, or on the start of a round that is already under way, rather than at the far
-  // left. When the next round is still to come, make sure its pinned name has room to show. This waits
-  // for the timeline to have a width, since one inside a closed panel has none until it is opened.
+  // Open on today, or on the start of a round that is already under way, rather than at the far left.
+  // This waits for the timeline to have a width, since one inside a closed panel has none until it is
+  // opened.
+  const opened = useRef(false)
   useEffect(() => {
-    const el = scroller.current
-    if (!el) return
-    const openOnNow = () => {
-      const first = Math.min(
-        ...rounds
-          .filter((r) => dayOf(r.round.stages.result.closes) >= today)
-          .map((r) => (dayOf(r.round.opens) - axis.origin) * PX_PER_DAY),
-      )
-      const room = el.clientWidth - Math.min(384, el.clientWidth - 48) - 24
-      scrollTo(first < todayX ? first - 48 : Math.max(todayX - 48, first - room), false)
-    }
-    if (el.clientWidth > 0) return openOnNow()
-    const watcher = new ResizeObserver(() => {
-      if (el.clientWidth === 0) return
-      watcher.disconnect()
-      openOnNow()
-    })
-    watcher.observe(el)
-    return () => watcher.disconnect()
-  }, [today])
+    if (opened.current || width === 0) return
+    opened.current = true
+    const underWay = rounds
+      .filter((r) => dayOf(r.round.stages.result.closes) >= today)
+      .map((r) => dayOf(r.round.opens))
+    scrollTo(x(Math.min(today, ...underWay)) - AXIS_PAD, false)
+  }, [width])
+
+  // The lines the bars are read against: the start of each month, and today
+  const guides = (
+    <>
+      {axis.months.map(({ day }) => (
+        <span
+          key={day}
+          aria-hidden="true"
+          className="absolute inset-y-0 border-l border-dashed border-white/10"
+          style={{ left: x(day) }}
+        />
+      ))}
+      <span
+        aria-hidden="true"
+        className="absolute inset-y-0 z-10 w-px bg-destructive/80"
+        style={{ left: todayX }}
+      />
+    </>
+  )
+
+  // The column on the left keeps its place while the axis is scrolled past beside it. Above the bars,
+  // on a narrow screen, it is as wide as the screen and keeps its place there too.
+  const infoStyle = { width: wide ? INFO_WIDTH : width || undefined }
+  // The strip down its left covers the part of a pixel that some screens leave between it and the edge.
+  const infoEdge =
+    wide &&
+    scrolls &&
+    "border-r border-white/10 before:absolute before:inset-y-0 before:-left-px before:w-px before:bg-inherit"
 
   const renderRound = ({ round, awardList }: TimelineRound) => {
     const status = getRoundStatus(round)
-    const start = dayOf(round.opens)
-    const x = (day: number) => (day - start) * PX_PER_DAY
-    // From the day applications open to the end of the day the last decision is sent.
-    const life = x(dayOf(round.stages.result.closes) + 1)
-    const cardLeft = (start - axis.origin) * PX_PER_DAY - CARD_PAD
-    const bars = stageBars(round, today)
 
-    // Where each bar goes, and where its dates go beneath it. The dates are as wide as their text,
-    // and a stage's dates drop to a second row when the stage before has taken the room. The last
-    // stage can be a few days long, so its dates end where it ends, which keeps them inside the card.
-    const rowEnds = [-Infinity, -Infinity]
+    // A stage that opens on the day the one before closes starts just after it, so bars never overlap
     let barEnd = -Infinity
-    const positioned = bars.map((bar, i) => {
-      // A stage that opens on the day the one before closes starts just after it, so bars never overlap.
+    const stages = stageBars(round, today).map((bar) => {
       const left = Math.max(x(dayOf(bar.opens)), barEnd + 2)
-      const width = Math.max(16, x(dayOf(bar.closes) + 1) - left - 2)
-      barEnd = left + width
-      const dates = dateRange(bar.opens, bar.closes)
-      const text = dates.length * CHAR_WIDTH
-      const runsBack = i === bars.length - 1 && text > width
-      const labelLeft = runsBack ? left + width - text : left
-      const row = rowEnds[0] <= labelLeft ? 0 : 1
-      rowEnds[row] = labelLeft + text + 6
-      return {
-        ...bar,
-        left,
-        width,
-        dates,
-        labelLeft,
-        labelWidth: Math.max(width, text),
-        runsBack,
-        row,
-      }
+      const barWidth = Math.max(6, x(dayOf(bar.closes) + 1) - left - 2)
+      barEnd = left + barWidth
+      return { ...bar, left, width: barWidth }
     })
-    const stages = positioned
-    // The pinned block can only slide within its own card, so on a short round it is narrower, which
-    // leaves it room to stay in view while the card is scrolled past. It is never narrower than an
-    // award card, so those are the same width in every round.
-    const blockWidth = `min(${Math.min(448, Math.max(304, life - 120))}px, 100cqw - 2.5rem)`
-    const rows = stages.some((stage) => stage.row === 1) ? 2 : 1
 
     return (
       <div
-        style={{
-          marginLeft: cardLeft,
-          width: life + CARD_PAD * 2,
-          // A short round is still wide enough for its pinned name and places.
-          minWidth: "min(22rem, calc(100cqw - 1rem))",
-          padding: CARD_PAD,
-        }}
         className={cn(
-          // The same amber outline as an award card, only while the pointer is on something that opens the
-          // round, so it never competes with the outline of a button inside
-          "relative block shrink-0 rounded-3xl border bg-violet-990 text-left text-foreground transition-[background-color,border-color,box-shadow] has-[[data-opens-round]:hover]:bg-[oklch(0.2_0.1_291)] motion-reduce:transition-none",
-          // An open round is outlined in amber already, so its outline gets heavier instead
-          status.state === "open"
-            ? "border-primary/70 has-[[data-opens-round]:hover]:border-primary has-[[data-opens-round]:hover]:ring-1 has-[[data-opens-round]:hover]:ring-primary has-[>button:focus-visible]:border-primary"
-            : cn(
-                "has-[[data-opens-round]:hover]:border-primary/60 has-[>button:focus-visible]:border-primary",
-                status.state === "upcoming" ? "border-violet-400/40" : "border-white/10",
-              ),
+          // The row lights up as an award does, only while the pointer is on something that opens the round
+          "group/round relative flex bg-violet-990 text-left text-foreground transition-colors has-[[data-opens-round]:hover]:bg-[oklch(0.2_0.1_291)] has-[>button:focus-visible]:bg-[oklch(0.2_0.1_291)] motion-reduce:transition-none",
+          !wide && "flex-col",
         )}
       >
-        {/* The whole card opens its awards. The apply link sits above it, since a link can't be inside a button. */}
+        {/* The whole row opens the round. The awards and the apply link sit above it, since a link can't be
+            inside a button. */}
         <button
           type="button"
           data-opens-round
           onClick={() => onSelect(round.slug)}
-          aria-label={`${roundTitle(round)} round: see its awards`}
-          className="absolute inset-0 cursor-pointer rounded-3xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          aria-label={`${roundTitle(round)} Round: see its Awards`}
+          className="absolute inset-0 cursor-pointer outline-none"
         />
-        {/* Stays in view while the round is scrolled past, so its name and places are always readable.
-            It can only slide within its own card, so this track is as wide as the whole card, padding
-            included, and the header is only as wide as its text, which gives it the most room to move. */}
-        <span className="pointer-events-none block" style={{ margin: `0 -${CARD_PAD}px` }}>
+        {/* Its outline goes round the part of the row in view, and over the column on the left */}
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-30">
           <span
-            className="sticky flex flex-col gap-2"
-            style={{ left: CARD_PAD, marginLeft: CARD_PAD, width: blockWidth }}
-          >
-            <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-              <span className="font-heading text-base leading-tight font-semibold text-balance">
-                {roundTitle(round)} round
-              </span>
-              <span
-                className={cn(
-                  "flex items-center gap-1.5 text-xs font-semibold",
-                  STATUS_STYLES[status.state].text,
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cn("size-2 shrink-0 rounded-full", STATUS_STYLES[status.state].dot)}
-                />
-                {statusText(round)}
-              </span>
-            </span>
-            <Applications round={round} />
-            <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <SealCheckIcon aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
-              Every decision sent by {formatShortDate(round.stages.result.closes)}
-            </span>
-            <RoundAwards round={round} awards={awardList} />
-            {/* Only the button itself takes the pointer: the space beside it still opens the round */}
-            <span className="flex pt-1 *:pointer-events-auto">
-              <RoundApplyButton round={round} always />
-            </span>
-          </span>
+            className="sticky left-0 block h-full border border-transparent ring-ring/50 transition-colors ring-inset in-[li:last-child]:rounded-b-[15px] group-has-[[data-opens-round]:hover]/round:border-primary/60 group-has-[>button:focus-visible]/round:border-primary group-has-[>button:focus-visible]/round:ring-3 motion-reduce:transition-none"
+            style={{ width: width || undefined }}
+          />
         </span>
 
-        <span className="pointer-events-none relative block">
-          {/* Bars sit at the dates themselves, with each stage's dates written beneath. */}
-          <span className={cn("relative mt-5 block w-full", rows === 2 ? "h-16" : "h-12")}>
+        {/* Everything there is to say about the round */}
+        <div
+          style={infoStyle}
+          className={cn(
+            "pointer-events-none sticky left-0 z-20 flex shrink-0 flex-col gap-2 px-4 pt-5",
+            wide ? "bg-inherit pb-5" : "pb-1",
+            infoEdge,
+          )}
+        >
+          <span className="flex flex-col gap-1">
+            <span className="font-heading text-base leading-tight font-semibold text-balance">
+              <Terms passive mention={{ onClick: () => onSelect(round.slug), ...OPENS_ROUND }}>
+                {roundTitle(round)} Round
+              </Terms>
+            </span>
+            <span
+              className={cn(
+                "flex items-baseline gap-1.5 text-xs font-semibold",
+                STATUS_STYLES[status.state].text,
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn("size-2 shrink-0 rounded-full", STATUS_STYLES[status.state].dot)}
+              />
+              {statusText(round)}
+            </span>
+          </span>
+          <Applications round={round} />
+          <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <SealCheckIcon aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
+            Every applicant hears back by {formatShortDate(round.stages.result.closes)}
+          </span>
+          <RoundAwards round={round} awards={awardList} />
+          {/* Only the button itself takes the pointer: the space beside it still opens the round */}
+          <span className="flex pt-1 *:pointer-events-auto empty:hidden">
+            <RoundApplyButton round={round} always />
+          </span>
+        </div>
+
+        {/* Its stages, and nothing else. Bars sit at the dates themselves, each with its name above it and when
+            it opens and closes below. Those stay in view beside the pinned column for as long as any of their
+            bar does. */}
+        <div
+          className="pointer-events-none relative flex shrink-0 items-center py-5"
+          style={{ width: axis.width }}
+        >
+          {guides}
+          <div className="relative h-22 w-full">
             {stages.map((stage, i) => {
               const next = stages[i + 1]
               // A line joins a stage to the next one across any time between them. Stages that follow
               // on from one another straight away have none.
               const gapDays = next ? dayOf(next.opens) - (dayOf(stage.closes) + 1) : 0
               const from = stage.left + stage.width
+              const room = Math.max(stage.width, next ? next.left - stage.left - 6 : LABEL_WIDTH)
               return (
                 <span key={stage.id}>
                   {next && gapDays > 0 && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-3 h-px bg-muted-foreground/40"
+                      className="absolute top-9 h-px bg-white/30"
                       style={{ left: from, width: next.left - from }}
                     />
                   )}
                   {/* Hovering a bar says when the stage opens and closes, to the minute. Pressing it still
-                      selects the round, as the rest of the card does. */}
+                      selects the round, as the rest of the row does. */}
                   <Tooltip>
                     <TooltipTrigger
                       render={<span />}
                       data-opens-round
                       onClick={() => onSelect(round.slug)}
                       className={cn(
-                        "pointer-events-auto absolute top-0 h-6 cursor-pointer border",
+                        "pointer-events-auto absolute top-6 h-6 cursor-pointer border",
                         // Only the ends of the whole round are rounded, so the stages read as one bar.
                         i === 0 && "rounded-l-full",
                         i === stages.length - 1 && "rounded-r-full",
@@ -506,37 +530,30 @@ export function AwardsTimeline({
                       closes={stage.closes}
                     />
                   </Tooltip>
-                  {/* Pinned to the left of the screen while its bar is scrolled past. */}
                   <span
-                    className="absolute overflow-clip leading-none"
-                    style={{
-                      left: stage.labelLeft,
-                      width: stage.labelWidth,
-                      top: stage.row === 0 ? "2rem" : "3rem",
-                    }}
+                    className="absolute inset-y-0 z-11 text-xs/4"
+                    style={{ left: stage.left, width: room }}
                   >
                     <span
-                      className={cn(
-                        "sticky left-0 block w-fit max-w-full whitespace-nowrap text-[11px] tabular-nums text-muted-foreground",
-                        stage.runsBack && "ml-auto",
-                      )}
+                      // The line for today passes behind the words, which keep clear of it
+                      className="sticky flex h-full w-fit max-w-full flex-col justify-between [text-shadow:0_0_2px_var(--color-violet-990),0_0_3px_var(--color-violet-990),0_0_4px_var(--color-violet-990)]"
+                      style={{ left: infoWidth + 12 }}
                     >
-                      <span className="sr-only">{STAGES[stage.id].label}: </span>
-                      {stage.dates}
+                      <span className="font-semibold">{STAGES[stage.id].label}</span>
+                      <span className="text-muted-foreground tabular-nums">
+                        <span className="block">
+                          <span className="sr-only">: </span>
+                          {dayAndTime(stage.opens)}
+                        </span>
+                        <span className="block">to {dayAndTime(stage.closes)}</span>
+                      </span>
                     </span>
                   </span>
                 </span>
               )
             })}
-            {todayX >= cardLeft + CARD_PAD && todayX <= cardLeft + CARD_PAD + life && (
-              <span
-                aria-hidden="true"
-                className="absolute -top-1 z-10 h-8 w-0.5 bg-destructive/80"
-                style={{ left: todayX - (cardLeft + CARD_PAD) }}
-              />
-            )}
-          </span>
-        </span>
+          </div>
+        </div>
       </div>
     )
   }
@@ -544,73 +561,80 @@ export function AwardsTimeline({
   return (
     <TooltipProvider delay={150}>
       <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <Legend bars={wanted.flatMap(({ round }) => stageBars(round, today))} />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => scrollTo(todayX - (scroller.current?.clientWidth ?? 0) / 5, true)}
-          >
-            <CalendarDotIcon data-icon="inline-start" aria-hidden="true" />
-            Go to today
-          </Button>
+          {scrolls && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => scrollTo(todayX - (width - infoWidth) / 5, true)}
+            >
+              <CalendarDotIcon data-icon="inline-start" aria-hidden="true" />
+              Go to today
+            </Button>
+          )}
         </div>
 
-        <div ref={scroller} className="@container overflow-x-auto rounded-xl border bg-card">
-          <div className="relative min-w-full" style={{ width: axis.width }}>
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
-              {axis.months.slice(1).map((m) => (
-                <div
-                  key={m.day}
-                  className="absolute inset-y-0 border-l border-dashed border-border/60"
-                  style={{ left: (m.day - axis.origin) * PX_PER_DAY }}
+        <div
+          ref={scroller}
+          // Something that scrolls has to be reachable with the keyboard, to be scrolled with its arrow keys
+          {...(scrolls && { tabIndex: 0, role: "region", "aria-label": "Timeline of Rounds" })}
+          className="overflow-x-auto rounded-2xl border border-white/10 bg-violet-990 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <div className="min-w-full" style={{ width: infoWidth + axis.width }}>
+            {/* The months, over the same column as the bars, and today beneath them */}
+            <div aria-hidden="true" className="flex border-b border-white/10 bg-violet-990">
+              {wide && (
+                <span
+                  style={infoStyle}
+                  className={cn("sticky left-0 z-20 shrink-0 bg-inherit", infoEdge)}
                 />
-              ))}
-            </div>
-
-            <div className="relative z-10">
-              <div className="flex h-10 border-b bg-muted text-xs text-muted-foreground">
-                <div className="relative" style={{ width: axis.width }}>
-                  {axis.months.map((m) => (
-                    <div
-                      key={m.day}
-                      className="absolute inset-y-0 flex flex-col justify-center border-l pl-1.5 leading-tight"
-                      style={{ left: (m.day - axis.origin) * PX_PER_DAY }}
-                    >
-                      <span className="font-medium text-foreground">{m.label}</span>
-                      {m.year && <span>{m.year}</span>}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <ul>
-                {rounds.map((entry) => (
-                  <TimelineRow
-                    key={entry.round.roundId}
-                    folded={folding.has(entry.round.roundId)}
-                    enters={arrived.current}
-                  >
-                    {renderRound(entry)}
-                  </TimelineRow>
-                ))}
-              </ul>
-
-              {rounds.length === 0 && (
-                <p className="p-6 text-sm text-muted-foreground">There are no rounds to show.</p>
               )}
+              <div
+                className="relative h-14 shrink-0 overflow-clip text-xs text-muted-foreground"
+                style={{ width: axis.width }}
+              >
+                {/* A month's name stays in view for as long as any of the month does */}
+                {axis.months.map(({ day, label, year }, i) => (
+                  <span
+                    key={day}
+                    className="absolute inset-y-0 border-l border-white/15 pt-1.5 leading-4 whitespace-nowrap"
+                    style={{
+                      left: x(day),
+                      width: (i + 1 < axis.months.length ? x(axis.months[i + 1].day) : axis.width) - x(day),
+                    }}
+                  >
+                    <span className="sticky block w-fit px-1.5" style={{ left: infoWidth }}>
+                      <span className="block font-medium text-foreground">{label}</span>
+                      {year}
+                    </span>
+                  </span>
+                ))}
+                <span
+                  className="absolute bottom-0 z-10 -translate-x-1/2 rounded-t bg-destructive px-1.5 py-0.5 text-[10px] leading-none font-medium text-background"
+                  style={{ left: todayX }}
+                >
+                  Today
+                </span>
+              </div>
             </div>
 
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 z-0 w-0.5 bg-destructive/70"
-              style={{ left: todayX }}
-            >
-              <span className="absolute top-10 left-1/2 -translate-x-1/2 rounded-b bg-destructive px-1.5 py-0.5 text-[10px] leading-none font-medium text-background">
-                Today
-              </span>
-            </div>
+            <ul>
+              {rounds.map((entry) => (
+                <TimelineRow
+                  key={entry.round.roundId}
+                  folded={folding.has(entry.round.roundId)}
+                  enters={arrived.current}
+                >
+                  {renderRound(entry)}
+                </TimelineRow>
+              ))}
+            </ul>
+
+            {rounds.length === 0 && (
+              <p className="p-6 text-sm text-muted-foreground"><Terms>There are no Rounds to show.</Terms></p>
+            )}
           </div>
         </div>
       </div>

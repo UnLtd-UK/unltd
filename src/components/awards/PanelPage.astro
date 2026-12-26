@@ -22,7 +22,7 @@ const breadcrumbs = [
 const name = moment(panel.date).format("DD-MM-YYYY");
 const date = moment(panel.date).format("dddd, MMMM Do YYYY");
 const description =
-    "Hello! We are your panel members; we are looking forward to meeting you and hearing about your social venture.";
+    "Hello! We are your Panel members; we are looking forward to meeting you and hearing about your Social Venture.";
 
 const toProfile = (person: PanelPerson) => ({
     name: person.name,
@@ -67,21 +67,21 @@ const guests = panel.members.map((member) => ({
                 </p>
                 <p class="text-lg leading-8 text-violet-300">
                     Hello! We are your panel members; we are looking forward to
-                    meeting you and hearing about your social venture.
+                    meeting you and hearing about your Social Venture.
                 </p>
                 <a
                     href="/resources/panel-meeting-guide"
                     class="inline-flex w-fit items-center gap-2 text-base font-semibold text-amber-400 transition-colors hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-400"
                 >
-                    Read the panel meeting guide
+                    Read the Panel meeting guide
                     <PhosphorIcon name="arrow-right" weight="bold" class="text-sm" />
                 </a>
                 <p class="text-xs leading-5 text-violet-300">
-                    UnLtd panels reflect our commitment to inclusion, with over
-                    50% of our panel members identifying as Black, Asian or
-                    minority ethnic and/or disabled, and at a minimum, one panel
+                    UnLtd Panels reflect our commitment to inclusion, with over
+                    50% of our Panel members identifying as Black, Asian or
+                    minority ethnic and/or disabled, and at a minimum, one Panel
                     member who identifies as Black, Asian or minority ethnic
-                    and/or disabled sitting on each panel.
+                    and/or disabled sitting on each Panel.
                 </p>
             </div>
             <div class="grid grid-cols-1 gap-x-10 gap-y-12 xl:grid-cols-2 xl:items-start">
@@ -90,7 +90,7 @@ const guests = panel.members.map((member) => ({
                         {chair && (
                             <div class="py-4">
                                 <dt class="mb-3 text-xs font-medium uppercase tracking-wide text-violet-300">
-                                    UnLtd panel chair
+                                    UnLtd Panel chair
                                 </dt>
                                 <dd>
                                     <PersonCard person={chair} showSubtitle />
@@ -100,7 +100,7 @@ const guests = panel.members.map((member) => ({
                         {colleagues.length > 0 && (
                             <div class="py-4">
                                 <dt class="mb-3 text-xs font-medium uppercase tracking-wide text-violet-300">
-                                    UnLtd panel members
+                                    UnLtd Panel members
                                 </dt>
                                 <dd>
                                     <ul class="flex flex-col gap-y-6">
@@ -117,7 +117,7 @@ const guests = panel.members.map((member) => ({
                 </div>
                 <div class="rounded-2xl bg-violet-900 px-6 py-6 ring-1 ring-violet-700">
                     <h3 class="mb-3 text-xs font-medium uppercase tracking-wide text-violet-300">
-                        Social entrepreneur panel members
+                        Social Entrepreneur Panel members
                     </h3>
                     <ul class="flex flex-col gap-y-10">
                         {guests.map((person) => (

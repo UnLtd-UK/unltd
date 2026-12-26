@@ -5,6 +5,7 @@
 
 import { Dialog, DialogBackdrop, DialogPanel } from '@headlessui/react';
 import type { HopeMapPerson } from '../../data/hopeMap';
+import { Terms } from '../glossary/terms';
 import HopeMap from './HopeMap';
 
 interface HopeMapDialogProps {
@@ -31,7 +32,7 @@ export default function HopeMapDialog({ open, onClose, entries }: HopeMapDialogP
                         <div className="mb-4 flex items-center justify-between">
                             <div>
                                 <h2 className="text-xl font-bold text-violet-100">Hope Map</h2>
-                                <p className="text-sm text-violet-400">Social entrepreneurs making a difference across the UK</p>
+                                <p className="text-sm text-violet-400"><Terms>Social Entrepreneurs making a difference across the UK</Terms></p>
                             </div>
                             <button
                                 type="button"

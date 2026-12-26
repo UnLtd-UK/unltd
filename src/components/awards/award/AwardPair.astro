@@ -1,0 +1,71 @@
+---
+// What an award is made of, as the awards page explains it: a grant and a programme, joined by a plus (Pair in
+// award-terms.tsx). Here they are this award's own, and each opens in its place.
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import { CARD_LINK } from "@components/awards/sheet-link";
+import type { Award } from "@data/awards";
+import { accentFor } from "@lib/accent";
+import { formatMoney } from "@lib/awards";
+import { grantName, programmeName } from "@lib/names";
+
+interface Props {
+    award: Award;
+}
+
+const { award } = Astro.props;
+const { programme, programmeServices } = award;
+const parts = [
+    award.grantSlug && {
+        href: `/awards/grants/${award.grantSlug}`,
+        sheet: { "data-grant-sheet": award.grantSlug },
+        name: grantName(award.grantTitle),
+        gives: award.grant > 0 ? `Up to ${formatMoney(award.grant)} you don't pay back` : "Money you don't pay back",
+        colour: undefined,
+    },
+    programme.slug && {
+        href: `/awards/programmes/${programme.slug}`,
+        sheet: { "data-programme-sheet": programme.slug },
+        name: programmeName(programme.name),
+        gives: programmeServices.length > 1 ? `${programmeServices.length} support services` : "Access to support services",
+        colour: accentFor(programme.colour)[400],
+    },
+].filter((part) => !!part);
+---
+
+{
+    parts.length > 0 && (
+        <div class="relative">
+            <ul class:list={["grid gap-2", parts.length > 1 && "grid-cols-2"]}>
+                {parts.map((part, index) => (
+                    <li class="flex">
+                        <a
+                            href={part.href}
+                            {...part.sheet}
+                            class:list={[
+                                CARD_LINK,
+                                "flex w-full flex-col gap-1.5 p-4",
+                                parts.length > 1 && (index === 0 ? "pr-6" : "pl-6"),
+                            ]}
+                        >
+                            <span
+                                class:list={["font-heading text-base/tight font-bold text-balance", part.colour && "border-l-3 pl-2.5"]}
+                                style={part.colour && `border-color: ${part.colour}`}
+                            >
+                                {part.name}
+                            </span>
+                            <span class="text-sm/snug text-pretty text-muted-foreground">{part.gives}</span>
+                        </a>
+                    </li>
+                ))}
+            </ul>
+            {parts.length > 1 && (
+                <span
+                    aria-hidden="true"
+                    class="pointer-events-none absolute top-1/2 left-1/2 flex size-7 -translate-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground ring-4 ring-background"
+                >
+                    <PhosphorIcon name="plus" weight="bold" />
+                </span>
+            )}
+        </div>
+    )
+}

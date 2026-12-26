@@ -1,4 +1,12 @@
-import { formatShortDate, getRoundPhase, getRoundStatus, plural, type AwardRound } from "@/lib/awards"
+import {
+  formatShortDate,
+  getRoundPhase,
+  getRoundStatus,
+  plural,
+  type AwardRound,
+  type RoundPhaseStep,
+} from "@/lib/awards"
+import { glossaryTerm } from "@/lib/glossary"
 import { cn } from "@/lib/utils"
 
 // What both timelines, the full one on the awards page and the compact one in the status bar, draw
@@ -22,41 +30,53 @@ export function dateRange(from: string, to: string) {
   return fromDay === toDay ? `${fromDay} ${fromMonth}` : `${fromDay}–${toDay} ${toMonth}`
 }
 
+export { dayAndTime } from "@/lib/site-status"
+
 export type Progress = "current" | "done" | "next"
 export type StageId = "applications" | "review" | "panel" | "result"
+
+// What a stage is called and what happens in it, which are key terms with a definition of their own. The name
+// always ends in "Stage" ("Review Stage"), so it is clear that it's a stage of a round.
+const named = (term: string) => {
+  const entry = glossaryTerm(term)
+  return { label: entry?.term ?? "", definition: entry?.definition ?? "" }
+}
 
 // Each stage has its own colour, explained once in the key rather than written on every round. What
 // state a stage is in shows in how its bar is drawn: solid with a darker edge while it is under way,
 // muted once it is finished, and dashed and lightly tinted while it is still to come.
 export const STAGES: Record<
   StageId,
-  { label: string; solid: string; underWay: string; coming: string }
+  { label: string; definition: string; solid: string; underWay: string; coming: string }
 > = {
   applications: {
-    label: "Applications",
+    ...named("application-stage"),
     solid: "border-amber-400 bg-amber-400",
     underWay: "border-amber-600",
     coming: "border-amber-400 bg-amber-400/25",
   },
   review: {
-    label: "Review",
+    ...named("review-stage"),
     solid: "border-sky-400 bg-sky-400",
     underWay: "border-sky-600",
     coming: "border-sky-400 bg-sky-400/25",
   },
   panel: {
-    label: "Panel",
+    ...named("panel-stage"),
     solid: "border-pink-400 bg-pink-400",
     underWay: "border-pink-600",
     coming: "border-pink-400 bg-pink-400/25",
   },
   result: {
-    label: "Result",
+    ...named("decision-stage"),
     solid: "border-emerald-400 bg-emerald-400",
     underWay: "border-emerald-600",
     coming: "border-emerald-400 bg-emerald-400/25",
   },
 }
+
+/** The stage a step of the application journey belongs to (ROUND_PHASES in lib/awards.ts). */
+export const stageOf = (step: RoundPhaseStep["id"]) => STAGES[step === "apply" ? "applications" : step]
 
 export const barStyle = (stage: StageId, progress: Progress) => {
   const { solid, underWay, coming } = STAGES[stage]

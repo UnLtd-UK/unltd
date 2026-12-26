@@ -29,6 +29,11 @@ export function weekdayDate(value: string | Date) {
   return `${part.weekday} ${part.day} ${part.month}`
 }
 
+// How every "Check your eligibility" button answers the pointer: lighter, with an amber outline, as an award does.
+// The button is amber itself, so its outline stands a little way off it.
+export const CHECK_HOVER =
+  "hover:bg-amber-400 hover:outline-2 hover:outline-offset-2 hover:outline-primary/60 hover:outline-solid"
+
 // The way into applying for a round. Awards in a round are applied for together, so the button
 // belongs to the round and leads to that round's own application route: the eligibility check is
 // the first step. While the round is open it is a link. With `always`, a round that is not open
@@ -54,9 +59,10 @@ export function RoundApplyButton({
       <LinkButton
         href={round.route.url}
         size={size}
+        className={CHECK_HOVER}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Check your eligibility: ${roundTitle(round)} round (opens in a new tab)`}
+        aria-label={`Check your eligibility: ${roundTitle(round)} Round (opens in a new tab)`}
       >
         Check your eligibility
         <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />
@@ -71,9 +77,10 @@ export function RoundApplyButton({
         <LinkButton
           href={round.route.url}
           size={size}
+          className={CHECK_HOVER}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`Check your eligibility: ${roundTitle(round)} round (opens in a new tab). You can't apply until ${weekdayDate(round.opens)}.`}
+          aria-label={`Check your eligibility: ${roundTitle(round)} Round (opens in a new tab). You can't apply until ${weekdayDate(round.opens)}.`}
         >
           Check your eligibility
           <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />
@@ -98,7 +105,7 @@ export function RoundApplyButton({
         <CalendarBlankIcon aria-hidden="true" data-icon="inline-start" />
       )}
       {label}
-      <span className="sr-only"> for the {roundTitle(round)} round</span>
+      <span className="sr-only"> for the {roundTitle(round)} Round</span>
     </Button>
   )
 }

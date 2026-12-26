@@ -1315,7 +1315,7 @@ export async function generateApplicationPdf(
     pdfDoc.setAuthor("UnLtd");
     pdfDoc.setSubject(
         stageText
-            ? `Application form for a social venture which ${stageText}`
+            ? `Application form for a Social Venture which ${stageText}`
             : "UnLtd Award Application Form",
     );
     pdfDoc.setCreator("UnLtd (unltd.org.uk)");
@@ -1460,7 +1460,7 @@ export async function generateApplicationPdf(
     // ── Eligible awards ─────────────────────────────────────────────
 
     if (awards && awards.length > 0) {
-        cursor.page.drawText("Your eligible awards", {
+        cursor.page.drawText("Your eligible Awards", {
             x: MARGIN_LEFT,
             y: cursor.y,
             size: FONT_SIZE_SUBTITLE,
@@ -1470,7 +1470,7 @@ export async function generateApplicationPdf(
         cursor.y -= FONT_SIZE_SUBTITLE + 4;
 
         cursor.drawWrappedText(
-            "Based on the eligibility checker, you could be eligible for the following awards:",
+            "Based on the eligibility checker, you could be eligible for the following Awards:",
             nunitoRegular,
             FONT_SIZE_BODY,
             COLOUR_MID_GREY,

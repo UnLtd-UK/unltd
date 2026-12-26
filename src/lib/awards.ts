@@ -144,7 +144,6 @@ export function groupRounds({ rounds, awards }: Catalogue, now = currentTime()) 
 
 export interface RoundPhaseStep {
   id: "apply" | "review" | "panel" | "result"
-  title: string
   // What happens at this stage, in a line.
   tagline: string
   // Where a round is in this stage, said when it's the one it has reached.
@@ -160,7 +159,6 @@ export interface RoundPhaseStep {
 export const ROUND_PHASES: RoundPhaseStep[] = [
   {
     id: "apply",
-    title: "Apply",
     tagline: "Prepare your application",
     summary: "Applications are taken",
     items: [
@@ -172,13 +170,12 @@ export const ROUND_PHASES: RoundPhaseStep[] = [
       {
         id: "submit",
         title: "Submit your application",
-        text: "Complete all sections of the application form through our portal. We assess applications in rounds, so submit before the round closes or capacity is full to be considered.",
+        text: "Complete all sections of the application form through our portal. We assess applications in Rounds, so submit before the Round closes or capacity is full to be considered.",
       },
     ],
   },
   {
     id: "review",
-    title: "Application review",
     tagline: "We review your application",
     summary: "Suitability check, then Support Managers assess each application",
     items: [
@@ -190,7 +187,7 @@ export const ROUND_PHASES: RoundPhaseStep[] = [
       {
         id: "assessment",
         title: "Support Manager assessment",
-        text: "Support Managers discuss your application together. Strong applications are invited to panel.",
+        text: "Support Managers discuss your application together. Strong applications are invited to Panel.",
       },
     ],
     ifUnsuccessful:
@@ -198,14 +195,13 @@ export const ROUND_PHASES: RoundPhaseStep[] = [
   },
   {
     id: "panel",
-    title: "Panel & recommendation",
-    tagline: "Meet with our panel",
-    summary: "Strong applications meet the panel, and recommendations go to the Awards Committee",
+    tagline: "Meet with our Panel",
+    summary: "Strong applications meet the Panel, and recommendations go to the Awards Committee",
     items: [
       {
         id: "meeting",
         title: "Panel meeting",
-        text: "Discuss your venture with staff and experienced social entrepreneurs in a supportive setting.",
+        text: "Discuss your venture with staff and experienced Social Entrepreneurs in a supportive setting.",
       },
       {
         id: "committee",
@@ -218,7 +214,6 @@ export const ROUND_PHASES: RoundPhaseStep[] = [
   },
   {
     id: "result",
-    title: "Result",
     tagline: "Receive your decision",
     summary: "Awards are approved and every applicant is told the decision",
     items: [
@@ -232,6 +227,8 @@ export const ROUND_PHASES: RoundPhaseStep[] = [
       title: "Welcome to the community",
       text: "Invitation to our welcome workshop and an introduction to your dedicated Support Manager.",
     },
+    ifUnsuccessful:
+      "Receive our decision and feedback on your venture highlighting strengths, suggestions for improvement and links to other funding and support available.",
   },
 ]
 
@@ -299,8 +296,8 @@ export function getRoundPhase(
       return {
         step: "panel",
         done: false,
-        text: "Closed. Strong applications are with the panel",
-        short: "At panel",
+        text: "Closed. Strong applications are with the Panel",
+        short: "At Panel",
       }
     case "result":
       return {

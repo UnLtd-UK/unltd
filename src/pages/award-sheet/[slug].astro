@@ -1,6 +1,8 @@
 ---
 import AwardView from "@components/awards/award/AwardView.astro";
 import { getAwards } from "@lib/awards-runtime";
+import { catalogueFromCms } from "@lib/awards-from-cms";
+import { getRounds } from "@lib/rounds-runtime";
 import { CMS_PAGE_CACHE } from "@lib/route-cache";
 
 // The award as shown in the sheet on the awards page: just the award, without
@@ -12,7 +14,7 @@ export const partial = true;
 const slug = Astro.params.slug;
 if (!slug) return new Response(null, { status: 404 });
 
-const { awards, cacheHints } = await getAwards();
+const [{ awards, cacheHints: awardHints }, { rounds, cacheHints: roundHints }] = await Promise.all([getAwards(), getRounds()]);
 const award = awards.find((item) => item.slug === slug);
 if (!award) return new Response(null, { status: 404 });
 
@@ -21,10 +23,10 @@ if (Astro.cache?.enabled) {
     const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";
     if (editing) Astro.cache.set(false);
     else {
-        cacheHints.forEach((hint) => Astro.cache.set(hint));
+        [...awardHints, ...roundHints].forEach((hint) => Astro.cache.set(hint));
         Astro.cache.set(CMS_PAGE_CACHE);
     }
 }
 ---
 
-<AwardView award={award} awards={awards} />
+<AwardView award={award} awards={awards} rounds={catalogueFromCms(awards, rounds).rounds} />

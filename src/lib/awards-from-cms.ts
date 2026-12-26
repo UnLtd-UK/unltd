@@ -1,6 +1,8 @@
 import type { Award } from "../data/awards.ts";
 import type { PublicRound } from "./rounds-runtime.ts";
 import type { Catalogue } from "./awards.ts";
+import type { CurrentProgramme } from "./programmes-runtime.ts";
+import type { TermCardData } from "./term-cards.ts";
 import { slugify } from "./award-entry.ts";
 import { roundName } from "./round-name.ts";
 
@@ -21,7 +23,7 @@ export function catalogueFromCms(products: Award[], entries: CatalogueRound[]): 
     return [{
       roundId: entry.id,
       slug: "",
-      round: roundName(entry.applyOpen, all, entry.applyClose).replace(/ round$/, ""),
+      round: roundName(entry.applyOpen, all, entry.applyClose).replace(/ Round$/, ""),
       awardIds,
       opens: entry.applyOpen,
       closes: entry.applyClose,
@@ -60,4 +62,16 @@ export function catalogueFromCms(products: Award[], entries: CatalogueRound[]): 
     maximum: a.grant,
   }));
   return { awards, rounds };
+}
+
+/** What the "What is a …?" cards say about the grants in the rounds, and the programmes and their services. */
+export function termCardData(products: Award[], rounds: CatalogueRound[], programmes: CurrentProgramme[]): TermCardData {
+  const { awards } = catalogueFromCms(products, rounds);
+  const grants = new Map(awards.map(({ grant, minimum, maximum }) => [grant.id, { ...grant, minimum, maximum }]));
+  const current = products.filter((award) => programmes.some(({ slug }) => slug === award.programme.slug));
+  return {
+    grants: [...grants.values()].sort((a, b) => a.maximum - b.maximum),
+    programmes,
+    services: [...new Set(current.flatMap((award) => award.programmeServices.map(({ name }) => name)))],
+  };
 }

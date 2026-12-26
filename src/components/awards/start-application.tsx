@@ -15,7 +15,7 @@ import {
 } from "@/lib/awards"
 import { cn } from "@/lib/utils"
 import { LinkButton } from "./link-button"
-import { weekdayDate, weekdayDateTime } from "./round-apply-button"
+import { CHECK_HOVER, weekdayDate, weekdayDateTime } from "./round-apply-button"
 import { useRounds } from "./rounds-context"
 
 // As wide as the page's other actions, and as tall as its two lines need
@@ -89,7 +89,7 @@ export function StartApplication({
     return (
       <Button variant="outline" size="lg" disabled className={cn(BIG, "justify-center")}>
         {next && <CalendarBlankIcon aria-hidden="true" data-icon="inline-start" />}
-        {next ? `Check eligibility from ${weekdayDate(next)}` : "No round is open right now"}
+        {next ? `Check eligibility from ${weekdayDate(next)}` : "No Round is open right now"}
       </Button>
     )
   }
@@ -100,7 +100,7 @@ export function StartApplication({
       <LinkButton
         href={round.route!.url}
         size="lg"
-        className={BIG}
+        className={cn(BIG, CHECK_HOVER)}
         target="_blank"
         rel="noopener noreferrer"
       >
@@ -116,7 +116,7 @@ export function StartApplication({
 
   return (
     <Menu.Root>
-      <Menu.Trigger render={<Button size="lg" className={cn("group/start", BIG)} />}>
+      <Menu.Trigger render={<Button size="lg" className={cn("group/start", BIG, CHECK_HOVER)} />}>
         <Label status={status} />
         <CaretDownIcon
           aria-hidden="true"
@@ -130,7 +130,7 @@ export function StartApplication({
           {/* It's drawn outside the page, so it needs the awards' theme to get their amber */}
           <Menu.Popup className="awards-theme flex w-(--anchor-width) max-w-[calc(100vw-2rem)] origin-(--transform-origin) flex-col gap-2 rounded-2xl border border-white/15 bg-violet-950 p-2 text-violet-50 shadow-xl outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
             <p className="px-3 pt-2 text-xs text-violet-300">
-              Choose a round. You can only apply in one at a time.
+              Choose a Round. You can only apply in one at a time.
             </p>
             {choices.map((round) => {
               const { state, days } = getRoundStatus(round)
@@ -144,7 +144,7 @@ export function StartApplication({
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="font-heading text-sm leading-snug font-bold">
-                      {roundTitle(round)} round
+                      {roundTitle(round)} Round
                     </span>
                     <span className="text-xs font-medium tabular-nums">
                       {state === "upcoming"

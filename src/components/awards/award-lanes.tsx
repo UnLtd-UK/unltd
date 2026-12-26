@@ -20,10 +20,11 @@ import {
   type Catalogue,
   type RoundGroup,
 } from "@lib/awards"
+import { Terms } from "@/components/glossary/terms"
 import { cn } from "@lib/utils"
-import type { CurrentProgramme } from "@lib/programmes-runtime"
+import type { TermCardData } from "@lib/term-cards"
 import { AwardIntro, AwardQuestions } from "./award-terms"
-import { HowApplyingWorks } from "./application-stages"
+import { HowApplyingWorks } from "./how-applying-works"
 import { AwardsSidebarExtras, OneToOneButton, type InfoSession } from "./awards-sidebar"
 import { AwardRow, RoundBlock } from "./round-block"
 import { weekdayDate } from "./round-apply-button"
@@ -33,12 +34,16 @@ import { StartApplication, type RoundsStatus } from "./start-application"
 
 const COPY = {
   title: "Awards",
-  rounds:
-    "Each round runs from the day applications open until every decision has been sent. You make one application in a round. We consider you for every award in it you qualify for, and match you to one. The awards in a round share its places, and you can only apply in one open round at a time.",
+  rounds: [
+    "Each Round runs from the start date and time of the Application Stage until the end date and time of the Decision Stage.",
+    "You make one application in a Round, and you can only apply in one open Round at a time.",
+    "We consider you for all the Awards in the Round. If you're successful, we match you to the most appropriate one, for example Starting Up, Climate Action or Scaling Up.",
+    "Each Round takes a limited number of applications in total, across all its Awards. Once it's full, it closes early.",
+  ],
   timeline:
-    "On the timeline, the first bar is when you can apply and the bars after it are what happens next. Select a round to see its awards.",
-  full: "These rounds have had all the applications they take, so they closed early. Awards with a next round are also listed under Opening soon.",
-  soon: "Not open yet. You can check your eligibility once the round opens.",
+    "On the timeline, each coloured bar is one of the four Round Stages. Select a Round to see its Awards.",
+  full: "These Rounds have had all the applications they take, so they closed early. Awards with a next Round are also listed under Opening soon.",
+  soon: "Not open yet. You can check your eligibility once the Round opens.",
 }
 
 // Where the rounds stand, in the few words that fit on the eligibility button
@@ -53,21 +58,19 @@ function roundsStatus(available: RoundGroup[], upcoming: RoundGroup[]): RoundsSt
       tone: "open",
       text:
         available.length > 1
-          ? `${whole(`${available.length} rounds open,`)} ${whole(`first ${closes}`)}`
-          : `${whole("1 round open,")} ${whole(closes)}`,
+          ? `${whole(`${available.length} Rounds open,`)} ${whole(`first ${closes}`)}`
+          : `${whole("1 Round open,")} ${whole(closes)}`,
     }
   }
   const next = upcoming[0]?.round
-  if (next) return { tone: "soon", text: `Next round opens ${weekdayDate(next.opens)}` }
+  if (next) return { tone: "soon", text: `Next Round opens ${weekdayDate(next.opens)}` }
 }
 
 interface Props {
   catalogue: Catalogue
   sessions: InfoSession[]
-  /** The support services the programmes offer, by name. */
-  services: string[]
-  /** The programmes that haven't closed. */
-  programmes: CurrentProgramme[]
+  /** What the "What is a …?" cards say about the grants, programmes and services. */
+  cards: TermCardData
   /** The line under the page's title, the same as the header menu's. */
   subtitle?: string
   children: React.ReactNode
@@ -77,8 +80,7 @@ export default function AwardsPage({
   catalogue,
   children,
   sessions,
-  services,
-  programmes,
+  cards,
   subtitle,
 }: Props) {
   const [view, setView] = useState<LaneView>("timeline")
@@ -128,7 +130,7 @@ export default function AwardsPage({
         <MedalIcon
           weight="fill"
           aria-hidden="true"
-          className="size-9 shrink-0 text-primary sm:size-11"
+          className="-ml-1.5 size-9 shrink-0 text-primary sm:size-11"
         />
         <h1
           id="awards-lane"
@@ -138,10 +140,11 @@ export default function AwardsPage({
         </h1>
       </div>
       <AwardIntro subtitle={subtitle} />
-      <AwardQuestions awards={catalogue.awards} programmes={programmes} services={services} />
+      {/* First, as it explains the words that the questions and the timeline use */}
+      <HowApplyingWorks />
+      <AwardQuestions cards={cards} />
       <div className="flex flex-col gap-3 pt-3">
         <StartApplication groups={groups} status={status} />
-        <HowApplyingWorks />
         <OneToOneButton />
       </div>
     </header>
@@ -151,17 +154,17 @@ export default function AwardsPage({
     <>
       <div className="flex flex-wrap items-center gap-2">
         <LaneFilter
-          label="Filter by programme"
+          label="Filter by Programme"
           value={group}
           onChange={setGroup}
-          allLabel="All programmes"
+          allLabel="All Programmes"
           options={optionsFor("programme")}
         />
         <LaneFilter
-          label="Filter by grant"
+          label="Filter by Grant"
           value={grant}
           onChange={setGrant}
-          allLabel="All grants"
+          allLabel="All Grants"
           options={optionsFor("grant")}
         />
         <label
@@ -169,14 +172,14 @@ export default function AwardsPage({
           className="flex cursor-pointer items-center gap-2 px-1 text-sm font-normal"
         >
           <Switch id="show-past" checked={showPast} onCheckedChange={setShowPast} size="sm" />
-          Show past rounds
+          Show past Rounds
         </label>
         <Tabs
           value={view}
           onValueChange={(value) => setView(value === "timeline" ? "timeline" : "list")}
           className="ml-auto"
         >
-          <TabsList aria-label="How to show the awards">
+          <TabsList aria-label="How to show the Awards">
             <TabsTrigger value="timeline">
               <ChartBarHorizontalIcon />
               Timeline
@@ -189,10 +192,16 @@ export default function AwardsPage({
         </Tabs>
       </div>
 
-      <p className="max-w-prose text-sm text-muted-foreground">
-        {COPY.rounds}
-        {view === "timeline" && ` ${COPY.timeline}`}
-      </p>
+      <div className="flex max-w-prose flex-col gap-3 text-sm text-muted-foreground">
+        <Terms>
+          <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-primary">
+            {COPY.rounds.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+          {view === "timeline" && <p>{COPY.timeline}</p>}
+        </Terms>
+      </div>
 
       {view === "timeline" ? (
         <RoundsTimeline groups={groups} showPast={showPast} />
@@ -207,7 +216,7 @@ export default function AwardsPage({
           <LaneSection tone="soon" title="Opening soon" description={COPY.soon} rounds={upcoming} />
           <LaneSection
             tone="full"
-            title="Full this round"
+            title="Full this Round"
             description={COPY.full}
             rounds={fullRounds}
           />
@@ -215,7 +224,7 @@ export default function AwardsPage({
           {showPast && (
             <LaneSection
               tone="past"
-              title="Past rounds"
+              title="Past Rounds"
               description="Rounds that have closed, and where each one has got to."
               rounds={pastRounds}
             />
@@ -227,13 +236,13 @@ export default function AwardsPage({
                 <h2 id="section-none">
                   <SectionTitle
                     tone="unavailable"
-                    title="No round to apply in yet"
+                    title="No Round to apply in yet"
                     count={noRound.length}
-                    unit="award"
+                    unit="Award"
                   />
                 </h2>
                 <p className="max-w-prose text-sm text-muted-foreground">
-                  These awards have no open or planned round right now.
+                  <Terms>These Awards have no open or planned Round right now.</Terms>
                 </p>
               </div>
               <ul className="divide-y overflow-hidden rounded-xl border bg-card">
@@ -248,9 +257,11 @@ export default function AwardsPage({
 
           {matching.length === 0 && (
             <p className="py-6 text-sm text-muted-foreground">
-              {catalogue.awards.length
-                ? "Nothing matches these filters. Try another grant or programme."
-                : "No rounds are listed yet. Check back for new dates."}
+              <Terms>
+                {catalogue.awards.length
+                  ? "Nothing matches these filters. Try another Grant or Programme."
+                  : "No Rounds are listed yet. Check back for new dates."}
+              </Terms>
             </p>
           )}
         </div>
@@ -305,9 +316,11 @@ function SectionTitle({
   return (
     <span className="flex items-center gap-2.5 font-heading text-lg font-semibold tracking-tight">
       <span aria-hidden="true" className={cn("size-2.5 shrink-0 rounded-full", TONES[tone])} />
-      {title}
+      <span>
+        <Terms>{title}</Terms>
+      </span>
       <span className="font-sans text-sm font-normal text-muted-foreground tabular-nums">
-        {plural(count, unit)}
+        <Terms passive>{plural(count, unit)}</Terms>
       </span>
     </span>
   )
@@ -332,9 +345,11 @@ function LaneSection({
     <section aria-labelledby={id} className="flex flex-col">
       <div className="flex flex-col gap-1 pb-3">
         <h2 id={id}>
-          <SectionTitle tone={tone} title={title} count={rounds.length} unit="round" />
+          <SectionTitle tone={tone} title={title} count={rounds.length} unit="Round" />
         </h2>
-        <p className="max-w-prose text-sm text-muted-foreground">{description}</p>
+        <p className="max-w-prose text-sm text-muted-foreground">
+          <Terms>{description}</Terms>
+        </p>
       </div>
       <div className="flex flex-col gap-4">
         {rounds.map((g) => (

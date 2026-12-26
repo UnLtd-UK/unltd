@@ -1,4 +1,5 @@
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr/ArrowSquareOut"
+import { Terms } from "@/components/glossary/terms"
 import { ChatsTeardropIcon } from "@phosphor-icons/react/dist/ssr/ChatsTeardrop"
 import { ClockIcon } from "@phosphor-icons/react/dist/ssr/Clock"
 import { VideoCameraIcon } from "@phosphor-icons/react/dist/ssr/VideoCamera"
@@ -62,7 +63,7 @@ function Video() {
   return (
     <section id="our-award-winners" aria-labelledby="awards-video" className="flex flex-col gap-3">
       <h2 id="awards-video" className="font-heading text-lg font-semibold">
-        Hear from award winners
+        <Terms>Hear from Award winners</Terms>
       </h2>
       <div className="relative aspect-video min-h-52 overflow-hidden rounded-xl border bg-muted">
         <EmbedLoader
@@ -72,8 +73,10 @@ function Video() {
         />
       </div>
       <p className="text-sm text-muted-foreground">
-        Watch this short video to learn more about how UnLtd Awards can help you on your social
-        entrepreneurship journey.
+        <Terms>
+          Watch this short video to learn more about how UnLtd Awards can help you on your social
+          entrepreneurship journey.
+        </Terms>
       </p>
     </section>
   )
@@ -88,7 +91,9 @@ function InfoSessions({ sessions }: { sessions: InfoSession[] }) {
           Information sessions
         </h2>
         <p className="text-sm text-muted-foreground">
-          Come to an open session to find out more about the awards. Anyone can come.
+          <Terms>
+            Come to an open session to find out more about the Awards. Anyone can come.
+          </Terms>
         </p>
       </div>
       <ul className="flex flex-col gap-3">

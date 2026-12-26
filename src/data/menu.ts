@@ -54,17 +54,17 @@ export interface NavGroup {
 // classes are passed through as they are.
 const LINK_DETAILS: Record<string, { description: string }> = {
   "/awards": {
-    description: "A grant and a support programme combined, for social entrepreneurs",
+    description: "A Grant and a support Programme combined, for Social Entrepreneurs",
   },
   "https://growthimpactfund.org.uk": {
-    description: "Investment & services for social ventures",
+    description: "Investment & services for Social Ventures",
   },
   "/partnerships": {
-    description: "Collaborate with us by funding or supporting a new or existing programme.",
+    description: "Collaborate with us by funding or supporting a new or existing Programme.",
   },
   "/volunteering": {
     description:
-      "Support social entrepreneurs by sharing your skills, experience, and time. Whether through one-to-one mentoring, pro bono consulting, expert advising, or corporate volunteering.",
+      "Support Social Entrepreneurs by sharing your skills, experience, and time. Whether through one-to-one mentoring, pro bono consulting, expert advising, or corporate volunteering.",
   },
   "/our-purpose": { description: "Vision and mission" },
   "/our-people": {

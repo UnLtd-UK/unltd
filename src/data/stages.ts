@@ -2,7 +2,7 @@
  * Application Process Stages Data
  *
  * Defines the 3 stages of the application process:
- * Assessment → Interview → Result
+ * Assessment → Interview → Decision
  *
  * Used by the RoundStage component to display the application journey.
  * Stage phases map to RoundPhase values for active-stage highlighting.
@@ -46,7 +46,7 @@ export const stages: Stage[] = [
     {
         icon: "cursor-click",
         colour: "purple",
-        title: "Apply",
+        title: "Application Stage",
         subtitle: "Prepare your application",
         steps: [
             {
@@ -59,7 +59,7 @@ export const stages: Stage[] = [
                 icon: "pencil-simple-line",
                 title: "Submit your application",
                 subtitle:
-                    "Complete all sections of the application form through our portal. We assess applications in rounds, so submit before the round closes or capacity is full to be considered.",
+                    "Complete all sections of the application form through our portal. We assess applications in Rounds, so submit before the Round closes or capacity is full to be considered.",
             },
         ],
         phase: "apply",
@@ -70,7 +70,7 @@ export const stages: Stage[] = [
     {
         icon: "magnifying-glass",
         colour: "purple",
-        title: "Application review",
+        title: "Review Stage",
         subtitle: "We review your application",
         steps: [
             {
@@ -83,7 +83,7 @@ export const stages: Stage[] = [
                 icon: "users",
                 title: "Support Manager assessment",
                 subtitle:
-                    "Support Managers discuss your application together. Strong applications are invited to panel.",
+                    "Support Managers discuss your application together. Strong applications are invited to Panel.",
             },
         ],
         phase: "assessment",
@@ -99,14 +99,14 @@ export const stages: Stage[] = [
     {
         icon: "chats",
         colour: "purple",
-        title: "Panel & recommendation",
-        subtitle: "Meet with our panel",
+        title: "Panel Stage",
+        subtitle: "Meet with our Panel",
         steps: [
             {
                 icon: "users-three",
                 title: "Panel meeting",
                 subtitle:
-                    "Discuss your venture with staff and experienced social entrepreneurs in a supportive setting.",
+                    "Discuss your venture with staff and experienced Social Entrepreneurs in a supportive setting.",
             },
             {
                 icon: "gavel",
@@ -128,7 +128,7 @@ export const stages: Stage[] = [
     {
         icon: "medal",
         colour: "purple",
-        title: "Result",
+        title: "Decision Stage",
         subtitle: "Receive your decision",
         steps: [
             {
@@ -146,7 +146,12 @@ export const stages: Stage[] = [
             subtitle:
                 "Invitation to our welcome workshop and an introduction to your dedicated Support Manager.",
         },
-        unsuccessful: {},
+        unsuccessful: {
+            icon: "envelope-open",
+            title: "If unsuccessful",
+            subtitle:
+                "Receive our decision and feedback on your venture highlighting strengths, suggestions for improvement and links to other funding and support available.",
+        },
     },
 ];
 

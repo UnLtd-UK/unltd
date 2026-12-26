@@ -212,7 +212,7 @@ export default function MapView({ entries, compact = false }: MapViewProps) {
             ref={mapContainer}
             className="w-full rounded-lg overflow-hidden ring-1 ring-violet-700/50"
             style={{ aspectRatio: '1 / 1' }}
-            aria-label="Hope Map showing locations of social entrepreneurs across the UK"
+            aria-label="Hope Map showing locations of Social Entrepreneurs across the UK"
             role="application"
         />
     );

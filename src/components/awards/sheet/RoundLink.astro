@@ -1,0 +1,33 @@
+---
+// A round that an award can be applied for in, which opens the round: that is where applying starts.
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import { CARD_LINK } from "@components/awards/sheet-link";
+import { dayAndTime } from "@components/awards/timeline-stages";
+import { getRoundStatus, roundTitle, type AwardRound } from "@lib/awards";
+
+interface Props {
+    round: AwardRound;
+}
+
+const { round } = Astro.props;
+const { state, full } = getRoundStatus(round);
+const when = full
+    ? "Closed early, it's full"
+    : state === "open"
+      ? `Open until ${dayAndTime(round.closes)}`
+      : `Opens ${dayAndTime(round.opens)}`;
+---
+
+<a href={`/awards/rounds/${round.slug}`} data-round-sheet={round.slug} class:list={[CARD_LINK, "flex items-center gap-3 px-4 py-3"]}>
+    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span class="text-base/snug font-semibold">{roundTitle(round)} Round</span>
+        <span class:list={["flex items-center gap-1.5 text-sm font-medium tabular-nums", state === "open" ? "text-emerald-300" : "text-muted-foreground"]}>
+            <span
+                aria-hidden="true"
+                class:list={["size-2 shrink-0 rounded-full", state === "open" ? "bg-emerald-500" : full ? "bg-muted-foreground/50" : "bg-amber-500"]}
+            />
+            {when}
+        </span>
+    </span>
+    <PhosphorIcon name="caret-right" weight="bold" class="shrink-0 text-sm text-muted-foreground" />
+</a>

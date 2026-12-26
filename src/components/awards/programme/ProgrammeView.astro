@@ -1,13 +1,17 @@
 ---
-// A programme as shown in the sheet on the awards page and, expanded, at
+// A programme as shown in the sheet, which is also what opens at
 // /awards/programmes/<slug>. SheetLayout is the template it shares with the grant;
-// colours come from the --a-* variables set here from the programme's "Colour" field.
+// The programme's own colour, from its "Colour" field, marks its title and how far through its run it is.
 import PortableContent from "@components/emdash/PortableContent.astro";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import Video from "@components/awards/programme/content/Video.astro";
 import Availability from "@components/awards/sheet/Availability.astro";
 import Criteria from "@components/awards/sheet/Criteria.astro";
 import EligibilityCompare from "@components/awards/sheet/EligibilityCompare.astro";
+import AwardLink from "@components/awards/sheet/AwardLink.astro";
+import SheetPanel from "@components/awards/sheet/SheetPanel.astro";
+import { TERM_ICONS } from "@lib/term-cards";
+import { CARD_LINK } from "@components/awards/sheet-link";
 import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import DateTile from "@components/awards/programme/DateTile.astro";
 import type { Award } from "@data/awards";
@@ -39,17 +43,15 @@ const { programme, sessions: events = [], awards: allAwards = [], columns = [], 
 const FUNDER_PROGRAMME = "millennium-awards-trust";
 const { title, subtitle, partners, services, videos, content, accent } = programme;
 
-const accentStyle = Object.entries(accent)
-    .map(([shade, color]) => `--a-${shade}: ${color}`)
-    .join("; ");
+const colour = accent[400];
 
 const criteria = [
-    { heading: "Social entrepreneur", icon: "user", rows: programme.entrepreneurCriteria },
-    { heading: "Social venture", icon: "buildings", rows: programme.ventureCriteria },
+    { heading: "Social Entrepreneur", icon: TERM_ICONS["social-entrepreneur"], rows: programme.entrepreneurCriteria },
+    { heading: "Social Venture", icon: TERM_ICONS["social-venture"], rows: programme.ventureCriteria },
 ].filter((group) => group.rows.length > 0);
 
 // A programme lists only the criteria it changes; the grant sets the rest
-const eligibilityNote = "This programme lists only the criteria it changes. The grant sets the rest.";
+const eligibilityNote = "This Programme lists only the criteria it changes. The Grant sets the rest.";
 
 // The tabs are always there, so every programme reads the same, and one that has
 // not been filled in yet says so rather than going missing
@@ -57,14 +59,10 @@ const eligibilityNote = "This programme lists only the criteria it changes. The 
 const awards = allAwards
     .filter((award) => award.programme.slug === programme.slug)
     .map((award) => {
-        const at = award.name.indexOf(programme.title);
         return {
             slug: award.slug,
-            // The award's name without the programme's on the end: "Starting Up Award"
-            name: at > 0 ? award.name.slice(0, at).trim() : award.name,
-            amount: new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP", maximumFractionDigits: 0 }).format(
-                award.grant ?? 0,
-            ),
+            name: award.name,
+            amount: award.grant ?? 0,
             uses: Object.entries(award.grantUsability ?? {})
                 .filter(([, included]) => included)
                 .map(([label]) => label),
@@ -73,13 +71,13 @@ const awards = allAwards
 
 const tabs = [
     { id: "about", label: "About" },
-    ...(awards.length > 0 ? [{ id: "awards", label: "Awards" }] : []),
+    ...(awards.length > 0 ? [{ id: "awards", label: "Awards", count: awards.length }] : []),
     { id: "support", label: "Support" },
     { id: "eligibility", label: "Eligibility criteria" },
     // Only when a session is booked: there is nothing to say otherwise
-    ...(events.length > 0 ? [{ id: "sessions", label: "Information sessions", count: events.length, countLabel: "upcoming" }] : []),
+    ...(events.length > 0 ? [{ id: "sessions", label: "Sessions", count: events.length, countLabel: "upcoming" }] : []),
     // Likewise only when a post names the programme
-    ...(posts.length > 0 ? [{ id: "posts", label: "Blog posts", count: posts.length, countLabel: morePosts ? "or more mention this programme" : "mention this programme" }] : []),
+    ...(posts.length > 0 ? [{ id: "posts", label: "Blog posts", count: posts.length, countLabel: morePosts ? "or more mention this Programme" : "mention this Programme" }] : []),
 ];
 
 const time = (date: Date) => date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -120,11 +118,12 @@ const progress = !startsAt
         : null;
 const hasDates = startsAt !== null || endsAt !== null || programme.runs.indefinitely;
 const hasDurations = services.some((service) => service.duration);
-const empty = "rounded-2xl border border-dashed border-white/20 px-6 py-10 text-center text-base text-violet-300";
+const empty = "text-muted-foreground";
+const link = "underline decoration-primary/60 underline-offset-4 hover:text-foreground";
 const comingSoon = {
-    about: "More about this programme is coming soon.",
-    support: "The support this programme offers is coming soon.",
-    eligibility: "This programme doesn't change any of the criteria. The grant sets them all.",
+    about: "More about this Programme is coming soon.",
+    support: "The support this Programme offers is coming soon.",
+    eligibility: "This Programme doesn't change any of the criteria. The Grant sets them all.",
 };
 ---
 
@@ -132,52 +131,43 @@ const comingSoon = {
     kind="programme"
     slug={programme.slug}
     title={programmeName(title)}
-    headingId="programme-title"
-    tabsLabel="About this programme"
+    subtitle={subtitle}
+    tabsLabel="About this Programme"
     tabs={tabs}
-    accentStyle={accentStyle}
+    colour={colour}
 >
     <Fragment slot="header">
-        <p class="text-sm font-semibold text-(--a-300)">Award programme</p>
-        <h1
-            id="programme-title"
-            class="mt-4 max-w-4xl text-3xl font-extrabold tracking-tight text-balance text-violet-50"
-        >
-            {programmeName(title)}
-        </h1>
-        {subtitle && <p class="mt-5 max-w-2xl text-lg/8 text-violet-200">{subtitle}</p>}
         <Availability
-            awardSlugs={allAwards.filter((award) => award.programme.slug === programme.slug).map((award) => award.slug)}
-            awardsTab={awards.length > 0}
+            awardSlugs={awards.map((award) => award.slug)}
             closesAt={programme.runs.indefinitely ? undefined : (programme.runs.end ?? undefined)}
         />
         {
             hasDates && (
-                <div role="group" aria-label="When this programme runs" class="mt-7 max-w-md">
+                <div role="group" aria-label="When this Programme runs" class="w-full">
                     <div class="flex items-baseline justify-between gap-6 text-sm">
                         <p>
                             {startsAt && (
                                 <>
-                                    <span class="text-violet-300">{notStarted ? "Starts " : "From "}</span>
-                                    <span class="font-semibold text-violet-50">{monthYear(startsAt)}</span>
+                                    <span class="text-muted-foreground">{notStarted ? "Starts " : "From "}</span>
+                                    <span class="font-semibold text-foreground">{monthYear(startsAt)}</span>
                                 </>
                             )}
                         </p>
                         <p class="text-right">
                             {endsAt ? (
                                 <>
-                                    <span class="text-violet-300">{ended ? "Ended " : "Until "}</span>
-                                    <span class="font-semibold text-violet-50">{monthYear(endsAt)}</span>
+                                    <span class="text-muted-foreground">{ended ? "Ended " : "Until "}</span>
+                                    <span class="font-semibold text-foreground">{monthYear(endsAt)}</span>
                                 </>
                             ) : (
-                                programme.runs.indefinitely && <span class="font-semibold text-violet-50">No end date</span>
+                                programme.runs.indefinitely && <span class="font-semibold text-foreground">No end date</span>
                             )}
                         </p>
                     </div>
                     <div aria-hidden="true" class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
                         <div
-                            class:list={["h-full rounded-full", progress === null && "bg-linear-to-r from-(--a-400) via-(--a-400)/60 to-transparent"]}
-                            style={progress === null ? undefined : `width: ${progress}%; background: var(--a-400)`}
+                            class:list={["h-full rounded-full", "bg-(--colour)", progress === null && "mask-r-from-0% mask-r-to-100%"]}
+                            style={`--colour: ${colour}${progress === null ? "" : `; width: ${progress}%`}`}
                         >
                         </div>
                     </div>
@@ -187,9 +177,9 @@ const comingSoon = {
 
         {
             partners.length > 0 && (
-                <div class="mt-8">
-                    <h2 class="text-sm font-semibold text-violet-300">Partners and funders</h2>
-                    <ul class="mt-4 flex flex-wrap items-center gap-x-8 gap-y-5">
+                <div>
+                    <h2 class="text-sm font-semibold text-muted-foreground">Partners and funders</h2>
+                    <ul class="mt-3 flex flex-wrap items-center gap-x-8 gap-y-5">
                         {partners.map((partner) => (
                             <li
                                 data-partner
@@ -231,12 +221,12 @@ const comingSoon = {
         }
         {
             programme.slug !== FUNDER_PROGRAMME && (
-                <p class="mt-6 text-sm/6 text-violet-300">
+                <p class="text-sm/6 text-muted-foreground">
                     Learn more about the{" "}
                     <a
                         href={`/awards/programmes/${FUNDER_PROGRAMME}`}
                         data-programme-sheet={FUNDER_PROGRAMME}
-                        class="underline decoration-(--a-400) underline-offset-4 hover:text-violet-100"
+                        class={link}
                     >
                         Millennium Awards Trust
                     </a>
@@ -246,34 +236,28 @@ const comingSoon = {
         }
         {
             nextSession && (
-                <div class="mt-8 flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border border-white/10 bg-white/5 p-4">
+                <button type="button" data-tab-target="sessions" class:list={[CARD_LINK, "flex w-full cursor-pointer items-center gap-4 p-3 text-left"]}>
                     <DateTile day={nextSession.day} month={nextSession.month} />
-                    <div class="min-w-0 flex-1 basis-56">
-                        <p class="text-sm font-bold text-violet-50">Come to an information session</p>
-                        <p class="mt-0.5 text-sm/5 text-violet-300">
+                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span class="text-sm font-semibold">Come to an information session</span>
+                        <span class="text-sm/5 text-muted-foreground">
                             {sessions.length > 1 ? "Next one: " : ""}
                             {nextSession.shortDate} at {nextSession.startTime}, {nextSession.where.toLowerCase()}
-                        </p>
-                    </div>
-                    <button
-                        type="button"
-                        data-tab-target="sessions"
-                        class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-2 text-sm font-semibold text-violet-50 transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--a-300)"
-                    >
-                        {sessions.length > 1 ? `See all ${sessions.length} dates` : "See details"}
-                        <PhosphorIcon name="arrow-right" weight="bold" />
-                    </button>
-                </div>
+                        </span>
+                    </span>
+                    <PhosphorIcon name="caret-right" weight="bold" class="shrink-0 text-sm text-muted-foreground" />
+                </button>
             )
         }
     </Fragment>
-    <Fragment slot="about">
+
+    <SheetPanel id="about" first>
         {content.length > 0 && <PortableContent value={content} />}
 
         {
             videos.length > 0 && (
                 <section aria-labelledby="stories-heading" class:list={[content.length > 0 && "mt-12"]}>
-                    <h2 id="stories-heading" class="text-2xl font-bold text-violet-50">Stories from award winners</h2>
+                    <h2 id="stories-heading" class="font-heading text-lg font-bold">Stories from Award winners</h2>
                     <div class="mt-6 grid gap-6 @2xl:grid-cols-2">
                         {videos.map((video) => (
                             <Video video={video} />
@@ -284,92 +268,48 @@ const comingSoon = {
         }
 
         {content.length === 0 && videos.length === 0 && <p class={empty}>{comingSoon.about}</p>}
-    </Fragment>
+    </SheetPanel>
 
     {
         awards.length > 0 && (
-            <div
-                id="panel-awards"
-                role="tabpanel"
-                aria-labelledby="tab-awards"
-                data-panel="awards"
-                hidden
-                class="order-4 max-w-3xl"
-            >
-                <h2 class="text-2xl font-bold text-violet-50">Awards with this programme</h2>
-                <p class="mt-2 text-base/7 text-violet-300">
-                    These are the awards in this programme. Each comes with the support listed on the Support tab.
-                </p>
-                <ul class="mt-6 divide-y divide-white/10 border-y border-white/10">
+            <SheetPanel id="awards">
+                <h2 class="font-heading text-lg font-bold">Awards with this Programme</h2>
+                <p class="mt-1 text-sm/6 text-muted-foreground">Each one comes with the support listed on the Support tab.</p>
+                <ul class="mt-4 flex flex-col gap-2">
                     {awards.map((award) => (
-                        <li class="grid gap-x-8 gap-y-4 py-6 @2xl:grid-cols-[12rem_minmax(0,1fr)]">
-                            <div>
-                                <h3 class="text-base/5 font-bold text-violet-50">{award.name}</h3>
-                                <p class="mt-3 text-sm/4 text-violet-300">Up to</p>
-                                <p class="text-3xl/9 font-extrabold text-(--a-300)">{award.amount}</p>
-                            </div>
-                            <div>
-                                {award.uses.length > 0 && (
-                                    <>
-                                        <h4 class="text-sm font-semibold text-violet-50">Can be used for</h4>
-                                        <ul class="mt-2 space-y-1.5">
-                                            {award.uses.map((use) => (
-                                                <li class="flex items-start gap-2 text-sm/6 text-violet-200">
-                                                    <PhosphorIcon name="check-circle" weight="fill" class="mt-1 shrink-0 text-(--a-300)" />
-                                                    {use}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    </>
-                                )}
-                                <p class:list={["text-sm/6 text-violet-300", award.uses.length > 0 && "mt-4"]}>
-                                    <a
-                                        href={`/awards/${award.slug}`}
-                                        data-award-sheet={award.slug}
-                                        class="underline decoration-(--a-400) underline-offset-4 hover:text-violet-100"
-                                    >
-                                        View eligibility criteria
-                                    </a>
-                                </p>
-                            </div>
+                        <li class="flex flex-col">
+                            <AwardLink {...award} />
                         </li>
                     ))}
                 </ul>
-            </div>
+            </SheetPanel>
         )
     }
 
-    <div
-        id="panel-support"
-        data-panel="support"
-        role="tabpanel"
-        aria-labelledby="tab-support"
-        hidden
-        class="order-4 max-w-3xl"
-    >
+    <SheetPanel id="support">
         {
             services.length > 0 ? (
                 <>
-                    <h2 class="text-2xl font-bold text-violet-50">The support you get</h2>
-                    <p class="mt-2 text-base/7 text-violet-300">
+                    <h2 class="font-heading text-lg font-bold">The support you get</h2>
+                    <p class="mt-1 text-sm/6 text-muted-foreground">
                         Our support is personalised, ensuring you get practical help to overcome your specific
                         challenges and to grow efficiently.
                         {hasDurations && " Each part shows how long you will receive it for."}
                     </p>
-                    <ul class="mt-6 divide-y divide-white/10 border-y border-white/10">
+                    <ul class="mt-6 divide-y border-y">
                         {services.map((service) => (
                             <li class="flex gap-4 py-5">
-                                <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-(--a-400)/15 text-lg text-(--a-300)">
+                                <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-lg text-primary">
                                     <PhosphorIcon name={service.icon} />
                                 </span>
                                 <div class="min-w-0 flex-1">
-                                    <h3 class="text-base/5 font-bold text-violet-50">{service.title}</h3>
-                                    {service.subtitle && <p class="mt-1.5 text-sm/6 text-violet-300">{service.subtitle}</p>}
+                                    <h3 class="text-base/5 font-bold text-foreground">{service.title}</h3>
+                                    {service.subtitle && <p class="mt-1.5 text-sm/6 text-muted-foreground">{service.subtitle}</p>}
                                 </div>
                                 {service.duration && (
                                     <p class="shrink-0 text-right">
-                                        <span class="block text-xs/4 text-violet-300">You will get this for</span>
-                                        <span class="mt-0.5 block text-sm/5 font-bold text-(--a-300)">{service.duration}</span>
+                                        <span class="block text-xs/4 text-muted-foreground">You will get this for</span>
+                                        <span class="mt-0.5 block text-sm/5 font-bold text-primary">{service.duration}</span>
                                     </p>
                                 )}
                             </li>
@@ -380,27 +320,21 @@ const comingSoon = {
                 <p class={empty}>{comingSoon.support}</p>
             )
         }
-    </div>
+    </SheetPanel>
 
-    <div
-        id="panel-eligibility"
-        role="tabpanel"
-        aria-labelledby="tab-eligibility"
-        data-panel="eligibility"
-        hidden
-        class="order-4 max-w-3xl"
-    >
+    <SheetPanel id="eligibility">
         <EligibilityCompare
             current={programme.slug}
             columns={columns}
+            what="another Programme"
             note={eligibilityNote}
-            empty="Set by the grant"
+            empty="Set by the Grant"
         >
             {
                 criteria.length > 0 ? (
                     <>
-                        <p class="mb-6 text-base/7 text-violet-300">{eligibilityNote}</p>
-                        <div class="flex flex-col gap-6">
+                        <p class="mb-5 text-sm/6 text-muted-foreground">{eligibilityNote}</p>
+                        <div class="flex flex-col gap-5">
                             {criteria.map((group, index) => (
                                 <Criteria id={`criteria-${index}`} heading={group.heading} icon={group.icon} rows={group.rows} />
                             ))}
@@ -411,49 +345,42 @@ const comingSoon = {
                 )
             }
         </EligibilityCompare>
-    </div>
+    </SheetPanel>
 
     {
         sessions.length > 0 && (
-            <div
-                id="panel-sessions"
-                role="tabpanel"
-                aria-labelledby="tab-sessions"
-                data-panel="sessions"
-                hidden
-                class="order-4 max-w-3xl"
-            >
-                <h2 class="text-2xl font-bold text-violet-50">Information sessions</h2>
-                <p class="mt-2 text-base/7 text-violet-300">
-                    Join the UnLtd team to find out more about this programme and ask your questions.
+            <SheetPanel id="sessions">
+                <h2 class="font-heading text-lg font-bold">Information sessions</h2>
+                <p class="mt-1 text-sm/6 text-muted-foreground">
+                    Join the UnLtd team to find out more about this Programme and ask your questions.
                 </p>
-                <ul class="mt-6 divide-y divide-white/10 border-y border-white/10">
+                <ul class="mt-6 divide-y border-y">
                     {sessions.map((session) => (
                         <li class="flex flex-wrap gap-x-4 gap-y-4 py-5">
                             <DateTile day={session.day} month={session.month} weekday={session.weekday} />
                             <div class="min-w-0 flex-1 basis-64">
-                                <h3 class="text-base/5 font-bold text-violet-50">{session.name}</h3>
-                                <p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm/6 text-violet-200">
+                                <h3 class="text-base/5 font-bold text-foreground">{session.name}</h3>
+                                <p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm/6 text-foreground">
                                     <span class="inline-flex items-center gap-1.5">
-                                        <PhosphorIcon name="calendar-dots" class="text-(--a-300)" />
+                                        <PhosphorIcon name="calendar-dots" class="text-primary" />
                                         {session.longDate}
                                     </span>
                                     <span class="inline-flex items-center gap-1.5">
-                                        <PhosphorIcon name="clock" class="text-(--a-300)" />
+                                        <PhosphorIcon name="clock" class="text-primary" />
                                         {session.time}
                                     </span>
                                     <span class="inline-flex items-center gap-1.5">
-                                        <PhosphorIcon name={session.where === "Online" ? "video-camera" : "map-pin"} class="text-(--a-300)" />
+                                        <PhosphorIcon name={session.where === "Online" ? "video-camera" : "map-pin"} class="text-primary" />
                                         {session.where}
                                     </span>
                                 </p>
-                                {session.summary && <p class="mt-2 text-sm/6 text-violet-300">{session.summary}</p>}
+                                {session.summary && <p class="mt-2 text-sm/6 text-muted-foreground">{session.summary}</p>}
                             </div>
                             <a
                                 href={session.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-(--a-300) px-4 py-2 text-sm font-bold text-violet-950 transition-colors hover:bg-(--a-200) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--a-300)"
+                                class="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition-colors hover:bg-amber-400 hover:outline-2 hover:outline-offset-2 hover:outline-primary/60"
                             >
                                 Reserve a place
                                 <PhosphorIcon name="arrow-square-out" weight="bold" />
@@ -462,46 +389,39 @@ const comingSoon = {
                         </li>
                     ))}
                 </ul>
-            </div>
+            </SheetPanel>
         )
     }
 
     {
         posts.length > 0 && (
-            <div
-                id="panel-posts"
-                role="tabpanel"
-                aria-labelledby="tab-posts"
-                data-panel="posts"
-                hidden
-                class="order-4 max-w-3xl"
-            >
-                <h2 class="text-2xl font-bold text-violet-50">Mentioned in blog posts</h2>
-                <p class="mt-2 text-base/7 text-violet-300">
+            <SheetPanel id="posts">
+                <h2 class="font-heading text-lg font-bold">Mentioned in blog posts</h2>
+                <p class="mt-1 text-sm/6 text-muted-foreground">
                     Blog posts that mention the {programmeName(title)}, newest first.
                 </p>
-                <ul class="mt-6 divide-y divide-white/10 border-y border-white/10">
+                <ul class="mt-6 divide-y border-y">
                     {posts.map((post) => (
                         <li>
                             <a
                                 href={`/blog/${post.slug}`}
                                 class="group -mx-3 flex flex-wrap gap-x-6 gap-y-1 rounded-lg px-3 py-4 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--a-300)"
                             >
-                                <time datetime={post.date} class="w-28 shrink-0 pt-0.5 text-sm/6 text-violet-300 tabular-nums">
+                                <time datetime={post.date} class="w-28 shrink-0 pt-0.5 text-sm/6 text-muted-foreground tabular-nums">
                                     {formatShortDate(post.date)}
                                 </time>
                                 <span class="min-w-0 flex-1 basis-64">
-                                    <span class="block text-base/6 font-bold text-violet-50 group-hover:underline group-hover:decoration-(--a-300) group-hover:underline-offset-4">
+                                    <span class="block text-base/6 font-bold text-foreground group-hover:underline group-hover:decoration-(--a-300) group-hover:underline-offset-4">
                                         {post.title}
                                     </span>
-                                    {post.subtitle && <span class="mt-1 block text-sm/6 text-violet-300">{post.subtitle}</span>}
+                                    {post.subtitle && <span class="mt-1 block text-sm/6 text-muted-foreground">{post.subtitle}</span>}
                                 </span>
                             </a>
                         </li>
                     ))}
                 </ul>
-                {morePosts && <p class="mt-4 text-sm/6 text-violet-300">There are more. <a href="/blog" class="font-semibold text-(--a-300) underline underline-offset-4">Browse the blog</a> to find them.</p>}
-            </div>
+                {morePosts && <p class="mt-4 text-sm/6 text-muted-foreground">There are more. <a href="/blog" class="font-semibold text-primary underline underline-offset-4">Browse the blog</a> to find them.</p>}
+            </SheetPanel>
         )
     }
 </SheetLayout>

@@ -53,7 +53,7 @@ function getStatusLabel(round: ProcessedRound): string {
     if (round.isInAssessment) return "Assessing";
     if (round.isInInterview) return "Panel";
     if (round.phase === "awaiting-results") return "Assessments complete";
-    if (round.isInResults) return "Emailing results";
+    if (round.isInResults) return "Emailing decisions";
     if (round.phase === "completed") return "Complete";
     return round.phaseInfo?.shortLabel || "Unknown";
 }
@@ -98,19 +98,19 @@ const hasRounds = allRounds && allRounds.length > 0;
                                 Status
                             </th>
                             <th class="text-left py-3 px-2 font-semibold text-violet-300 text-xs uppercase tracking-wide">
-                                Apply
+                                Application Stage
                             </th>
                             <th class="text-left py-3 px-2 font-semibold text-violet-300 text-xs uppercase tracking-wide">
                                 Capacity
                             </th>
                             <th class="text-left py-3 px-2 font-semibold text-violet-300 text-xs uppercase tracking-wide hidden md:table-cell">
-                                Application review
+                                Review Stage
                             </th>
                             <th class="text-left py-3 px-2 font-semibold text-violet-300 text-xs uppercase tracking-wide hidden md:table-cell">
-                                Panel &amp; recommendation
+                                Panel Stage
                             </th>
                             <th class="text-left py-3 px-2 font-semibold text-violet-300 text-xs uppercase tracking-wide hidden md:table-cell">
-                                Result
+                                Decision Stage
                             </th>
                         </tr>
                     </thead>

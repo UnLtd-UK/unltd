@@ -19,6 +19,7 @@ import {
   type RoundGroup,
   upcomingGroups,
 } from "@lib/awards"
+import { Terms } from "@/components/glossary/terms"
 import { cn } from "@lib/utils"
 import { watchScrollFade } from "@lib/scroll-fade"
 import { currentTime, formatShortDate, londonDay as dayOf } from "@lib/site-status"
@@ -121,11 +122,11 @@ function AwardsCount({ awards, onPick }: { awards: Award[]; onPick?: () => void 
       >
         <MedalIcon aria-hidden="true" weight="fill" className="size-3 shrink-0 text-primary" />
         <span className="underline decoration-white/40 decoration-dotted underline-offset-4 transition-colors group-hover/count:text-foreground group-hover/count:decoration-foreground">
-          {plural(awards.length, "award")}
+          {plural(awards.length, "Award")}
         </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-80">
-        <p className="font-semibold">{plural(awards.length, "award")} in this round</p>
+        <p className="font-semibold">{plural(awards.length, "Award")} in this Round</p>
         <ul className="mt-1.5 flex flex-col gap-1.5">
           {awards.map((award) => (
             <li key={award.id} className="flex flex-col">
@@ -185,7 +186,7 @@ function RoundsWidget({
   if (shown.length === 0) {
     return (
       <p className="rounded-2xl border border-white/10 bg-violet-990 px-5 py-6 text-sm text-muted-foreground">
-        No rounds are open or planned right now.
+        <Terms>No Rounds are open or planned right now.</Terms>
       </p>
     )
   }
@@ -301,7 +302,7 @@ function RoundsWidget({
                       type="button"
                       data-opens-round
                       onClick={() => onSelect(round.slug)}
-                      aria-label={`${roundTitle(round)} round: see its awards`}
+                      aria-label={`${roundTitle(round)} Round: see its Awards`}
                       className="absolute inset-0 cursor-pointer rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50"
                     />
                   )}
@@ -313,7 +314,15 @@ function RoundsWidget({
                   >
                     <div className="flex min-w-0 flex-col gap-0.5">
                       <span className="font-heading text-sm leading-tight font-semibold text-balance">
-                        {roundTitle(round)} round
+                        <Terms
+                          passive
+                          mention={{
+                            className: "pointer-events-auto",
+                            ...(onSelect && { "data-opens-round": true, onClick: () => onSelect(round.slug) }),
+                          }}
+                        >
+                          {roundTitle(round)} Round
+                        </Terms>
                       </span>
                       <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                         {urgency !== "normal" && (
@@ -413,19 +422,14 @@ function RoundsWidget({
                   aria-hidden="true"
                   className={cn("h-3 w-5 rounded-sm border", STAGES[id].solid)}
                 />
-                {STAGES[id].label}
+                <Terms>{STAGES[id].label}</Terms>
               </li>
             ))}
             {/* How a stage is drawn, as on the full timeline: only the states there are to be seen */}
+            <li aria-hidden="true" className="-mt-1.5 basis-full" />
             {STATE_KEY.filter(({ progress }) => present.has(progress)).map(
-              ({ label, swatch }, i) => (
+              ({ label, swatch }) => (
                 <li key={label} className="flex items-center gap-1.5">
-                  {i === 0 && (
-                    <span
-                      aria-hidden="true"
-                      className="mr-1.5 hidden h-4 w-px bg-white/15 sm:block"
-                    />
-                  )}
                   <span aria-hidden="true" className={cn("h-3 w-5 rounded-sm border", swatch)} />
                   {label}
                 </li>
@@ -451,7 +455,7 @@ function RoundsWidget({
             }}
             className="group/full inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] py-1 pr-2.5 pl-3 text-xs font-medium outline-none transition-colors hover:border-primary/60 hover:bg-white/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            {timelineHere ? "See the full timeline" : "Go to awards page"}
+            {timelineHere ? "See the full timeline" : "Go to Awards page"}
             {/* Down on the awards page, where the timeline is further down the page */}
             {timelineHere ? (
               <ArrowDownIcon

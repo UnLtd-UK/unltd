@@ -3,7 +3,9 @@ import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check"
 import { useId, useState } from "react"
 
 import { StageDetails } from "./application-stages"
+import { stageOf } from "./timeline-stages"
 import { ROUND_PHASES, getRoundPhase, type AwardRound } from "@/lib/awards"
+import { Terms } from "@/components/glossary/terms"
 import { cn } from "@/lib/utils"
 
 // Where a round is on its journey: taking applications, then review, a panel and the result. It
@@ -59,10 +61,9 @@ export function RoundProgress({ round }: { round: AwardRound }) {
                     />
                   )}
                   <span className="flex-1">
-                    <span className="hidden @2xl:inline">{step.title}</span>
-                    <span className="@2xl:hidden">{["Apply", "Review", "Panel", "Result"][i]}</span>
+                    {stageOf(step.id).label}
                     <span className="sr-only">
-                      {done ? ", done" : here ? ", where this round is now" : ""}
+                      {done ? ", done" : here ? ", where this Round is now" : ""}
                     </span>
                   </span>
                   <CaretDownIcon
@@ -79,16 +80,16 @@ export function RoundProgress({ round }: { round: AwardRound }) {
         })}
       </ol>
       <p className="text-xs text-muted-foreground">
-        <span className="font-medium text-foreground">{phase.text}.</span>{" "}
-        {phase.done ? "" : `${active.summary}. `}
-        {!shown && "Select a stage to see what happens in it."}
+        <span className="font-medium text-foreground"><Terms>{phase.text}.</Terms></span>{" "}
+        <Terms>{phase.done ? "" : `${active.summary}. `}</Terms>
+        {!shown && "Select a Round Stage to see what happens in it."}
       </p>
       <div id={panelId} hidden={!shown}>
         {shown && (
           <div className="flex flex-col gap-3 rounded-lg bg-muted/60 p-3.5">
             <div className="flex flex-col leading-tight">
-              <span className="font-heading text-sm font-semibold">{shown.title}</span>
-              <span className="text-xs text-muted-foreground">{shown.tagline}</span>
+              <span className="font-heading text-sm font-semibold"><Terms>{stageOf(shown.id).label}</Terms></span>
+              <span className="text-xs text-muted-foreground"><Terms>{shown.tagline}</Terms></span>
             </div>
             <StageDetails step={shown} />
           </div>

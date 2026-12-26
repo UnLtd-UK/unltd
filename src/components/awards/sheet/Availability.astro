@@ -2,9 +2,8 @@
 // When something can be applied for, near the top of a programme's, grant's or award's sheet: open until
 // a day, opening on a day, or not planned. A programme or grant is applied for through its awards, so it
 // takes the rounds of all of them. The rounds are the ones read when the site was built (the site shell);
-// the sentence is checked again in the browser (see the script), so it is right on the day. "Learn more"
-// goes to the sheet's Awards tab, when it has one.
-import PhosphorIcon from "@components/PhosphorIcon.astro";
+// the sentence is checked again in the browser (see the script), so it is right on the day. It has the dot that
+// marks open and coming up on the awards page.
 import { applyStatus, currentTime, windowsForAwards, type ApplyWindow } from "@lib/site-status";
 import { loadSiteShell } from "@lib/site-shell";
 
@@ -13,37 +12,30 @@ interface Props {
     awardSlugs?: string[];
     /** Or the windows themselves, for a round, which is one window of its own and not every round its awards are in. */
     windows?: ApplyWindow[];
-    /** Whether the sheet has an Awards tab to send "Learn more" to. */
-    awardsTab?: boolean;
     /** When a programme ends: from then on it no longer takes applications, whatever its rounds say. */
     closesAt?: string;
 }
 
-const { awardSlugs = [], awardsTab = false, closesAt, windows: given } = Astro.props;
+const { awardSlugs = [], closesAt, windows: given } = Astro.props;
 
 const windows = given ?? windowsForAwards((await loadSiteShell(Astro)).status.rounds, awardSlugs);
-const statusText = (now: Date) =>
-    closesAt && now >= new Date(closesAt) ? "No longer accepting applications" : applyStatus(windows, now).text;
-const initial = statusText(currentTime());
+const now = currentTime();
+const initial = applyStatus(closesAt && now >= new Date(closesAt) ? [] : windows, now);
+const ended = Boolean(closesAt && now >= new Date(closesAt));
 const data = JSON.stringify(windows);
 ---
 
-<apply-status data-windows={data} data-closes-at={closesAt} class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm/6">
-    <span class="inline-flex items-center gap-2 font-semibold text-violet-50">
-        <PhosphorIcon name="calendar-blank" weight="bold" class="shrink-0 text-base text-(--a-300)" />
-        <span data-text>{initial}</span>
-    </span>
-    {
-        awardsTab && (
-            <button
-                type="button"
-                data-tab-target="awards"
-                class="cursor-pointer text-violet-200 underline decoration-(--a-400) underline-offset-4 hover:text-violet-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--a-300)"
-            >
-                Learn more
-            </button>
-        )
-    }
+<apply-status
+    data-windows={data}
+    data-closes-at={closesAt}
+    data-kind={initial.kind}
+    class="group/apply flex items-center gap-2 text-sm font-semibold text-muted-foreground data-[kind=open]:text-emerald-300"
+>
+    <span
+        aria-hidden="true"
+        class="size-2 shrink-0 rounded-full bg-muted-foreground/50 group-data-[kind=open]/apply:bg-emerald-500 group-data-[kind=upcoming]/apply:bg-amber-500"
+    ></span>
+    <span data-text>{ended ? "No longer accepting applications" : initial.text}</span>
 </apply-status>
 
 <script>
@@ -57,8 +49,10 @@ const data = JSON.stringify(windows);
                 const windows = JSON.parse(this.dataset.windows ?? "[]") as ApplyWindow[];
                 const now = currentTime();
                 const closesAt = this.dataset.closesAt;
-                text.textContent =
-                    closesAt && now >= new Date(closesAt) ? "No longer accepting applications" : applyStatus(windows, now).text;
+                const ended = Boolean(closesAt && now >= new Date(closesAt));
+                const status = applyStatus(ended ? [] : windows, now);
+                this.dataset.kind = status.kind;
+                text.textContent = ended ? "No longer accepting applications" : status.text;
             } catch {
                 // The sentence the server wrote stays
             }

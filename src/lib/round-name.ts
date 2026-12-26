@@ -2,11 +2,11 @@
 // its awards have in common. Pure and free of imports, so it can be used wherever rounds are shown (the
 // status bar, and the awards page), at build time or in the Worker.
 //
-//   Winter 2027 round
-//   Winter–Spring 2027 round                                     (it opens in one season and closes in another)
-//   Starting Up | Winter 2027 round                              (the awards share a grant)
-//   Community Climate Action | Winter 2027 round                 (the awards share a programme)
-//   Community Climate Action Starting Up | Winter 2027 round    (they share both, which is one award)
+//   Winter 2027 Round
+//   Winter–Spring 2027 Round                                     (it opens in one season and closes in another)
+//   Starting Up | Winter 2027 Round                              (the awards share a grant)
+//   Community Climate Action | Winter 2027 Round                 (the awards share a programme)
+//   Community Climate Action Starting Up | Winter 2027 Round    (they share both, which is one award)
 
 /** What of an award decides a round's name. An `Award` (data/awards.ts) can be passed as it is. */
 export interface RoundNameAward {
@@ -57,14 +57,14 @@ export function seasonsOf(opens: Date | string, closes?: Date | string): string 
 
 /**
  * The name of a round from when it opens and closes and its awards. It is always named for its season or
- * seasons ("Winter 2027 round"). When all of its awards have the same programme, the programme's name comes
- * first, and the same for the grant's: "Community Climate Action Starting Up | Winter 2027 round" (in the
+ * seasons ("Winter 2027 Round"). When all of its awards have the same programme, the programme's name comes
+ * first, and the same for the grant's: "Community Climate Action Starting Up | Winter 2027 Round" (in the
  * order of an award's name, see names.ts).
  */
 export function roundName(opens: Date | string, awards: RoundNameAward[] = [], closes?: Date | string): string {
   const grant = shared(awards.map((award) => award.grantTitle));
   const programme = shared(awards.map((award) => award.programme.name));
   const what = [programme, grant].filter(Boolean).join(" ");
-  const when = `${seasonsOf(opens, closes)} round`;
+  const when = `${seasonsOf(opens, closes)} Round`;
   return what ? `${what} | ${when}` : when;
 }

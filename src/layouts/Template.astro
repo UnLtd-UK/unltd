@@ -7,7 +7,7 @@ import { loadSiteShell, withNavigationIcons } from "@lib/site-shell";
 
 const {
     name = "UnLtd",
-    description = "Funding and support for social entrepreneurs",
+    description = "Funding and support for Social Entrepreneurs",
     theme = palette["UnLtd"],
     noindex = false,
     hideFloatingBanner = false,
@@ -18,6 +18,8 @@ import Footer from "@components/Footer.astro";
 import Header from "@components/ui/Header.jsx";
 import SiteStatus from "@components/SiteStatus.astro";
 import Sheet from "@components/awards/sheet/Sheet.astro";
+import TermCards from "@components/awards/term-cards";
+import Glossary from "@components/glossary/Glossary.astro";
 import PreviewNotice from "@components/dev/PreviewNotice.astro";
 import { includeDrafts } from "@lib/drafts-mode";
 import { pretendDate } from "@lib/site-status";
@@ -105,5 +107,8 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
                 <Sheet />
             </div>
         )}
+        <!-- What the key terms mean, wherever one is pointed at, and the cards that say more (the awards page has its own) -->
+        {!hasSheet && <TermCards client:idle />}
+        <Glossary />
     </body>
 </html>

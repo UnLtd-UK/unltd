@@ -1,5 +1,7 @@
 ---
-// One bar at the top of every page for everything worth knowing right now. Closed, it is two lanes, each
+// One bar at the top of every page for everything worth knowing right now. What it says
+// lines up with the page's content (the logo above all), so the pill behind it is a little wider than that, by
+// 1rem at each side. Its ends are round, like the logo's, and stay so as it opens. Closed, it is two lanes, each
 // a tile and two lines: what can be applied for (the most pressing round, with its date) and what is
 // new (whichever promoted thing opens soonest). Open,
 // it grows into a panel with every round on a shared timeline (so rounds running at the same time can
@@ -53,7 +55,7 @@ const pill =
     data-showcase={showcase ? "" : undefined}
     data-rounds-count={roundCount}
     style={accentStyle}
-    class="site-status group/status relative isolate z-40 block border-b border-white/10 text-violet-50"
+    class="site-status group/status pointer-events-none relative isolate z-40 mx-auto block w-full max-w-7xl px-2 pt-3 text-violet-50 lg:px-4"
 >
     <script is:inline type="application/json" data-status set:html={data} />
 
@@ -65,23 +67,22 @@ const pill =
     >
     </div>
 
-    <!-- The bar's own background, above the scrim, so that only the page is dimmed -->
-    <div aria-hidden="true" class="absolute inset-0 bg-violet-975"></div>
-
-    <!-- The sheet's glow: the colour at the top right, a deeper shade at the bottom left, fading out downwards -->
-    <div
-        aria-hidden="true"
-        class="absolute inset-0"
-        style="background: radial-gradient(40rem 22rem at 100% -10%, color-mix(in oklab, var(--a-500) 30%, transparent), transparent 70%), radial-gradient(30rem 16rem at -5% 100%, color-mix(in oklab, var(--a-800) 45%, transparent), transparent 70%); mask-image: linear-gradient(to bottom, #000 60%, transparent)"
-    >
-    </div>
-
     <!-- Icons the script can't draw itself, rendered here as SVG -->
     <template data-arrow><PhosphorIcon name="arrow-right" weight="bold" /></template>
     <template data-calendar><PhosphorIcon name="calendar-blank" weight="bold" /></template>
-    <section aria-label="Applications and news" class="relative">
+
+    <!-- The pill. Its corners are a little more than half its height when closed, so its ends are fully round. It has its own background, above the scrim, so that only the page is dimmed. -->
+    <section aria-label="Applications and news" class="pointer-events-auto relative isolate overflow-hidden rounded-4xl border border-white/15 bg-violet-975">
+        <!-- The sheet's glow: the colour at the top right, a deeper shade at the bottom left, fading out downwards -->
+        <div
+            aria-hidden="true"
+            class="absolute inset-0 -z-10"
+            style="background: radial-gradient(40rem 22rem at 100% -10%, color-mix(in oklab, var(--a-500) 30%, transparent), transparent 70%), radial-gradient(30rem 16rem at -5% 100%, color-mix(in oklab, var(--a-800) 45%, transparent), transparent 70%); mask-image: linear-gradient(to bottom, #000 60%, transparent)"
+        >
+        </div>
+
         <!-- Two things at a glance: what can be applied for (a date tile and two lines), and what is new (two lines, ruled in its own colour) -->
-        <div class="mx-auto flex min-h-14 max-w-7xl items-center gap-x-4 px-4 py-2 sm:px-6 lg:px-8">
+        <div class="flex min-h-14.5 items-center gap-x-4 px-[calc(1rem-1px)] py-2">
             <!-- Applications: filled in by the script; before then it says what the bar is for -->
             <div data-lead class="flex min-w-0 flex-1 items-center gap-3 text-sm">
                 <span class="font-semibold text-violet-50">Award applications</span>
@@ -112,7 +113,7 @@ const pill =
         <!-- Opens by growing from nothing to the height its content needs (see the styles below) -->
         <div data-panel id="site-status-panel" class="site-status-panel grid">
             <div class="min-h-0 overflow-hidden" data-inner inert>
-                <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div class="px-[calc(1rem-1px)]">
                     <div data-grid class="grid gap-x-12 gap-y-12 pt-8 pb-10">
                         <div data-rounds hidden>
                             <h2 data-rounds-heading class="text-2xl font-bold text-violet-50">Coming up</h2>
@@ -217,11 +218,11 @@ const pill =
     };
     const SECTION_HEADING = "text-2xl font-bold text-violet-50";
 
-    // The card's eyebrow, like "Award grant" above a drawer's title: it says what is new, and the name below says which
+    // The card's eyebrow, like "Award Grant" above a drawer's title: it says what is new, and the name below says which
     const KIND_LABEL: Record<ShowcaseItem["kind"], string> = {
-        programme: "New programme",
-        grant: "New grant",
-        award: "New award",
+        programme: "New Programme",
+        grant: "New Grant",
+        award: "New Award",
     };
     const SHEET_ATTRIBUTE: Record<ShowcaseItem["kind"], string> = {
         programme: "data-programme-sheet",
@@ -319,9 +320,9 @@ const pill =
 
         // A small calendar tile: a band on top that says what, and below it the day
         #tile(bandClass: string, band: string, body: string) {
-            return `<span aria-hidden="true" class="flex w-10 shrink-0 flex-col overflow-hidden rounded-lg bg-white/5 text-center ring-1 ring-white/15">
-                <span class="${bandClass} py-px text-[0.625rem]/4 font-bold text-violet-950">${escapeHtml(band)}</span>
-                <span class="flex flex-1 items-center justify-center py-0.5 text-base/5 font-extrabold text-violet-50">${body}</span>
+            return `<span aria-hidden="true" class="flex w-8 shrink-0 flex-col overflow-hidden rounded-md bg-white/5 text-center ring-1 ring-white/15">
+                <span class="${bandClass} text-[0.625rem]/3.5 font-bold text-violet-950">${escapeHtml(band)}</span>
+                <span class="flex flex-1 items-center justify-center text-sm/5 font-extrabold text-violet-50">${body}</span>
             </span>`;
         }
 
@@ -342,10 +343,10 @@ const pill =
             } else {
                 // Say so, rather than leaving the bar to look as though it has not loaded
                 const calendar = this.querySelector<HTMLTemplateElement>("template[data-calendar]")!.innerHTML;
-                this.#lead.innerHTML = `<span aria-hidden="true" class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-white/5 text-lg text-violet-300 ring-1 ring-white/15">${calendar}</span>
+                this.#lead.innerHTML = `<span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/5 text-base text-violet-300 ring-1 ring-white/15">${calendar}</span>
                     <span class="min-w-0">
                         <span class="block text-xs/4 text-violet-300">Award applications</span>
-                        <span class="block truncate text-sm/5 font-semibold">${hasRounds ? "No round is open right now" : "No rounds are open or planned right now"}</span>
+                        <span class="block truncate text-sm/5 font-semibold">${hasRounds ? "No Round is open right now" : "No Rounds are open or planned right now"}</span>
                     </span>`;
             }
 
@@ -368,7 +369,7 @@ const pill =
         #renderRounds(items: RoundStatusItem[]) {
             const host = this.querySelector<HTMLElement>("[data-rounds]")!;
             const open = items.filter((item) => item.state === "open").length;
-            host.querySelector("[data-rounds-heading]")!.textContent = open > 0 ? `${plural(open, "round")} open for applications` : "Coming up";
+            host.querySelector("[data-rounds-heading]")!.textContent = open > 0 ? `${plural(open, "Round")} open for applications` : "Coming up";
             host.hidden = false;
         }
 
@@ -421,7 +422,7 @@ const pill =
             const rounds = Math.max(0, this.#rounds - (this.#hasLead ? 1 : 0));
             const news = Math.max(0, this.#showcase.length - (this.#inBar ? 1 : 0));
             const more = rounds + news;
-            this.#label.textContent = more === 0 ? "Details" : news === 0 ? `${more} more ${more === 1 ? "round" : "rounds"}` : `${more} more`;
+            this.#label.textContent = more === 0 ? "Details" : news === 0 ? `${more} more ${more === 1 ? "Round" : "Rounds"}` : `${more} more`;
             this.#label.classList.toggle("max-sm:sr-only", more === 0);
         }
 

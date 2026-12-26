@@ -92,6 +92,10 @@ export function londonDay(value: Date | string): number {
 const shortDate = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" });
 export const formatShortDate = (value: Date | string) => shortDate.format(new Date(value));
 
+const dayTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+/** "6 Jan, 09:00", on London's clock. */
+export const dayAndTime = (value: Date | string) => dayTime.format(new Date(value));
+
 const dateTile = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" });
 
 /** The parts of a date for a calendar tile, on the London calendar. */
@@ -145,8 +149,8 @@ export function applyStatus(windows: ApplyWindow[], now: Date = currentTime()): 
   const closes = formatShortDate(next.window.closes);
   const opens = formatShortDate(next.window.opens);
   return next.open
-    ? { kind: "open", text: `Applications are open until ${closes}`, short: `Open until ${closes}` }
-    : { kind: "upcoming", text: `Applications open ${opens}`, short: `Opens ${opens}` };
+    ? { kind: "open", text: `Applications are open until ${dayAndTime(next.window.closes)}`, short: `Open until ${closes}` }
+    : { kind: "upcoming", text: `Applications open ${dayAndTime(next.window.opens)}`, short: `Opens ${opens}` };
 }
 
 /**

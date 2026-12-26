@@ -6,23 +6,31 @@
 // `note` is said under the comparison's summary, and `empty` is what a column
 // that doesn't have a criterion says in its place (N/A by default).
 import PhosphorIcon from "@components/PhosphorIcon.astro";
+import { CARD_LINK } from "@components/awards/sheet-link";
 import type { CompareColumn } from "@lib/criteria-compare";
 
 interface Props {
     current: string;
     columns: CompareColumn[];
+    /** What the others are: "another Award". */
+    what: string;
     note?: string;
     empty?: string;
 }
 
-const { current, columns, note, empty } = Astro.props;
+const { current, columns, what, note, empty } = Astro.props;
 ---
 
 <criteria-compare class="group/cmp block" data-current={current} data-columns={JSON.stringify(columns)} data-note={note} data-empty={empty}>
-    <div data-compare-controls hidden class="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3">
-        <p id="compare-label" class="text-base font-bold text-violet-50">Compare with</p>
-        <div data-compare-chips role="group" aria-labelledby="compare-label" class="flex flex-wrap gap-2"></div>
-    </div>
+    <!-- Folded away until it is wanted, so that the criteria come first -->
+    <details data-compare-controls hidden class="group/with mb-6">
+        <summary class:list={[CARD_LINK, "flex cursor-pointer list-none items-center gap-2.5 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden"]}>
+            <PhosphorIcon name="columns" weight="fill" class="shrink-0 text-lg text-primary" />
+            <span id="compare-label" class="flex-1">Compare with {what}</span>
+            <PhosphorIcon name="caret-down" weight="bold" class="shrink-0 text-muted-foreground transition-transform group-open/with:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div data-compare-chips role="group" aria-labelledby="compare-label" class="flex flex-wrap gap-2 pt-3"></div>
+    </details>
     <div data-compare-output hidden></div>
     <div data-compare-default><slot /></div>
     <template data-icon="check"><PhosphorIcon name="check" weight="bold" class="mt-1 shrink-0" /></template>

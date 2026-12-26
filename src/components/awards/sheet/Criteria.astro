@@ -18,32 +18,27 @@ const { id, heading, icon, rows } = Astro.props;
 const answerKind = (answer: string) => (/^yes$/i.test(answer) ? "yes" : /^no$/i.test(answer) ? "no" : "text");
 ---
 
-<article aria-labelledby={id} class="overflow-hidden rounded-2xl bg-violet-900/30 ring-1 ring-white/10">
-    <h2 id={id} class="flex items-center gap-3 border-b border-white/10 border-t-4 border-t-(--a-400) px-6 py-4 text-xl font-bold text-violet-50">
-        {icon && <PhosphorIcon name={icon} weight="fill" class="shrink-0 text-(--a-300)" />}
+<article aria-labelledby={id} class="overflow-hidden rounded-xl border bg-card">
+    <h2 id={id} class="flex items-center gap-2.5 border-b bg-muted/40 px-5 py-3.5 font-heading text-base font-bold">
+        {icon && <PhosphorIcon name={icon} weight="fill" class="shrink-0 text-primary" />}
         {heading}
     </h2>
-    <dl class="divide-y divide-white/10">
+    <dl class="divide-y">
         {
             rows.map(({ label, requirement }) => {
                 const kind = answerKind(requirement);
                 return (
-                    <div class="grid gap-2 px-6 py-3.5 @2xl:grid-cols-[minmax(0,1fr)_auto] @2xl:items-start @2xl:gap-8">
-                        <dt class="text-base/6 text-violet-100">{label}</dt>
-                        <dd class="@2xl:max-w-56 @2xl:text-right">
-                            {kind === "yes" && (
-                                <span class="inline-flex items-center gap-1.5 rounded-full bg-(--a-400)/15 px-3 py-1 text-sm font-bold text-(--a-300)">
-                                    <PhosphorIcon name="check" weight="bold" />
-                                    Yes
+                    <div class="grid gap-x-8 gap-y-1 px-5 py-3 text-sm/6 @xs:grid-cols-[minmax(0,1fr)_auto]">
+                        <dt>{label}</dt>
+                        <dd class="font-semibold @xs:max-w-44 @xs:text-right @2xl:max-w-56">
+                            {kind === "text" ? (
+                                <span class="text-primary">{requirement}</span>
+                            ) : (
+                                <span class:list={["inline-flex items-center gap-1.5", kind === "yes" ? "text-primary" : "text-muted-foreground"]}>
+                                    <PhosphorIcon name={kind === "yes" ? "check" : "x"} weight="bold" />
+                                    {kind === "yes" ? "Yes" : "No"}
                                 </span>
                             )}
-                            {kind === "no" && (
-                                <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-sm font-bold text-violet-200">
-                                    <PhosphorIcon name="x" weight="bold" />
-                                    No
-                                </span>
-                            )}
-                            {kind === "text" && <span class="text-sm/6 font-semibold text-(--a-300)">{requirement}</span>}
                         </dd>
                     </div>
                 );
