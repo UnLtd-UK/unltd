@@ -1,0 +1,295 @@
+---
+// Email preview page for the Resend Broadcasts plugin for EmDash.
+// Copy this file into src/pages/ as it is. There is nothing to edit. The plugin decides what it shows, so changes to
+// your emails appear here without copying it again.
+// Guide: https://github.com/tjsheppard/resend-broadcasts/blob/main/examples/email-preview.md
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Email preview</title>
+	</head>
+	<body>
+		<main>
+			<header>
+				<div>
+					<h1 id="title">Email preview</h1>
+					<p id="description"></p>
+				</div>
+				<div id="controls" hidden>
+					<div id="choices"></div>
+					<div class="switch" role="group" aria-label="Screen" data-switch="screen">
+						<button type="button" value="desktop">Desktop</button>
+						<button type="button" value="mobile">Mobile</button>
+					</div>
+					<div class="switch" role="group" aria-label="Mode" data-switch="mode">
+						<button type="button" value="light">Light</button>
+						<button type="button" value="dark">Dark</button>
+					</div>
+				</div>
+			</header>
+			<p id="status" role="status">Loading the email…</p>
+			<div id="stage" hidden>
+				<div id="frame">
+					<!-- No scripts, forms or new windows: the email can only be looked at. -->
+					<iframe id="email" title="Email" sandbox="allow-same-origin"></iframe>
+				</div>
+			</div>
+			<p id="note"></p>
+		</main>
+
+		<script>
+			interface Preview {
+				problem?: string;
+				title: string;
+				description: string;
+				note: string;
+				html: { light: string; dark: string };
+				choices?: { name: string; label: string; value: string; options: { label: string; value: string }[] }[];
+			}
+
+			const WIDTHS = { desktop: 720, mobile: 390 };
+			const find = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+			const stage = find("stage");
+			const frame = find("frame");
+			const iframe = find<HTMLIFrameElement>("email");
+
+			const view = {
+				screen: "desktop" as "desktop" | "mobile",
+				mode: (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") as "light" | "dark",
+			};
+			let preview: Preview | undefined;
+			let request: AbortController | undefined;
+			const resized = new ResizeObserver(() => fit());
+
+			/** Gives the email the width of the chosen screen, all of its height, and shrinks it when the window is narrower. */
+			function fit() {
+				const width = WIDTHS[view.screen];
+				const scale = Math.min(1, stage.clientWidth / width);
+				iframe.style.width = `${width}px`;
+				const height = iframe.contentDocument?.body?.offsetHeight ?? 0;
+				iframe.style.height = `${height}px`;
+				iframe.style.transform = `scale(${scale})`;
+				frame.style.width = `${width * scale}px`;
+				frame.style.height = `${height * scale}px`;
+			}
+
+			function draw() {
+				for (const button of document.querySelectorAll<HTMLButtonElement>("[data-switch] button")) {
+					const name = button.parentElement?.dataset.switch as "screen" | "mode";
+					button.setAttribute("aria-pressed", String(view[name] === button.value));
+				}
+				if (!preview) return;
+				if (iframe.srcdoc !== preview.html[view.mode]) iframe.srcdoc = preview.html[view.mode];
+				fit();
+			}
+
+			function showProblem(text: string) {
+				preview = undefined;
+				stage.hidden = find("controls").hidden = true;
+				find("note").textContent = "";
+				find("status").textContent = text;
+				find("status").hidden = false;
+			}
+
+			/** Dropdowns the plugin asks for. Picking an option loads the email again with that choice in the address. */
+			function drawChoices(choices: NonNullable<Preview["choices"]>) {
+				if (find("choices").childElementCount > 0) return;
+				for (const choice of choices) {
+					const label = document.createElement("label");
+					const select = document.createElement("select");
+					for (const option of choice.options) {
+						select.add(new Option(option.label, option.value, false, option.value === choice.value));
+					}
+					select.addEventListener("change", () => {
+						const url = new URL(location.href);
+						url.searchParams.set(choice.name, select.value);
+						history.replaceState(null, "", url);
+						void load();
+					});
+					label.append(choice.label, select);
+					find("choices").append(label);
+				}
+			}
+
+			async function ask(signal: AbortSignal): Promise<Preview | string> {
+				const query = new URLSearchParams(location.search);
+				const plugin = query.get("plugin");
+				if (!plugin) return "Open this page from Preview email on an entry, or from the Appearance tab of Broadcasts.";
+				query.delete("plugin");
+				const response = await fetch(`/_emdash/api/plugins/${encodeURIComponent(plugin)}/preview?${query}`, {
+					headers: { "X-EmDash-Request": "1" },
+					signal,
+				});
+				if (response.status === 401) return "Sign in to EmDash, then reload this page.";
+				if (response.status === 403) return "Your EmDash account does not have permission to preview emails.";
+				if (response.status === 404) return "The Resend Broadcasts plugin is switched off or not installed.";
+				if (!response.ok) throw new Error(`The plugin answered ${response.status}`);
+				const { data } = (await response.json()) as { data: Preview };
+				return data.problem ?? data;
+			}
+
+			async function load() {
+				request?.abort();
+				const current = (request = new AbortController());
+				try {
+					const answer = await ask(current.signal);
+					if (current.signal.aborted) return;
+					if (typeof answer === "string") return showProblem(answer);
+					preview = answer;
+					find("title").textContent = answer.title;
+					find("description").textContent = answer.description;
+					find("note").textContent = answer.note;
+					document.title = `${answer.title} · Email preview`;
+					drawChoices(answer.choices ?? []);
+					find("status").hidden = true;
+					stage.hidden = find("controls").hidden = false;
+					draw();
+				} catch (error) {
+					if (current.signal.aborted) return;
+					console.error(error);
+					showProblem("The email could not be loaded. Reload the page to try again.");
+				}
+			}
+
+			iframe.addEventListener("load", () => {
+				const email = iframe.contentDocument;
+				if (!email?.body) return;
+				for (const link of email.links) link.tabIndex = -1;
+				// Follows the email as its pictures load.
+				resized.disconnect();
+				resized.observe(stage);
+				resized.observe(email.body);
+				fit();
+			});
+			for (const button of document.querySelectorAll<HTMLButtonElement>("[data-switch] button")) {
+				button.addEventListener("click", () => {
+					Object.assign(view, { [button.parentElement?.dataset.switch ?? ""]: button.value });
+					draw();
+				});
+			}
+			draw();
+			void load();
+		</script>
+
+		<style is:global>
+			:root {
+				color-scheme: light dark;
+				--text: light-dark(#18181b, #fafafa);
+				--muted: light-dark(#52525c, #a1a1aa);
+				--line: light-dark(#d4d4d8, #3f3f46);
+				--page: light-dark(#ffffff, #18181b);
+				--raised: light-dark(#f4f4f5, #27272a);
+			}
+			* {
+				box-sizing: border-box;
+			}
+			body {
+				margin: 0;
+				background: var(--page);
+				color: var(--text);
+				font: 15px/1.5 system-ui, sans-serif;
+			}
+			main {
+				max-width: 920px;
+				margin: 0 auto;
+				padding: 32px 20px 48px;
+			}
+			header,
+			#controls,
+			#choices {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: end;
+				gap: 12px;
+			}
+			header {
+				justify-content: space-between;
+				gap: 16px 24px;
+				margin-bottom: 24px;
+			}
+			h1,
+			p {
+				margin: 0;
+				overflow-wrap: anywhere;
+			}
+			h1 {
+				font-size: 20px;
+				line-height: 1.3;
+			}
+			#description,
+			#note {
+				color: var(--muted);
+			}
+			#note {
+				margin-top: 16px;
+				font-size: 14px;
+			}
+			label {
+				display: grid;
+				gap: 4px;
+				color: var(--muted);
+				font-size: 13px;
+			}
+			select,
+			.switch {
+				height: 36px;
+				border: 1px solid var(--line);
+				border-radius: 8px;
+				background: var(--page);
+				color: var(--text);
+			}
+			select {
+				padding: 0 8px;
+				font: inherit;
+				font-size: 14px;
+			}
+			.switch {
+				display: flex;
+				padding: 2px;
+			}
+			.switch button {
+				padding: 0 12px;
+				border: 0;
+				border-radius: 6px;
+				background: none;
+				color: var(--muted);
+				font: inherit;
+				font-size: 14px;
+				cursor: pointer;
+			}
+			.switch button[aria-pressed="true"] {
+				background: var(--raised);
+				color: var(--text);
+				font-weight: 600;
+			}
+			:focus-visible {
+				outline: 2px solid light-dark(#155dfc, #51a2ff);
+				outline-offset: 2px;
+			}
+			#stage {
+				overflow: hidden;
+			}
+			#frame {
+				margin: 0 auto;
+				overflow: hidden;
+				border-radius: 12px;
+				box-shadow: inset 0 0 0 1px var(--line);
+			}
+			#email {
+				display: block;
+				border: 0;
+				transform-origin: 0 0;
+			}
+			/* EmDash's edit bar would cover the email, and there is nothing to edit here. */
+			#emdash-toolbar,
+			[hidden] {
+				display: none !important;
+			}
+		</style>
+	</body>
+</html>
