@@ -19,6 +19,7 @@ const icons = {
 	copy: "M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z",
 	check: "M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z",
 	send: "M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z",
+	folder: "M216,72H131.31L104,44.69A15.86,15.86,0,0,0,92.69,40H40A16,16,0,0,0,24,56V200.62A15.4,15.4,0,0,0,39.38,216H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72ZM40,56H92.69l16,16H40ZM216,200H40V88H216Z",
 };
 const views = [
 	{ label: "Screen", name: "screen", options: [{ label: "Desktop", value: "desktop", icon: icons.desktop }, { label: "Mobile", value: "mobile", icon: icons.mobile }] },
@@ -104,15 +105,16 @@ const views = [
 					</div>
 				</div>
 			</main>
-			<form id="choices" aria-label="Brand" hidden>
+			<form id="choices" aria-label="Appearance" hidden>
 				<div id="groups">
 					<div id="pictures"></div>
 					<div id="options"></div>
+					<div id="texts"></div>
 				</div>
 				<div id="save">
 					<p role="status"><strong id="save-title"></strong> <span id="save-text"></span></p>
 					<div class="actions">
-						<button type="submit" id="save-button" class="primary">Save branding</button>
+						<button type="submit" id="save-button" class="primary">Save appearance</button>
 						<button type="button" id="undo" class="plain">Undo changes</button>
 					</div>
 				</div>
@@ -122,8 +124,22 @@ const views = [
 			<div id="picker-bar">
 				<h2 id="picker-title"></h2>
 				<button type="button" id="picker-close" class="plain">Close</button>
-				<input type="search" id="picker-search" placeholder="Search by file name" aria-label="Search by file name" />
+				<input type="search" id="picker-search" placeholder="Search all folders by name" aria-label="Search all folders by name" />
+				<div id="picker-place" hidden>
+					<button type="button" id="picker-back" class="plain">Main library</button>
+					<span aria-hidden="true">/</span>
+					<strong id="picker-folder"></strong>
+				</div>
 			</div>
+			<div id="picker-folders"></div>
+			<template id="folder-button">
+				<button type="button" class="folder">
+					<svg viewBox="0 0 256 256" aria-hidden="true">
+						<path d={icons.folder} />
+					</svg>
+					<span></span>
+				</button>
+			</template>
 			<div id="picker-files"></div>
 			<p id="picker-status" role="status"></p>
 			<button type="button" id="picker-more" class="plain" hidden>Show more</button>
@@ -131,7 +147,7 @@ const views = [
 
 		<script>
 			/** The plugin version that last changed this file. The plugin says so when it comes with a newer one. */
-			const PAGE_VERSION = "0.14.0";
+			const PAGE_VERSION = "0.15.0";
 
 			interface Option {
 				label: string;
@@ -149,6 +165,20 @@ const views = [
 				value: string;
 				saved: string;
 			}
+			/** Words to type. `placeholder` is what the emails say without them. */
+			interface TextField {
+				name: string;
+				label: string;
+				help: string;
+				placeholder: string;
+				maxLength: number;
+				value: string;
+				saved: string;
+			}
+			interface Folder {
+				id: string;
+				name: string;
+			}
 			interface Preview {
 				problem?: string;
 				title: string;
@@ -159,6 +189,7 @@ const views = [
 				/** `value` is what the email shows, and `saved` is what real emails use. */
 				choices?: { name: string; label: string; value: string; saved?: string; options: Option[] }[];
 				images?: Picture[];
+				texts?: TextField[];
 				icon?: string;
 				/** The address of the reader's EmDash account. The plugin sends to no other. */
 				sendTo?: string;
@@ -306,32 +337,89 @@ const views = [
 
 			const picker = find<HTMLDialogElement>("picker");
 			let picking: Picture | undefined;
+			/** The folder that is open, or nothing in the main library. */
+			let folder: Folder | undefined;
 			let listing: AbortController | undefined;
 			let nextFiles: string | undefined;
 
 			function openPicker(picture: Picture) {
 				picking = picture;
+				folder = undefined;
 				find("picker-title").textContent = `Choose your ${picture.label.toLowerCase()}`;
 				find<HTMLInputElement>("picker-search").value = "";
 				picker.showModal();
 				void listFiles();
 			}
 
-			/** Only the kinds of picture that every email app can show. */
+			async function media<T>(path: string, signal: AbortSignal): Promise<{ items: T[]; nextCursor?: string }> {
+				const response = await fetch(`/_emdash/api/media${path}`, { headers: { "X-EmDash-Request": "1" }, signal });
+				if (!response.ok) throw new Error(`The media library answered ${response.status}`);
+				return ((await response.json()) as { data: { items: T[]; nextCursor?: string } }).data;
+			}
+
+			/** All folders, or the ones with this in their name. */
+			async function listFolders(search: string, signal: AbortSignal): Promise<Folder[]> {
+				const folders: Folder[] = [];
+				const query = new URLSearchParams({ limit: "100" });
+				if (search) query.set("q", search);
+				for (;;) {
+					const { items, nextCursor } = await media<Folder>(`/folders?${query}`, signal);
+					folders.push(...items);
+					if (!nextCursor) return folders;
+					query.set("cursor", nextCursor);
+				}
+			}
+
+			function drawFolders(folders: Folder[]) {
+				const buttons = folders.map((item) => {
+					const button = find<HTMLTemplateElement>("folder-button").content.firstElementChild!.cloneNode(true) as HTMLButtonElement;
+					button.querySelector("span")!.textContent = button.title = item.name;
+					button.dataset.folder = item.id;
+					button.addEventListener("click", () => void openFolder(item));
+					return button;
+				});
+				find("picker-folders").replaceChildren(...buttons);
+			}
+
+			/** Opens a folder, or the main library without one. The button that was pressed goes away, so the focus moves along. */
+			async function openFolder(next?: Folder) {
+				const left = folder;
+				folder = next;
+				find<HTMLInputElement>("picker-search").value = "";
+				const listed = listFiles();
+				picker.scrollTop = 0;
+				find(next ? "picker-back" : "picker-close").focus();
+				await listed;
+				if (next || document.activeElement !== find("picker-close")) return;
+				find("picker-folders").querySelector<HTMLButtonElement>(`[data-folder="${CSS.escape(left?.id ?? "")}"]`)?.focus();
+			}
+
+			/**
+			 * The open folder, the way EmDash shows it: the main library has the folders and the files in none of them, and a
+			 * search looks everywhere. Only the kinds of picture that every email app can show are listed.
+			 */
 			async function listFiles(more = false) {
 				listing?.abort();
 				const { signal } = (listing = new AbortController());
 				const search = find<HTMLInputElement>("picker-search").value.trim();
 				const query = new URLSearchParams({ mimeType: "image/png,image/jpeg", limit: "48" });
 				if (search) query.set("q", search);
+				else query.set("folderId", folder?.id ?? "unfiled");
 				if (more && nextFiles) query.set("cursor", nextFiles);
-				if (!more) find("picker-files").replaceChildren();
+				if (!more) {
+					find("picker-files").replaceChildren();
+					drawFolders([]);
+				}
+				find("picker-place").hidden = !folder || search !== "";
+				find("picker-folder").textContent = folder?.name ?? "";
 				find("picker-more").hidden = true;
 				find("picker-status").textContent = "Loading…";
 				try {
-					const response = await fetch(`/_emdash/api/media?${query}`, { headers: { "X-EmDash-Request": "1" }, signal });
-					if (!response.ok) throw new Error(`The media library answered ${response.status}`);
-					const { data } = (await response.json()) as { data: { items: { url: string; filename: string }[]; nextCursor?: string } };
+					const [data, folders] = await Promise.all([
+						media<{ url: string; filename: string }>(`?${query}`, signal),
+						more || (folder && !search) ? null : listFolders(search, signal),
+					]);
+					if (folders) drawFolders(folders);
 					for (const file of data.items) {
 						const name = document.createElement("span");
 						const image = document.createElement("img");
@@ -349,7 +437,8 @@ const views = [
 					}
 					nextFiles = data.nextCursor;
 					find("picker-more").hidden = !nextFiles;
-					find("picker-status").textContent = `${find("picker-files").childElementCount ? "Not here?" : "No PNG or JPG pictures found."} Upload the picture to Media in EmDash, then open this again.`;
+					const none = search ? "No PNG or JPG pictures found." : folder ? "No PNG or JPG pictures in this folder." : "No PNG or JPG pictures outside a folder.";
+					find("picker-status").textContent = `${find("picker-files").childElementCount ? "Not here?" : none} Upload the picture to Media in EmDash, then open this again.`;
 				} catch (error) {
 					if (signal.aborted) return;
 					console.error(error);
@@ -393,7 +482,39 @@ const views = [
 				}
 			}
 
-			const fields = () => [...(preview?.choices ?? []), ...(preview?.images ?? [])];
+			/** What is typed but not saved. It stays out of the address, so that a link to this page cannot bring words of its own. */
+			const typed = new Map<string, string>();
+			let typing: ReturnType<typeof setTimeout> | undefined;
+			const wide = matchMedia("(min-width: 861px)");
+
+			function drawTexts(texts: TextField[]) {
+				for (const text of texts) {
+					let area = find<HTMLTextAreaElement>(`text-${text.name}`);
+					if (!area) {
+						const group = document.createElement("fieldset");
+						const legend = document.createElement("legend");
+						const help = document.createElement("p");
+						area = document.createElement("textarea");
+						legend.textContent = area.ariaLabel = text.label;
+						help.className = "help";
+						help.textContent = text.help;
+						help.id = `help-${text.name}`;
+						area.setAttribute("aria-describedby", help.id);
+						area.id = `text-${text.name}`;
+						area.name = text.name;
+						area.rows = 4;
+						area.maxLength = text.maxLength;
+						area.placeholder = text.placeholder;
+						// The words are at the end of the email, which is often out of sight.
+						area.addEventListener("focus", () => wide.matches && message.scrollIntoView({ block: "end" }));
+						group.append(legend, help, area);
+						find("texts").append(group);
+					}
+					if (!typed.has(text.name)) area.value = text.value;
+				}
+			}
+
+			const fields = () => [...(preview?.choices ?? []), ...(preview?.images ?? []), ...(preview?.texts ?? [])];
 
 			/** Shows the email with this choice, which is kept in the address until it is saved. */
 			function pick(name: string, value: string) {
@@ -418,6 +539,8 @@ const views = [
 
 			/** Goes back to what is saved the next time the email loads. */
 			function forgetPicked() {
+				clearTimeout(typing);
+				typed.clear();
 				const url = new URL(location.href);
 				for (const field of fields()) url.searchParams.delete(field.name);
 				history.replaceState(null, "", url);
@@ -425,6 +548,7 @@ const views = [
 
 			async function save() {
 				const body = JSON.stringify(Object.fromEntries(new FormData(form)));
+				clearTimeout(typing);
 				request?.abort();
 				find("groups").inert = true;
 				find<HTMLButtonElement>("save-button").disabled = true;
@@ -441,7 +565,7 @@ const views = [
 				await load();
 				find("groups").inert = false;
 				if (problem) drawSave("Not saved.", problem);
-				else drawSave("Saved.", "New emails use these choices. Broadcasts that are already scheduled keep the look they had. Reload EmDash to see the choices there.");
+				else drawSave("Saved.", "New emails use these choices. Broadcasts that are already scheduled keep the look they had.");
 			}
 
 			/** The button names the address, so it is clear where the email goes. */
@@ -461,7 +585,7 @@ const views = [
 				text.textContent = await call<{ problem?: string; sentTo?: string }>("preview/send", {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify(shown),
+					body: JSON.stringify({ ...shown, ...Object.fromEntries(typed) }),
 				}).then(
 					(answer) => (typeof answer === "string" ? answer : (answer.problem ?? "Sent. It can take a minute to arrive.")),
 					(error) => (console.error(error), "Something went wrong. Check your inbox before you try again."),
@@ -497,6 +621,7 @@ const views = [
 				const query = new URLSearchParams(location.search);
 				query.delete("plugin");
 				query.set("page", PAGE_VERSION);
+				for (const [name, value] of typed) query.set(name, value);
 				const answer = await call<Preview>(`preview?${query}`, { signal });
 				return typeof answer === "string" ? answer : (answer.problem ?? answer);
 			}
@@ -513,6 +638,7 @@ const views = [
 					drawIcon(answer.icon);
 					drawPictures(answer.images ?? []);
 					drawChoices(answer.choices ?? []);
+					drawTexts(answer.texts ?? []);
 					drawSave();
 					drawSend(answer.sendTo);
 					drawUpdate(answer.update);
@@ -556,15 +682,24 @@ const views = [
 				void load();
 			});
 			form.addEventListener("change", (event) => {
+				if (event.target instanceof HTMLTextAreaElement) return;
 				const { name, value } = event.target as HTMLInputElement;
 				drawSave();
 				pick(name, value);
 			});
-			let typing: ReturnType<typeof setTimeout> | undefined;
-			find("picker-search").addEventListener("input", () => {
+			form.addEventListener("input", (event) => {
+				if (!(event.target instanceof HTMLTextAreaElement)) return;
+				typed.set(event.target.name, event.target.value);
+				drawSave();
 				clearTimeout(typing);
-				typing = setTimeout(() => void listFiles(), 250);
+				typing = setTimeout(() => void load(), 400);
 			});
+			let searching: ReturnType<typeof setTimeout> | undefined;
+			find("picker-search").addEventListener("input", () => {
+				clearTimeout(searching);
+				searching = setTimeout(() => void listFiles(), 250);
+			});
+			find("picker-back").addEventListener("click", () => void openFolder());
 			find("picker-more").addEventListener("click", () => void listFiles(true));
 			find("picker-close").addEventListener("click", () => picker.close());
 			find("update-copy").addEventListener("click", async () => {
@@ -927,6 +1062,21 @@ const views = [
 				opacity: 0;
 				pointer-events: none;
 			}
+			textarea {
+				display: block;
+				width: 100%;
+				padding: 8px 12px;
+				border: 1px solid var(--line);
+				border-radius: 8px;
+				background: var(--recessed);
+				color: inherit;
+				font: inherit;
+				resize: vertical;
+			}
+			textarea::placeholder {
+				color: var(--muted);
+				opacity: 1;
+			}
 			.swatch,
 			.corner {
 				flex: none;
@@ -974,10 +1124,54 @@ const views = [
 				color: inherit;
 				font: inherit;
 			}
-			#picker-files {
+			#picker-place {
+				display: flex;
+				gap: 8px;
+				width: 100%;
+			}
+			#picker-place button {
+				flex: none;
+			}
+			#picker-place span {
+				color: var(--muted);
+			}
+			#picker-place strong {
+				min-width: 0;
+				font-weight: 600;
+				overflow-wrap: anywhere;
+			}
+			#picker-files,
+			#picker-folders {
 				display: grid;
 				grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
 				gap: 8px;
+			}
+			#picker-folders {
+				grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+			}
+			#picker-folders:not(:empty) {
+				margin: 2px 0 14px;
+			}
+			.folder {
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				min-width: 0;
+				height: 40px;
+				padding: 0 12px;
+				border-radius: 8px;
+				background: var(--raised);
+				box-shadow: inset 0 0 0 1px var(--line);
+				color: var(--text);
+				font-weight: 500;
+			}
+			.folder:hover {
+				background: var(--recessed);
+			}
+			.folder span {
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
 			}
 			.file {
 				min-width: 0;
@@ -1040,6 +1234,10 @@ const views = [
 				}
 				#save {
 					padding: 14px 20px 16px;
+				}
+				textarea {
+					width: calc(100% - 40px);
+					margin: 0 20px;
 				}
 				legend {
 					margin-bottom: 4px;
