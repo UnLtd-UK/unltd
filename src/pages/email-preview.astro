@@ -2,6 +2,7 @@
 // Email preview page for the Resend Broadcasts plugin for EmDash.
 // Copy this file into src/pages/ as it is. There is nothing to edit. The plugin decides what it shows, so changes to
 // your emails appear here without copying it again. When there is a newer version of this page, it tells administrators.
+// PAGE_VERSION below is the plugin version that last changed this page, so it can be lower than the one you have installed.
 // Guide: https://github.com/tjsheppard/resend-broadcasts/blob/main/examples/email-preview.md
 
 // Keeps the page out of search engines and caches. It holds nothing private itself: emails need an EmDash login.
@@ -17,6 +18,7 @@ const icons = {
 	dark: "M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z",
 	copy: "M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z",
 	check: "M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z",
+	send: "M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z",
 };
 const views = [
 	{ label: "Screen", name: "screen", options: [{ label: "Desktop", value: "desktop", icon: icons.desktop }, { label: "Mobile", value: "mobile", icon: icons.mobile }] },
@@ -80,6 +82,15 @@ const views = [
 				<p id="status" role="status">Loading the email…</p>
 				<div id="stage" hidden>
 					<p id="note"></p>
+					<div id="send" hidden>
+						<button type="button" id="send-button" class="secondary">
+							<svg viewBox="0 0 256 256" aria-hidden="true">
+								<path d={icons.send} />
+							</svg>
+							<span id="send-label"></span>
+						</button>
+						<p id="send-text" role="status"></p>
+					</div>
 					<div id="message">
 						<div id="envelope" hidden>
 							<p id="subject"></p>
@@ -119,8 +130,8 @@ const views = [
 		</dialog>
 
 		<script>
-			/** Goes up when this file changes. The plugin compares it with the version it came with. */
-			const PAGE_VERSION = 3;
+			/** The plugin version that last changed this file. The plugin says so when it comes with a newer one. */
+			const PAGE_VERSION = "0.14.0";
 
 			interface Option {
 				label: string;
@@ -149,6 +160,8 @@ const views = [
 				choices?: { name: string; label: string; value: string; saved?: string; options: Option[] }[];
 				images?: Picture[];
 				icon?: string;
+				/** The address of the reader's EmDash account. The plugin sends to no other. */
+				sendTo?: string;
 				update?: { title: string; text: string; prompt: string; guide: string };
 			}
 
@@ -431,6 +444,31 @@ const views = [
 				else drawSave("Saved.", "New emails use these choices. Broadcasts that are already scheduled keep the look they had. Reload EmDash to see the choices there.");
 			}
 
+			/** The button names the address, so it is clear where the email goes. */
+			function drawSend(address = "") {
+				find("send").hidden = !address;
+				find("send-label").textContent = `Send to ${address}`;
+				find("send-text").textContent = "";
+			}
+
+			/** Emails what is shown to the reader, with choices that are not saved yet. */
+			async function send() {
+				const button = find<HTMLButtonElement>("send-button");
+				const text = find("send-text");
+				const { plugin, ...shown } = Object.fromEntries(new URLSearchParams(location.search));
+				button.disabled = true;
+				text.textContent = "Sending…";
+				text.textContent = await call<{ problem?: string; sentTo?: string }>("preview/send", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify(shown),
+				}).then(
+					(answer) => (typeof answer === "string" ? answer : (answer.problem ?? "Sent. It can take a minute to arrive.")),
+					(error) => (console.error(error), "Something went wrong. Check your inbox before you try again."),
+				);
+				button.disabled = false;
+			}
+
 			function drawUpdate(update: Preview["update"]) {
 				find("update").hidden = !update;
 				if (!update) return;
@@ -458,7 +496,7 @@ const views = [
 			async function ask(signal: AbortSignal): Promise<Preview | string> {
 				const query = new URLSearchParams(location.search);
 				query.delete("plugin");
-				query.set("page", String(PAGE_VERSION));
+				query.set("page", PAGE_VERSION);
 				const answer = await call<Preview>(`preview?${query}`, { signal });
 				return typeof answer === "string" ? answer : (answer.problem ?? answer);
 			}
@@ -476,6 +514,7 @@ const views = [
 					drawPictures(answer.images ?? []);
 					drawChoices(answer.choices ?? []);
 					drawSave();
+					drawSend(answer.sendTo);
 					drawUpdate(answer.update);
 					find("status").hidden = true;
 					stage.hidden = find("views").hidden = false;
@@ -511,6 +550,7 @@ const views = [
 				event.preventDefault();
 				void save();
 			});
+			find("send-button").addEventListener("click", () => void send());
 			find("undo").addEventListener("click", () => {
 				forgetPicked();
 				void load();
@@ -622,6 +662,7 @@ const views = [
 			#description,
 			#note,
 			#save-text,
+			#send-text,
 			#picker-status,
 			.help,
 			#update-text {
@@ -703,7 +744,8 @@ const views = [
 				box-shadow: inset 0 0 0 1px var(--line);
 				color: var(--text);
 			}
-			.primary:disabled {
+			.primary:disabled,
+			.secondary:disabled {
 				background: var(--recessed);
 				color: var(--muted);
 				cursor: default;
@@ -743,6 +785,23 @@ const views = [
 				margin: 0 auto 16px;
 				text-align: center;
 				text-wrap: balance;
+			}
+			#send {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				justify-content: center;
+				gap: 8px 12px;
+				margin-bottom: 20px;
+				text-align: center;
+			}
+			#send-button {
+				max-width: 100%;
+			}
+			#send-label {
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
 			}
 			/* Follows the mode chosen for the email, not the one of the page. */
 			#message {
