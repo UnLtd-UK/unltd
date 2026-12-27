@@ -120,6 +120,8 @@ const views = [
 				</div>
 			</form>
 		</div>
+		<button type="button" id="about" popovertarget="about-links" hidden></button>
+		<div id="about-links" popover></div>
 		<dialog id="picker" aria-labelledby="picker-title" closedby="any">
 			<div id="picker-bar">
 				<h2 id="picker-title"></h2>
@@ -147,7 +149,7 @@ const views = [
 
 		<script>
 			/** The plugin version that last changed this file. The plugin says so when it comes with a newer one. */
-			const PAGE_VERSION = "0.15.0";
+			const PAGE_VERSION = "0.16.0";
 
 			interface Option {
 				label: string;
@@ -194,6 +196,8 @@ const views = [
 				/** The address of the reader's EmDash account. The plugin sends to no other. */
 				sendTo?: string;
 				update?: { title: string; text: string; prompt: string; guide: string };
+				/** The installed plugin. Its version can be higher than the one of this page. */
+				about?: { version: string; links: { label: string; url: string }[] };
 			}
 
 			const WIDTHS = { desktop: 720, mobile: 390 };
@@ -602,6 +606,15 @@ const views = [
 				find<HTMLAnchorElement>("update-guide").href = update.guide;
 			}
 
+			function drawAbout(about: Preview["about"]) {
+				find("about").hidden = !about;
+				if (!about) return;
+				find("about").textContent = `Version ${about.version}`;
+				find("about-links").replaceChildren(
+					...about.links.map(({ label, url }) => Object.assign(document.createElement("a"), { textContent: label, href: url, target: "_blank", rel: "noopener" })),
+				);
+			}
+
 			/** What the plugin answers, or what is wrong. */
 			async function call<T>(route: string, init: RequestInit): Promise<T | string> {
 				const plugin = new URLSearchParams(location.search).get("plugin");
@@ -623,7 +636,9 @@ const views = [
 				query.set("page", PAGE_VERSION);
 				for (const [name, value] of typed) query.set(name, value);
 				const answer = await call<Preview>(`preview?${query}`, { signal });
-				return typeof answer === "string" ? answer : (answer.problem ?? answer);
+				if (typeof answer === "string") return answer;
+				drawAbout(answer.about);
+				return answer.problem ?? answer;
 			}
 
 			async function load() {
@@ -1092,6 +1107,42 @@ const views = [
 				border-width: 2px 0 0 2px;
 			}
 
+			#about,
+			#about-links {
+				position: fixed;
+				bottom: 16px;
+				left: 16px;
+				border: 1px solid var(--line);
+				border-radius: 8px;
+				background: var(--surface);
+				color: var(--muted);
+				font-size: 12px;
+			}
+			#about {
+				height: 28px;
+				padding: 0 10px;
+			}
+			#about:hover {
+				color: var(--text);
+			}
+			#about-links {
+				inset: auto auto 52px 16px;
+				margin: 0;
+				padding: 4px;
+				box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+				font-size: 13px;
+			}
+			#about-links a {
+				display: block;
+				padding: 7px 10px;
+				border-radius: 5px;
+				color: var(--text);
+				text-decoration: none;
+			}
+			#about-links a:hover {
+				background: var(--recessed);
+			}
+
 			#picker {
 				width: min(720px, calc(100vw - 32px));
 				max-height: min(640px, calc(100dvh - 32px));
@@ -1207,6 +1258,11 @@ const views = [
 			}
 
 			@media (max-width: 860px) {
+				/* At the end of the page, where it covers nothing. */
+				#about {
+					position: static;
+					margin: 0 0 16px 16px;
+				}
 				#layout {
 					flex-direction: column-reverse;
 					align-items: stretch;
