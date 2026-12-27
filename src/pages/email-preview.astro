@@ -3,15 +3,11 @@
 // Copy this file into src/pages/ as it is. There is nothing to edit. The plugin decides what it shows, so changes to
 // your emails appear here without copying it again. When there is a newer version of this page, it tells administrators.
 // Guide: https://github.com/tjsheppard/resend-broadcasts/blob/main/examples/email-preview.md
-import { getSiteSetting } from "emdash";
 
 // Keeps the page out of search engines and caches. It holds nothing private itself: emails need an EmDash login.
 export const prerender = false;
 Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
 Astro.response.headers.set("Cache-Control", "private, no-store");
-
-// The icon from the site's own EmDash settings. The page works without one.
-const favicon = await getSiteSetting("favicon").catch(() => undefined);
 
 // Phosphor icons, https://phosphoricons.com, MIT licence.
 const icons = {
@@ -35,12 +31,11 @@ const views = [
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="robots" content="noindex, nofollow, noarchive" />
 		<title>Email preview</title>
-		{favicon?.url && <link rel="icon" href={favicon.url} type={favicon.contentType} />}
 	</head>
 	<body>
 		<header id="bar">
 			<div id="brand">
-				{favicon?.url && <img src={favicon.url} alt="" width="32" height="32" />}
+				<img id="icon" alt="" width="32" height="32" hidden />
 				<div>
 					<h1 id="title">Email preview</h1>
 					<p id="description"></p>
@@ -68,14 +63,14 @@ const views = [
 				<h2 id="update-title"></h2>
 				<p id="update-text"></p>
 				<div class="actions">
-					<button type="button" id="update-copy">
+					<button type="button" id="update-copy" class="primary">
 						<svg viewBox="0 0 256 256" aria-hidden="true">
 							<path d={icons.copy} />
 							<path d={icons.check} />
 						</svg>
 						<span>Copy for an AI assistant</span>
 					</button>
-					<a id="update-guide" target="_blank" rel="noopener">Update it yourself</a>
+					<a id="update-guide" class="plain" target="_blank" rel="noopener">Update it yourself</a>
 				</div>
 			</div>
 			<code id="update-prompt"></code>
@@ -98,12 +93,34 @@ const views = [
 					</div>
 				</div>
 			</main>
-			<form id="choices" aria-label="Brand" hidden></form>
+			<form id="choices" aria-label="Brand" hidden>
+				<div id="groups">
+					<div id="pictures"></div>
+					<div id="options"></div>
+				</div>
+				<div id="save">
+					<p role="status"><strong id="save-title"></strong> <span id="save-text"></span></p>
+					<div class="actions">
+						<button type="submit" id="save-button" class="primary">Save branding</button>
+						<button type="button" id="undo" class="plain">Undo changes</button>
+					</div>
+				</div>
+			</form>
 		</div>
+		<dialog id="picker" aria-labelledby="picker-title" closedby="any">
+			<div id="picker-bar">
+				<h2 id="picker-title"></h2>
+				<button type="button" id="picker-close" class="plain">Close</button>
+				<input type="search" id="picker-search" placeholder="Search by file name" aria-label="Search by file name" />
+			</div>
+			<div id="picker-files"></div>
+			<p id="picker-status" role="status"></p>
+			<button type="button" id="picker-more" class="plain" hidden>Show more</button>
+		</dialog>
 
 		<script>
 			/** Goes up when this file changes. The plugin compares it with the version it came with. */
-			const PAGE_VERSION = 2;
+			const PAGE_VERSION = 3;
 
 			interface Option {
 				label: string;
@@ -113,6 +130,14 @@ const views = [
 				font?: string;
 				radius?: string;
 			}
+			/** A picture from the media library. `value` and `saved` are its address, or empty. */
+			interface Picture {
+				name: string;
+				label: string;
+				help: string;
+				value: string;
+				saved: string;
+			}
 			interface Preview {
 				problem?: string;
 				title: string;
@@ -120,7 +145,10 @@ const views = [
 				note: string;
 				from?: string;
 				html: { light: string; dark: string };
-				choices?: { name: string; label: string; value: string; options: Option[] }[];
+				/** `value` is what the email shows, and `saved` is what real emails use. */
+				choices?: { name: string; label: string; value: string; saved?: string; options: Option[] }[];
+				images?: Picture[];
+				icon?: string;
 				update?: { title: string; text: string; prompt: string; guide: string };
 			}
 
@@ -130,6 +158,7 @@ const views = [
 			const message = find("message");
 			const frame = find("frame");
 			const iframe = find<HTMLIFrameElement>("email");
+			const form = find<HTMLFormElement>("choices");
 			const switches = document.querySelectorAll<HTMLButtonElement>("[data-switch] button");
 
 			const device = matchMedia("(prefers-color-scheme: dark)");
@@ -168,7 +197,7 @@ const views = [
 
 			function showProblem(text: string) {
 				preview = undefined;
-				stage.hidden = find("views").hidden = find("choices").hidden = find("update").hidden = true;
+				stage.hidden = find("views").hidden = form.hidden = find("update").hidden = true;
 				find("status").textContent = text;
 				find("status").hidden = false;
 			}
@@ -184,6 +213,18 @@ const views = [
 				find("subject").textContent = answer.title;
 				find("from").textContent = answer.from ?? "";
 				find("preheader").textContent = answer.description;
+			}
+
+			/** The site's icon, at the top of the page and in the browser tab. */
+			function drawIcon(address = "") {
+				find("icon").hidden = !address;
+				document.querySelector("link[rel=icon]")?.remove();
+				if (!address) return;
+				find<HTMLImageElement>("icon").src = address;
+				const link = document.createElement("link");
+				link.rel = "icon";
+				link.href = address;
+				document.head.append(link);
 			}
 
 			/** A picture of what an option does, next to its name. */
@@ -202,15 +243,122 @@ const views = [
 				return mark;
 			}
 
+			function textButton(text: string, className: string, onClick: () => void) {
+				const button = document.createElement("button");
+				button.type = "button";
+				button.className = className;
+				button.textContent = text;
+				button.addEventListener("click", onClick);
+				return button;
+			}
+
+			/** The logo and icon, each with buttons to choose another file or none. */
+			function drawPictures(pictures: Picture[]) {
+				const fields = pictures.map((picture) => {
+					const group = document.createElement("fieldset");
+					const legend = document.createElement("legend");
+					const help = document.createElement("p");
+					const row = document.createElement("div");
+					const input = document.createElement("input");
+					legend.textContent = picture.label;
+					help.className = "help";
+					help.textContent = picture.help;
+					row.className = "picture";
+					input.type = "hidden";
+					input.name = picture.name;
+					input.value = picture.value;
+					if (picture.value) {
+						const image = document.createElement("img");
+						image.src = picture.value;
+						image.alt = `Your ${picture.label.toLowerCase()}`;
+						row.append(image);
+					}
+					const choose = textButton(picture.value ? "Change" : "Choose from media library", "secondary", () => openPicker(picture));
+					choose.setAttribute("aria-label", `Choose ${picture.label.toLowerCase()} from media library`);
+					row.append(choose);
+					if (picture.value) {
+						const remove = textButton("Remove", "plain", () => pick(picture.name, ""));
+						remove.setAttribute("aria-label", `Remove ${picture.label.toLowerCase()}`);
+						row.append(remove);
+					}
+					group.append(legend, help, row, input);
+					return group;
+				});
+				// Drawing them again must not lose the place of someone who uses the keyboard.
+				const focused = find("pictures").contains(document.activeElement) ? document.activeElement?.closest("fieldset") : null;
+				const position = focused ? [...find("pictures").children].indexOf(focused) : -1;
+				find("pictures").replaceChildren(...fields);
+				fields[position]?.querySelector("button")?.focus();
+			}
+
+			const picker = find<HTMLDialogElement>("picker");
+			let picking: Picture | undefined;
+			let listing: AbortController | undefined;
+			let nextFiles: string | undefined;
+
+			function openPicker(picture: Picture) {
+				picking = picture;
+				find("picker-title").textContent = `Choose your ${picture.label.toLowerCase()}`;
+				find<HTMLInputElement>("picker-search").value = "";
+				picker.showModal();
+				void listFiles();
+			}
+
+			/** Only the kinds of picture that every email app can show. */
+			async function listFiles(more = false) {
+				listing?.abort();
+				const { signal } = (listing = new AbortController());
+				const search = find<HTMLInputElement>("picker-search").value.trim();
+				const query = new URLSearchParams({ mimeType: "image/png,image/jpeg", limit: "48" });
+				if (search) query.set("q", search);
+				if (more && nextFiles) query.set("cursor", nextFiles);
+				if (!more) find("picker-files").replaceChildren();
+				find("picker-more").hidden = true;
+				find("picker-status").textContent = "Loading…";
+				try {
+					const response = await fetch(`/_emdash/api/media?${query}`, { headers: { "X-EmDash-Request": "1" }, signal });
+					if (!response.ok) throw new Error(`The media library answered ${response.status}`);
+					const { data } = (await response.json()) as { data: { items: { url: string; filename: string }[]; nextCursor?: string } };
+					for (const file of data.items) {
+						const name = document.createElement("span");
+						const image = document.createElement("img");
+						const button = textButton("", "file", () => {
+							picker.close();
+							if (picking) pick(picking.name, file.url);
+						});
+						name.textContent = button.title = file.filename;
+						image.src = file.url;
+						image.alt = "";
+						image.loading = "lazy";
+						if (file.url === picking?.value) button.setAttribute("aria-current", "true");
+						button.append(image, name);
+						find("picker-files").append(button);
+					}
+					nextFiles = data.nextCursor;
+					find("picker-more").hidden = !nextFiles;
+					find("picker-status").textContent = `${find("picker-files").childElementCount ? "Not here?" : "No PNG or JPG pictures found."} Upload the picture to Media in EmDash, then open this again.`;
+				} catch (error) {
+					if (signal.aborted) return;
+					console.error(error);
+					find("picker-status").textContent = "The media library could not be loaded. Close this and try again.";
+				}
+			}
+
 			/** The choices the plugin offers. Picking one loads the email again with that choice in the address. */
 			function drawChoices(choices: NonNullable<Preview["choices"]>) {
-				const form = find("choices");
+				const list = find("options");
 				form.hidden = choices.length === 0;
-				if (form.childElementCount > 0) return;
+				if (list.childElementCount > 0) {
+					for (const input of list.querySelectorAll("input")) {
+						input.checked = choices.some((choice) => choice.name === input.name && choice.value === input.value);
+					}
+					return;
+				}
 				for (const choice of choices) {
 					const group = document.createElement("fieldset");
 					const legend = document.createElement("legend");
 					const options = document.createElement("div");
+					options.className = "options";
 					legend.textContent = choice.label;
 					for (const option of choice.options) {
 						const label = document.createElement("label");
@@ -226,10 +374,61 @@ const views = [
 						options.append(label);
 					}
 					group.append(legend, options);
-					form.append(group);
+					list.append(group);
 					// On a phone each group is one row, and the current choice can be far along it.
 					options.scrollLeft = (options.querySelector<HTMLElement>("label:has(:checked)")?.offsetLeft ?? 0) - 40;
 				}
+			}
+
+			const fields = () => [...(preview?.choices ?? []), ...(preview?.images ?? [])];
+
+			/** Shows the email with this choice, which is kept in the address until it is saved. */
+			function pick(name: string, value: string) {
+				const url = new URL(location.href);
+				url.searchParams.set(name, value);
+				history.replaceState(null, "", url);
+				void load();
+			}
+
+			/** Says whether real emails use what is shown, or how saving went. */
+			function drawSave(title?: string, text?: string) {
+				const picked = new FormData(form);
+				const changed = fields().some((field) => picked.get(field.name) !== field.saved);
+				// An older version of the plugin cannot save from here.
+				find("save").hidden = fields().some((field) => field.saved === undefined);
+				find("save-title").textContent = title ?? (changed ? "Not saved yet." : "Saved.");
+				find("save-text").textContent =
+					text ?? (changed ? "Your emails still use the choices you saved before." : "Your emails use these choices. Try others to see how they look.");
+				find<HTMLButtonElement>("save-button").disabled = !changed;
+				find("undo").hidden = !changed;
+			}
+
+			/** Goes back to what is saved the next time the email loads. */
+			function forgetPicked() {
+				const url = new URL(location.href);
+				for (const field of fields()) url.searchParams.delete(field.name);
+				history.replaceState(null, "", url);
+			}
+
+			async function save() {
+				const body = JSON.stringify(Object.fromEntries(new FormData(form)));
+				request?.abort();
+				find("groups").inert = true;
+				find<HTMLButtonElement>("save-button").disabled = true;
+				find("undo").hidden = true;
+				const problem = await call<{ problem?: string }>("preview/save", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body,
+				}).then(
+					(answer) => (typeof answer === "string" ? answer : answer.problem),
+					(error) => (console.error(error), "Something went wrong. Try again."),
+				);
+				if (!problem) forgetPicked();
+				await load();
+				find("groups").inert = false;
+				if (problem) drawSave("Not saved.", problem);
+				else drawSave("Saved.", "New emails use these choices. Broadcasts that are already scheduled keep the look they had. Reload EmDash to see the choices there.");
 			}
 
 			function drawUpdate(update: Preview["update"]) {
@@ -241,22 +440,27 @@ const views = [
 				find<HTMLAnchorElement>("update-guide").href = update.guide;
 			}
 
-			async function ask(signal: AbortSignal): Promise<Preview | string> {
-				const query = new URLSearchParams(location.search);
-				const plugin = query.get("plugin");
+			/** What the plugin answers, or what is wrong. */
+			async function call<T>(route: string, init: RequestInit): Promise<T | string> {
+				const plugin = new URLSearchParams(location.search).get("plugin");
 				if (!plugin) return "Open this page from Preview email on an entry, or from the Appearance tab of Resend Broadcasts.";
-				query.delete("plugin");
-				query.set("page", String(PAGE_VERSION));
-				const response = await fetch(`/_emdash/api/plugins/${encodeURIComponent(plugin)}/preview?${query}`, {
-					headers: { "X-EmDash-Request": "1" },
-					signal,
+				const response = await fetch(`/_emdash/api/plugins/${encodeURIComponent(plugin)}/${route}`, {
+					...init,
+					headers: { ...init.headers, "X-EmDash-Request": "1" },
 				});
 				if (response.status === 401) return "Sign in to EmDash, then reload this page.";
 				if (response.status === 403) return "Your EmDash account does not have permission to preview emails.";
 				if (response.status === 404) return "The Resend Broadcasts plugin is switched off or not installed.";
 				if (!response.ok) throw new Error(`The plugin answered ${response.status}`);
-				const { data } = (await response.json()) as { data: Preview };
-				return data.problem ?? data;
+				return ((await response.json()) as { data: T }).data;
+			}
+
+			async function ask(signal: AbortSignal): Promise<Preview | string> {
+				const query = new URLSearchParams(location.search);
+				query.delete("plugin");
+				query.set("page", String(PAGE_VERSION));
+				const answer = await call<Preview>(`preview?${query}`, { signal });
+				return typeof answer === "string" ? answer : (answer.problem ?? answer);
 			}
 
 			async function load() {
@@ -268,7 +472,10 @@ const views = [
 					if (typeof answer === "string") return showProblem(answer);
 					preview = answer;
 					drawWords(answer);
+					drawIcon(answer.icon);
+					drawPictures(answer.images ?? []);
 					drawChoices(answer.choices ?? []);
+					drawSave();
 					drawUpdate(answer.update);
 					find("status").hidden = true;
 					stage.hidden = find("views").hidden = false;
@@ -300,13 +507,26 @@ const views = [
 				view.mode = device.matches ? "dark" : "light";
 				draw();
 			});
-			find("choices").addEventListener("change", (event) => {
-				const { name, value } = event.target as HTMLInputElement;
-				const url = new URL(location.href);
-				url.searchParams.set(name, value);
-				history.replaceState(null, "", url);
+			form.addEventListener("submit", (event) => {
+				event.preventDefault();
+				void save();
+			});
+			find("undo").addEventListener("click", () => {
+				forgetPicked();
 				void load();
 			});
+			form.addEventListener("change", (event) => {
+				const { name, value } = event.target as HTMLInputElement;
+				drawSave();
+				pick(name, value);
+			});
+			let typing: ReturnType<typeof setTimeout> | undefined;
+			find("picker-search").addEventListener("input", () => {
+				clearTimeout(typing);
+				typing = setTimeout(() => void listFiles(), 250);
+			});
+			find("picker-more").addEventListener("click", () => void listFiles(true));
+			find("picker-close").addEventListener("click", () => picker.close());
 			find("update-copy").addEventListener("click", async () => {
 				const button = find("update-copy");
 				const prompt = find("update-prompt");
@@ -401,6 +621,9 @@ const views = [
 			}
 			#description,
 			#note,
+			#save-text,
+			#picker-status,
+			.help,
 			#update-text {
 				color: var(--muted);
 				font-size: 13px;
@@ -463,16 +686,27 @@ const views = [
 				gap: 8px 16px;
 				margin-top: 14px;
 			}
-			#update-copy {
+			.primary,
+			.secondary {
 				display: flex;
 				align-items: center;
 				gap: 7px;
 				height: 34px;
-				padding: 0 13px 0 11px;
+				padding: 0 13px;
 				border-radius: 8px;
 				background: var(--text);
 				color: var(--surface);
 				font-weight: 500;
+			}
+			.secondary {
+				background: var(--raised);
+				box-shadow: inset 0 0 0 1px var(--line);
+				color: var(--text);
+			}
+			.primary:disabled {
+				background: var(--recessed);
+				color: var(--muted);
+				cursor: default;
 			}
 			#update-copy path:last-child,
 			#update-copy[data-copied] path:first-child {
@@ -481,9 +715,12 @@ const views = [
 			#update-copy[data-copied] path:last-child {
 				display: inline;
 			}
-			#update-guide {
+			.plain {
+				padding: 0;
+				background: none;
 				color: inherit;
 				font-weight: 500;
+				text-decoration: underline;
 				text-underline-offset: 3px;
 			}
 
@@ -543,15 +780,32 @@ const views = [
 			#choices {
 				position: sticky;
 				top: var(--bar);
+				display: flex;
+				flex-direction: column;
+				width: 296px;
+				height: calc(100dvh - var(--bar));
+				border-left: 1px solid var(--line);
+				background: var(--surface);
+			}
+			#groups,
+			#pictures,
+			#options {
 				display: grid;
 				align-content: start;
 				gap: 24px;
-				width: 296px;
-				height: calc(100dvh - var(--bar));
+			}
+			#groups {
+				flex: 1;
+				min-height: 0;
 				padding: 20px;
 				overflow-y: auto;
-				border-left: 1px solid var(--line);
-				background: var(--surface);
+			}
+			#save {
+				padding: 16px 20px 20px;
+				border-top: 1px solid var(--line);
+			}
+			#save strong {
+				font-weight: 600;
 			}
 			fieldset {
 				min-width: 0;
@@ -563,7 +817,27 @@ const views = [
 				padding: 0;
 				font-weight: 600;
 			}
-			fieldset div {
+			.help {
+				margin: -4px 0 10px;
+			}
+			.picture {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+			}
+			.picture button {
+				flex: none;
+			}
+			.picture img {
+				min-width: 0;
+				max-width: 110px;
+				height: 40px;
+				padding: 4px;
+				border-radius: 8px;
+				background: var(--recessed);
+				object-fit: contain;
+			}
+			.options {
 				display: grid;
 				grid-template-columns: 1fr 1fr;
 				gap: 2px 4px;
@@ -589,7 +863,7 @@ const views = [
 				color: var(--text);
 				font-weight: 500;
 			}
-			input {
+			.options input {
 				position: absolute;
 				opacity: 0;
 				pointer-events: none;
@@ -609,6 +883,76 @@ const views = [
 				border-width: 2px 0 0 2px;
 			}
 
+			#picker {
+				width: min(720px, calc(100vw - 32px));
+				max-height: min(640px, calc(100dvh - 32px));
+				padding: 0 20px 20px;
+				border: 1px solid var(--line);
+				border-radius: 12px;
+				background: var(--surface);
+				color: var(--text);
+			}
+			#picker::backdrop {
+				background: rgb(0 0 0 / 0.4);
+			}
+			#picker-bar {
+				position: sticky;
+				top: 0;
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: space-between;
+				gap: 12px;
+				padding: 20px 0 14px;
+				background: var(--surface);
+			}
+			#picker-search {
+				width: 100%;
+				height: 36px;
+				padding: 0 12px;
+				border: 1px solid var(--line);
+				border-radius: 8px;
+				background: var(--recessed);
+				color: inherit;
+				font: inherit;
+			}
+			#picker-files {
+				display: grid;
+				grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+				gap: 8px;
+			}
+			.file {
+				min-width: 0;
+				padding: 8px;
+				border-radius: 8px;
+				background: none;
+				color: var(--muted);
+				font-size: 12px;
+			}
+			.file:hover,
+			.file[aria-current] {
+				background: var(--recessed);
+				color: var(--text);
+			}
+			.file[aria-current] {
+				box-shadow: inset 0 0 0 1px var(--line);
+			}
+			.file img {
+				display: block;
+				width: 100%;
+				height: 84px;
+				margin-bottom: 6px;
+				object-fit: contain;
+			}
+			.file span {
+				display: block;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+			#picker-status {
+				margin: 14px 0 8px;
+			}
+
 			@media (max-width: 860px) {
 				#layout {
 					flex-direction: column-reverse;
@@ -619,17 +963,30 @@ const views = [
 				}
 				#choices {
 					position: static;
-					gap: 12px;
 					width: auto;
 					height: auto;
-					padding: 14px 0;
 					border-width: 0 0 1px;
+				}
+				#groups,
+				#pictures,
+				#options {
+					gap: 12px;
+				}
+				#groups {
+					padding: 14px 0;
+				}
+				.help,
+				.picture {
+					padding: 0 20px;
+				}
+				#save {
+					padding: 14px 20px 16px;
 				}
 				legend {
 					margin-bottom: 4px;
 					padding: 0 20px;
 				}
-				fieldset div {
+				.options {
 					position: relative;
 					display: flex;
 					padding: 2px 16px;
