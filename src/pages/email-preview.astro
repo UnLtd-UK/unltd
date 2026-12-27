@@ -19,6 +19,8 @@ const icons = {
 	copy: "M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z",
 	check: "M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z",
 	send: "M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z",
+	undo: "M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z",
+	close: "M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z",
 	folder: "M216,72H131.31L104,44.69A15.86,15.86,0,0,0,92.69,40H40A16,16,0,0,0,24,56V200.62A15.4,15.4,0,0,0,39.38,216H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72ZM40,56H92.69l16,16H40ZM216,200H40V88H216Z",
 };
 const views = [
@@ -38,29 +40,58 @@ const views = [
 	<body>
 		<header id="bar">
 			<div id="brand">
-				<img id="icon" alt="" width="32" height="32" hidden />
+				<img id="mark" alt="" hidden />
 				<div>
 					<h1 id="title">Email preview</h1>
 					<p id="description"></p>
 				</div>
 			</div>
-			<div id="views" hidden>
-				{
-					views.map((view) => (
-						<div class="switch" role="group" aria-label={view.label} data-switch={view.name}>
-							{view.options.map((option) => (
-								<button type="button" value={option.value}>
-									<svg viewBox="0 0 256 256" aria-hidden="true">
-										<path d={option.icon} />
-									</svg>
-									<span>{option.label}</span>
-								</button>
-							))}
-						</div>
-					))
-				}
+			<div id="tools" hidden>
+				<div id="views">
+					{
+						views.map((view) => (
+							<div class="switch" role="group" aria-label={view.label} data-switch={view.name}>
+								{view.options.map((option) => (
+									<button type="button" value={option.value}>
+										<svg viewBox="0 0 256 256" aria-hidden="true">
+											<path d={option.icon} />
+										</svg>
+										<span>{option.label}</span>
+									</button>
+								))}
+							</div>
+						))
+					}
+				</div>
+				<div id="actions">
+					<button type="button" id="send-button" class="secondary">
+						<svg viewBox="0 0 256 256" aria-hidden="true">
+							<path d={icons.send} />
+						</svg>
+						<span id="send-label">Send to me</span>
+					</button>
+					<button type="button" id="undo" class="secondary" aria-label="Undo changes" title="Undo changes">
+						<svg viewBox="0 0 256 256" aria-hidden="true">
+							<path d={icons.undo} />
+						</svg>
+					</button>
+					<button type="submit" form="choices" id="save-button" class="primary">
+						<svg viewBox="0 0 256 256" aria-hidden="true">
+							<path d={icons.check} />
+						</svg>
+						<span id="save-label">Saved</span>
+					</button>
+				</div>
 			</div>
 		</header>
+		<div id="toast">
+			<p role="status"><strong id="toast-title"></strong> <span id="toast-text"></span></p>
+			<button type="button" id="toast-close" class="plain" aria-label="Close">
+				<svg viewBox="0 0 256 256" aria-hidden="true">
+					<path d={icons.close} />
+				</svg>
+			</button>
+		</div>
 		<section id="update" aria-labelledby="update-title" hidden>
 			<div>
 				<h2 id="update-title"></h2>
@@ -83,15 +114,6 @@ const views = [
 				<p id="status" role="status">Loading the email…</p>
 				<div id="stage" hidden>
 					<p id="note"></p>
-					<div id="send" hidden>
-						<button type="button" id="send-button" class="secondary">
-							<svg viewBox="0 0 256 256" aria-hidden="true">
-								<path d={icons.send} />
-							</svg>
-							<span id="send-label"></span>
-						</button>
-						<p id="send-text" role="status"></p>
-					</div>
 					<div id="message">
 						<div id="envelope" hidden>
 							<p id="subject"></p>
@@ -110,13 +132,6 @@ const views = [
 					<div id="pictures"></div>
 					<div id="options"></div>
 					<div id="texts"></div>
-				</div>
-				<div id="save">
-					<p role="status"><strong id="save-title"></strong> <span id="save-text"></span></p>
-					<div class="actions">
-						<button type="submit" id="save-button" class="primary">Save appearance</button>
-						<button type="button" id="undo" class="plain">Undo changes</button>
-					</div>
 				</div>
 			</form>
 		</div>
@@ -149,7 +164,7 @@ const views = [
 
 		<script>
 			/** The plugin version that last changed this file. The plugin says so when it comes with a newer one. */
-			const PAGE_VERSION = "0.16.0";
+			const PAGE_VERSION = "0.18.0";
 
 			interface Option {
 				label: string;
@@ -192,6 +207,9 @@ const views = [
 				choices?: { name: string; label: string; value: string; saved?: string; options: Option[] }[];
 				images?: Picture[];
 				texts?: TextField[];
+				/** The name of the site, and its pictures. */
+				site?: string;
+				logo?: string;
 				icon?: string;
 				/** The address of the reader's EmDash account. The plugin sends to no other. */
 				sendTo?: string;
@@ -243,19 +261,42 @@ const views = [
 				fit();
 			}
 
+			let closing: ReturnType<typeof setTimeout> | undefined;
+			let toastFrom = "";
+			const closeLater = () => (closing = setTimeout(closeToast, 6000));
+
+			function closeToast() {
+				clearTimeout(closing);
+				// The close button goes away, so the focus returns to the button this is about.
+				if (find("toast").contains(document.activeElement)) find(toastFrom).focus();
+				delete find("toast").dataset.open;
+				find("toast-title").textContent = find("toast-text").textContent = "";
+			}
+
+			/** Says how it went, under the buttons at the top. Good news goes away by itself, and a problem stays until it is closed. */
+			function toast(button: string, title: string, text: string, kind: "done" | "problem") {
+				clearTimeout(closing);
+				toastFrom = button;
+				find("toast").dataset.open = kind;
+				find("toast-title").textContent = title;
+				find("toast-text").textContent = text;
+				if (kind === "done") closeLater();
+			}
+
 			function showProblem(text: string) {
 				preview = undefined;
-				stage.hidden = find("views").hidden = form.hidden = find("update").hidden = true;
+				stage.hidden = find("tools").hidden = form.hidden = find("update").hidden = true;
 				find("status").textContent = text;
 				find("status").hidden = false;
 			}
 
-			/** An entry is shown the way it arrives in an inbox. The brand is not a real email, so it only has a name. */
+			/** An entry is shown the way it arrives in an inbox. The brand is not a real email, so it has no subject or sender. */
 			function drawWords(answer: Preview) {
 				const brand = Boolean(answer.choices);
 				document.title = `${answer.title} · Email preview`;
-				find("title").textContent = brand ? answer.title : "Email preview";
-				find("description").textContent = brand ? answer.description : "";
+				const name = brand ? answer.title : answer.site;
+				find("title").textContent = name || "Email preview";
+				find("description").textContent = brand ? answer.description : name ? "Email preview" : "";
 				find("note").textContent = answer.note;
 				find("envelope").hidden = brand;
 				find("subject").textContent = answer.title;
@@ -263,15 +304,20 @@ const views = [
 				find("preheader").textContent = answer.description;
 			}
 
-			/** The site's icon, at the top of the page and in the browser tab. */
-			function drawIcon(address = "") {
-				find("icon").hidden = !address;
+			/** The site at the top of the page, in the order of the emails: the logo, else the icon, else only the name. */
+			function drawBrand({ logo, icon }: Preview) {
+				const address = logo || icon;
+				const mark = find<HTMLImageElement>("mark");
+				// A logo says the name already. The heading stays there for screen readers.
+				find("brand").toggleAttribute("data-logo", Boolean(logo));
+				mark.hidden = !address;
+				if (address) mark.src = address;
+				// The browser tab is too small for a logo.
 				document.querySelector("link[rel=icon]")?.remove();
-				if (!address) return;
-				find<HTMLImageElement>("icon").src = address;
+				if (!icon) return;
 				const link = document.createElement("link");
 				link.rel = "icon";
-				link.href = address;
+				link.href = icon;
 				document.head.append(link);
 			}
 
@@ -528,17 +574,24 @@ const views = [
 				void load();
 			}
 
-			/** Says whether real emails use what is shown, or how saving went. */
-			function drawSave(title?: string, text?: string) {
+			let saving = false;
+			function hasChanges() {
 				const picked = new FormData(form);
-				const changed = fields().some((field) => picked.get(field.name) !== field.saved);
-				// An older version of the plugin cannot save from here.
-				find("save").hidden = fields().some((field) => field.saved === undefined);
-				find("save-title").textContent = title ?? (changed ? "Not saved yet." : "Saved.");
-				find("save-text").textContent =
-					text ?? (changed ? "Your emails still use the choices you saved before." : "Your emails use these choices. Try others to see how they look.");
-				find<HTMLButtonElement>("save-button").disabled = !changed;
-				find("undo").hidden = !changed;
+				return fields().some((field) => picked.get(field.name) !== field.saved);
+			}
+
+			/** A button that cannot be used now keeps the keyboard focus, which `disabled` would lose. */
+			const setUsable = (id: string, usable: boolean) => find(id).setAttribute("aria-disabled", String(!usable));
+
+			/** The save button also says whether real emails use what is shown. */
+			function drawSave() {
+				const changed = hasChanges();
+				// Only the brand can be saved, and an older version of the plugin cannot save from here.
+				find("save-button").hidden = find("undo").hidden = !preview?.choices || fields().some((field) => field.saved === undefined);
+				find("save-label").textContent = saving ? "Saving…" : changed ? "Save changes" : "Saved";
+				find("save-button").toggleAttribute("data-saved", !changed && !saving);
+				setUsable("save-button", changed && !saving);
+				setUsable("undo", changed && !saving);
 			}
 
 			/** Goes back to what is saved the next time the email loads. */
@@ -551,12 +604,12 @@ const views = [
 			}
 
 			async function save() {
+				if (saving || !hasChanges()) return;
 				const body = JSON.stringify(Object.fromEntries(new FormData(form)));
 				clearTimeout(typing);
 				request?.abort();
-				find("groups").inert = true;
-				find<HTMLButtonElement>("save-button").disabled = true;
-				find("undo").hidden = true;
+				find("groups").inert = saving = true;
+				drawSave();
 				const problem = await call<{ problem?: string }>("preview/save", {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
@@ -567,34 +620,40 @@ const views = [
 				);
 				if (!problem) forgetPicked();
 				await load();
-				find("groups").inert = false;
-				if (problem) drawSave("Not saved.", problem);
-				else drawSave("Saved.", "New emails use these choices. Broadcasts that are already scheduled keep the look they had.");
+				find("groups").inert = saving = false;
+				drawSave();
+				if (problem) toast("save-button", "Not saved.", problem, "problem");
+				else toast("save-button", "Latest changes saved.", "New emails use them. Broadcasts that are already scheduled keep the look they had.", "done");
 			}
 
-			/** The button names the address, so it is clear where the email goes. */
+			/** There is only one address it can go to, which the button names when it is pointed at and the message afterwards. */
 			function drawSend(address = "") {
-				find("send").hidden = !address;
-				find("send-label").textContent = `Send to ${address}`;
-				find("send-text").textContent = "";
+				find("send-button").hidden = !address;
+				find("send-button").title = `Send to ${address}`;
 			}
 
+			let sending = false;
 			/** Emails what is shown to the reader, with choices that are not saved yet. */
 			async function send() {
-				const button = find<HTMLButtonElement>("send-button");
-				const text = find("send-text");
+				if (sending) return;
 				const { plugin, ...shown } = Object.fromEntries(new URLSearchParams(location.search));
-				button.disabled = true;
-				text.textContent = "Sending…";
-				text.textContent = await call<{ problem?: string; sentTo?: string }>("preview/send", {
+				const address = preview?.sendTo;
+				sending = true;
+				setUsable("send-button", false);
+				find("send-label").textContent = "Sending…";
+				const problem = await call<{ problem?: string }>("preview/send", {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
 					body: JSON.stringify({ ...shown, ...Object.fromEntries(typed) }),
 				}).then(
-					(answer) => (typeof answer === "string" ? answer : (answer.problem ?? "Sent. It can take a minute to arrive.")),
+					(answer) => (typeof answer === "string" ? answer : answer.problem),
 					(error) => (console.error(error), "Something went wrong. Check your inbox before you try again."),
 				);
-				button.disabled = false;
+				sending = false;
+				setUsable("send-button", true);
+				find("send-label").textContent = "Send to me";
+				if (problem) toast("send-button", "Not sent.", problem, "problem");
+				else toast("send-button", `Sent to ${address}.`, "It can take a minute to arrive.", "done");
 			}
 
 			function drawUpdate(update: Preview["update"]) {
@@ -650,7 +709,7 @@ const views = [
 					if (typeof answer === "string") return showProblem(answer);
 					preview = answer;
 					drawWords(answer);
-					drawIcon(answer.icon);
+					drawBrand(answer);
 					drawPictures(answer.images ?? []);
 					drawChoices(answer.choices ?? []);
 					drawTexts(answer.texts ?? []);
@@ -658,7 +717,7 @@ const views = [
 					drawSend(answer.sendTo);
 					drawUpdate(answer.update);
 					find("status").hidden = true;
-					stage.hidden = find("views").hidden = false;
+					stage.hidden = find("tools").hidden = false;
 					draw();
 				} catch (error) {
 					if (current.signal.aborted) return;
@@ -693,6 +752,7 @@ const views = [
 			});
 			find("send-button").addEventListener("click", () => void send());
 			find("undo").addEventListener("click", () => {
+				if (saving || !hasChanges()) return;
 				forgetPicked();
 				void load();
 			});
@@ -709,6 +769,15 @@ const views = [
 				clearTimeout(typing);
 				typing = setTimeout(() => void load(), 400);
 			});
+			find("toast-close").addEventListener("click", closeToast);
+			// It stays for as long as someone points at it or is on its button.
+			for (const event of ["pointerenter", "focusin"]) find("toast").addEventListener(event, () => clearTimeout(closing));
+			for (const event of ["pointerleave", "focusout"]) {
+				find("toast").addEventListener(event, () => {
+					clearTimeout(closing);
+					if (find("toast").dataset.open === "done") closeLater();
+				});
+			}
 			let searching: ReturnType<typeof setTimeout> | undefined;
 			find("picker-search").addEventListener("input", () => {
 				clearTimeout(searching);
@@ -799,10 +868,26 @@ const views = [
 				gap: 12px;
 				min-width: 0;
 			}
-			#brand img {
+			#mark {
 				flex: none;
+				width: 32px;
+				height: 32px;
 				border-radius: 6px;
 				object-fit: contain;
+			}
+			[data-logo] #mark {
+				flex: 0 1 auto;
+				min-width: 0;
+				width: auto;
+				max-width: 160px;
+				border-radius: 0;
+			}
+			[data-logo] h1 {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
 			}
 			h1 {
 				font-size: 16px;
@@ -811,17 +896,82 @@ const views = [
 			}
 			#description,
 			#note,
-			#save-text,
-			#send-text,
+			#toast-text,
 			#picker-status,
 			.help,
 			#update-text {
 				color: var(--muted);
 				font-size: 13px;
 			}
-			#views {
+			#tools,
+			#views,
+			#actions {
 				display: flex;
+				align-items: center;
 				gap: 12px;
+			}
+			#actions {
+				gap: 8px;
+			}
+			/* Wide enough for their longest words, so nothing next to them moves when the words change. */
+			#send-button {
+				min-width: 126px;
+			}
+			#save-button {
+				min-width: 118px;
+			}
+			#undo {
+				width: 34px;
+				padding: 0;
+			}
+			#save-button:not([data-saved]) svg {
+				display: none;
+			}
+
+			#toast {
+				position: fixed;
+				top: calc(var(--bar) + 12px);
+				right: 16px;
+				z-index: 2;
+				display: flex;
+				align-items: start;
+				gap: 12px;
+				width: min(340px, calc(100vw - 32px));
+				padding: 12px 14px;
+				border: 1px solid var(--line);
+				border-radius: 10px;
+				background: var(--raised);
+				box-shadow: 0 8px 28px rgb(0 0 0 / 0.16);
+				animation: arrive 0.2s ease-out;
+			}
+			/* The words are read out when they change, so their place is always there. */
+			#toast:not([data-open]) {
+				width: 0;
+				padding: 0;
+				border: 0;
+				box-shadow: none;
+				animation: none;
+			}
+			#toast:not([data-open]) button {
+				display: none;
+			}
+			#toast p {
+				flex: 1;
+			}
+			#toast strong {
+				display: block;
+				font-weight: 600;
+			}
+			#toast svg {
+				display: block;
+				width: 16px;
+				height: 16px;
+			}
+			@keyframes arrive {
+				from {
+					opacity: 0;
+					transform: translateY(-8px);
+				}
 			}
 			.switch {
 				display: flex;
@@ -880,7 +1030,9 @@ const views = [
 			.primary,
 			.secondary {
 				display: flex;
+				flex: none;
 				align-items: center;
+				justify-content: center;
 				gap: 7px;
 				height: 34px;
 				padding: 0 13px;
@@ -888,15 +1040,17 @@ const views = [
 				background: var(--text);
 				color: var(--surface);
 				font-weight: 500;
+				white-space: nowrap;
 			}
 			.secondary {
 				background: var(--raised);
 				box-shadow: inset 0 0 0 1px var(--line);
 				color: var(--text);
 			}
-			.primary:disabled,
-			.secondary:disabled {
+			.primary[aria-disabled="true"],
+			.secondary[aria-disabled="true"] {
 				background: var(--recessed);
+				box-shadow: none;
 				color: var(--muted);
 				cursor: default;
 			}
@@ -932,26 +1086,9 @@ const views = [
 			}
 			#note {
 				max-width: 722px;
-				margin: 0 auto 16px;
+				margin: 0 auto 20px;
 				text-align: center;
 				text-wrap: balance;
-			}
-			#send {
-				display: flex;
-				flex-wrap: wrap;
-				align-items: center;
-				justify-content: center;
-				gap: 8px 12px;
-				margin-bottom: 20px;
-				text-align: center;
-			}
-			#send-button {
-				max-width: 100%;
-			}
-			#send-label {
-				overflow: hidden;
-				text-overflow: ellipsis;
-				white-space: nowrap;
 			}
 			/* Follows the mode chosen for the email, not the one of the page. */
 			#message {
@@ -1008,13 +1145,6 @@ const views = [
 				min-height: 0;
 				padding: 20px;
 				overflow-y: auto;
-			}
-			#save {
-				padding: 16px 20px 20px;
-				border-top: 1px solid var(--line);
-			}
-			#save strong {
-				font-weight: 600;
 			}
 			fieldset {
 				min-width: 0;
@@ -1257,7 +1387,24 @@ const views = [
 				margin: 14px 0 8px;
 			}
 
+			@media (min-width: 641px) and (max-width: 960px) {
+				.switch button {
+					padding: 0 9px;
+				}
+			}
+			@media (min-width: 641px) and (max-width: 960px), (max-width: 374px) {
+				.switch span {
+					position: absolute;
+					width: 1px;
+					height: 1px;
+					overflow: hidden;
+					clip-path: inset(50%);
+				}
+			}
 			@media (max-width: 860px) {
+				#description {
+					display: none;
+				}
 				/* At the end of the page, where it covers nothing. */
 				#about {
 					position: static;
@@ -1288,9 +1435,6 @@ const views = [
 				.picture {
 					padding: 0 20px;
 				}
-				#save {
-					padding: 14px 20px 16px;
-				}
 				textarea {
 					width: calc(100% - 40px);
 					margin: 0 20px;
@@ -1311,16 +1455,41 @@ const views = [
 				#bar {
 					padding: 10px 16px;
 				}
-				#description {
-					display: none;
+				[data-logo] #mark {
+					max-width: 120px;
+				}
+				/* Two rows: the brand with the buttons, then the views. */
+				:root {
+					--bar: 108px;
+				}
+				#bar {
+					flex-wrap: wrap;
+					gap: 10px 12px;
+				}
+				#tools {
+					display: contents;
+				}
+				#brand {
+					flex: 1;
 				}
 				#views {
+					order: 1;
 					gap: 8px;
+					width: 100%;
+				}
+				.switch {
+					flex: 1;
 				}
 				.switch button {
-					padding: 0 9px;
+					flex: 1;
+					justify-content: center;
+					padding: 0 6px;
 				}
-				.switch span {
+				#send-button {
+					min-width: 34px;
+					padding: 0;
+				}
+				#send-label {
 					position: absolute;
 					width: 1px;
 					height: 1px;
@@ -1334,6 +1503,9 @@ const views = [
 			@media (prefers-reduced-motion: reduce) {
 				#message {
 					transition: none;
+				}
+				#toast {
+					animation: none;
 				}
 			}
 			/* EmDash's edit bar would cover the email, and there is nothing to edit here. */
