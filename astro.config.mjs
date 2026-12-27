@@ -85,8 +85,9 @@ const skipEmdashMiddlewareInPrerender = {
 export default defineConfig({
   integrations: [alpinejs(), react(), sitemap({
     customSitemaps: ["https://unltd.org.uk/sitemap-dynamic.xml"],
-    // The icon files (src/pages/ph) are not pages.
-    filter: (page) => !new URL(page).pathname.startsWith("/ph/"),
+    // The icon files (src/pages/ph) are not pages, and the email preview is
+    // only for editors.
+    filter: (page) => !new URL(page).pathname.startsWith("/ph/") && !page.includes("/email-preview"),
   }), emdash({
     database: d1({ binding: "DB" }),
     storage: r2({ binding: "MEDIA" }),
