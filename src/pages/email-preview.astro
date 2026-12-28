@@ -6,7 +6,7 @@
 // Guide: https://github.com/tjsheppard/resend-broadcasts/blob/main/examples/email-preview.md
 
 // The version of the plugin that this copy is from.
-const PAGE_VERSION = "0.24.0";
+const PAGE_VERSION = "0.26.0";
 
 // The plugin cannot see this page, so its settings ask for it as a picture. The browser is then sent on to the plugin with
 // the version above, and nobody has to open the page for EmDash to know that it has been replaced.
@@ -62,7 +62,11 @@ const views = [
 					<svg viewBox="0 0 256 256" aria-hidden="true">
 						<path d={icons.send} />
 					</svg>
-					<span id="send-label"></span>
+					<span id="send-count" hidden></span>
+					<span id="send-text">
+						<span id="send-label"></span>
+						<small id="send-last" hidden></small>
+					</span>
 				</button>
 				<button type="button" id="discard" class="secondary" aria-label="Discard changes" title="Go back to what is saved" hidden>
 					<svg viewBox="0 0 256 256" aria-hidden="true">
@@ -126,9 +130,15 @@ const views = [
 					<p id="note"></p>
 					<div id="message">
 						<div id="envelope" hidden>
-							<p id="subject"></p>
-							<p id="from"></p>
-							<p id="preheader"></p>
+							<span id="avatar" aria-hidden="true">
+								<span id="initial"></span>
+								<img id="sender-logo" alt="" hidden />
+							</span>
+							<div>
+								<p id="subject"></p>
+								<p id="from"></p>
+								<p id="preheader"></p>
+							</div>
 						</div>
 						<div id="frame">
 							<!-- No scripts, forms or new windows: the email can only be looked at. -->
@@ -144,21 +154,6 @@ const views = [
 				</div>
 			</form>
 		</div>
-		<footer id="about" hidden>
-			<p>
-				<img id="logo" alt="" hidden />
-				<span id="product">Resend Broadcasts</span>
-			</p>
-			<p>
-				<span id="version"></span>
-				<span id="version-status" hidden>
-					<svg viewBox="0 0 256 256" aria-hidden="true">
-						<path d={icons.check} />
-					</svg>
-					<span></span>
-				</span>
-			</p>
-		</footer>
 		<dialog id="leave" aria-labelledby="leave-title" aria-describedby="leave-text" closedby="any">
 			<h2 id="leave-title">Leave without saving?</h2>
 			<p id="leave-text">The changes you made on this page will be lost.</p>
@@ -217,6 +212,10 @@ const views = [
 				/** The address of that copy in the media library, or null when it is not there. */
 				file?: string | null;
 			}
+			interface Sent {
+				sentAt?: string | null;
+				wait?: number;
+			}
 			interface Folder {
 				id: string;
 				name: string;
@@ -227,6 +226,8 @@ const views = [
 				description: string;
 				note: string;
 				from?: string;
+				/** The logo of a sender whose domain is set up to show one in inboxes. */
+				senderLogo?: string;
 				html: { light: string; dark: string };
 				/** `value` is what the email shows, and `saved` is what real emails use. */
 				choices?: { name: string; label: string; value: string; saved?: string; options: Option[] }[];
@@ -235,11 +236,13 @@ const views = [
 				library?: boolean;
 				/** The address of the reader's EmDash account. The plugin sends to no other. */
 				sendTo?: string;
+				/** The reader's last test email, and the seconds until they can send the next. An older plugin does not say. */
+				test?: Sent;
 				/** Whether this site makes smaller versions of pictures. Null when nobody has checked, and only administrators get it. */
 				resizer?: boolean | null;
 				update?: { title: string; text: string; prompt: string; guide: string };
-				/** The installed plugin. `newerPage` is set while this page is still to be replaced, and only administrators get it. */
-				about?: { name: string; logo?: string; version: string; newerPage?: string };
+				/** What the plugin is called, and its icon for the browser tab. */
+				about?: { name: string; logo?: string };
 			}
 
 			const WIDTHS = { desktop: 720, mobile: 390 };
@@ -314,16 +317,34 @@ const views = [
 				find("status").hidden = false;
 			}
 
+			/** What an inbox puts beside an email: the logo of a domain that is set up for one, and otherwise the sender's initial. */
+			function drawAvatar({ from = "", senderLogo }: Preview) {
+				const picture = find<HTMLImageElement>("sender-logo");
+				const initial = find("initial");
+				const name = from.replace(/<.*>/, "").replace(/["']/g, "").trim() || from.replace(/^</, "");
+				initial.textContent = (Array.from(name)[0] ?? "?").toUpperCase();
+				initial.hidden = false;
+				picture.hidden = true;
+				// Stays on the initial when the logo does not load.
+				picture.onload = () => {
+					picture.hidden = false;
+					initial.hidden = true;
+				};
+				if (senderLogo) picture.src = senderLogo;
+				else picture.removeAttribute("src");
+			}
+
 			/** An entry is shown the way it arrives in an inbox. The brand is not a real email, so it has no subject or sender. */
 			function drawWords(answer: Preview) {
 				const brand = Boolean(answer.choices);
-				document.title = `${brand ? "Email appearance" : answer.title} · ${find("product").textContent}`;
+				document.title = `${brand ? "Email appearance" : answer.title} · ${product}`;
 				find("title").textContent = brand ? "Email appearance" : "Email preview";
 				find("note").textContent = answer.note;
 				find("envelope").hidden = brand;
 				find("subject").textContent = answer.title;
 				find("from").textContent = answer.from ?? "";
 				find("preheader").textContent = answer.description;
+				if (!brand) drawAvatar(answer);
 			}
 
 			/** A picture of what an option does, next to its name. */
@@ -468,7 +489,7 @@ const views = [
 						body.set("width", String(width));
 						body.set("height", String(height));
 						body.set("alt", label);
-						body.set("caption", `A small copy of your ${name}, made by ${find("product").textContent}. Emails you have sent load it each time they are opened.`);
+						body.set("caption", `A small copy of your ${name}, made by ${product}. Emails you have sent load it each time they are opened.`);
 						// EmDash answers with the file that is there when it has the same picture already.
 						body.set("deduplicate", "true");
 						body.set("ensureUniqueFilename", "true");
@@ -484,7 +505,7 @@ const views = [
 						if (problem) return problem;
 					} catch (error) {
 						console.error(error);
-						return `The small copy of your ${name} could not be added to your media library. Try again, or choose This plugin in the Advanced tab of ${find("product").textContent}.`;
+						return `The small copy of your ${name} could not be added to your media library. Try again, or choose This plugin in the Advanced tab of ${product}.`;
 					}
 				}
 			}
@@ -828,36 +849,64 @@ const views = [
 			}
 
 			let sending = false;
-			/** The button names the address, so it is clear where the email goes. A long one is cut off, but not when it is pointed at. */
+			/** When the next test email can go, by this browser's clock, and when the last one went. */
+			let readyAt = 0;
+			let lastSent = "";
+			let ticking: ReturnType<typeof setTimeout> | undefined;
+			const secondsLeft = () => Math.max(0, Math.ceil((readyAt - Date.now()) / 1000));
+
+			/** The plugin says how long is left. An answer that was already on its way never shortens it. */
+			function holdSend({ sentAt, wait }: Sent = {}) {
+				if (wait) readyAt = Math.max(readyAt, Date.now() + wait * 1000);
+				if (sentAt && sentAt > lastSent) lastSent = sentAt;
+			}
+
+			/**
+			 * The button names the address, so it is clear where the email goes. A long one is cut off, but not when it is pointed
+			 * at. After an email it counts down until the next can go, and it says when the last one went, to find it in an inbox.
+			 */
 			function drawSend(address = "") {
 				const button = find("send-button");
+				const wait = secondsLeft();
+				const to = `Send to ${address}`;
+				// The reader's own time, by the 24-hour clock. The time comes first, as it is what finds the email.
+				const when = lastSent ? new Date(lastSent) : undefined;
+				const time = when?.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 				button.hidden = !address;
-				button.title = `Send to ${address}`;
+				button.title = when ? `${to}. Last sent ${time}, ${when.toLocaleDateString(undefined, { dateStyle: "medium" })}.` : to;
 				// It keeps its width while it says something shorter.
-				button.style.minWidth = sending ? `${button.offsetWidth}px` : "";
-				find("send-label").textContent = sending ? "Sending…" : button.title;
-				setUsable("send-button", !sending);
+				button.style.minWidth = sending || wait ? `${button.offsetWidth}px` : "";
+				find("send-label").textContent = sending ? "Sending…" : wait ? `Send again in ${wait}s` : to;
+				find("send-last").textContent = when ? `Last sent ${time} · ${when.toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : "";
+				find("send-last").hidden = !when;
+				// Only shows where there is room for nothing but the icon.
+				find("send-count").textContent = wait ? String(wait) : "";
+				find("send-count").hidden = !wait;
+				setUsable("send-button", !sending && !wait);
+				clearTimeout(ticking);
+				if (wait) ticking = setTimeout(() => drawSend(address), 250);
 			}
 
 			/** Emails what is shown to the reader, with choices that are not saved yet. */
 			async function send() {
-				if (sending) return;
+				if (sending || secondsLeft()) return;
 				const { plugin, ...shown } = Object.fromEntries(new URLSearchParams(location.search));
 				const address = preview?.sendTo;
 				sending = true;
 				drawSend(address);
-				const problem = await call<{ problem?: string }>("preview/send", {
+				const answer = await call<Sent & { problem?: string }>("preview/send", {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
 					body: JSON.stringify(shown),
 				}).then(
-					(answer) => (typeof answer === "string" ? answer : answer.problem),
-					(error) => (console.error(error), "Something went wrong. Check your inbox before you try again."),
+					(answer) => (typeof answer === "string" ? { problem: answer } : answer),
+					(error) => (console.error(error), { problem: "Something went wrong. Check your inbox before you try again." }),
 				);
 				sending = false;
+				holdSend(answer);
 				drawSend(address);
-				if (problem) toast("send-button", "Not sent.", problem, "problem");
-				else toast("send-button", `Sent to ${address}.`, "It can take a minute to arrive.", "done");
+				if (answer.problem) toast("send-button", "Not sent.", answer.problem, "problem");
+				else toast("send-button", `Sent to ${address}.`, "It could take a minute to arrive.", "done");
 			}
 
 			function drawUpdate(update: Preview["update"]) {
@@ -869,50 +918,22 @@ const views = [
 				find<HTMLAnchorElement>("update-guide").href = update.guide;
 			}
 
-			/** The newest version of the plugin, or empty when that is the installed one. */
-			let newerPlugin: string | undefined;
+			let product = "Resend Broadcasts";
 
-			/** Whether there is something to do: finish this update, install the next one, or nothing. Says nothing when that is not known. */
-			function drawStatus(newerPage: string | undefined) {
-				const status = find("version-status");
-				const todo = newerPage ? "One step left" : newerPlugin && `${newerPlugin} available`;
-				status.hidden = newerPage === undefined || todo === undefined;
-				status.toggleAttribute("data-todo", Boolean(todo));
-				status.querySelector("span")!.textContent = todo || "Up to date";
-			}
-
-			/** Only EmDash knows whether there is a newer plugin. It does not for a plugin that was not installed from the registry. */
-			async function checkPlugin(newerPage: string | undefined) {
-				const id = new URLSearchParams(location.search).get("plugin");
-				try {
-					const { items } = await list<{ pluginId: string; latest: string; hasUpdate: boolean }>("admin/plugins/updates");
-					const found = items.find((item) => item.pluginId === id);
-					newerPlugin = found && (found.hasUpdate ? found.latest : "");
-					drawStatus(newerPage);
-				} catch (error) {
-					console.warn(error);
-				}
-			}
-
-			/** The plugin says what it is called and brings its own logo, so neither needs a newer page. */
+			/** The plugin says what it is called and brings its own icon, so neither needs a newer page. */
 			function drawAbout(about: Preview["about"]) {
-				// An older version of the plugin does not say all of this.
-				if (!about?.version) return;
-				if (find("about").hidden && about.newerPage !== undefined) void checkPlugin(about.newerPage);
-				find("about").hidden = false;
-				find("product").textContent = about.name;
-				find("version").textContent = `Version ${about.version}`;
-				drawStatus(about.newerPage);
-				if (!about.logo || !find("logo").hidden) return;
-				find<HTMLImageElement>("logo").src = about.logo;
-				find("logo").hidden = false;
-				document.head.append(Object.assign(document.createElement("link"), { rel: "icon", href: about.logo }));
+				// An older version of the plugin does not say this.
+				if (!about) return;
+				product = about.name;
+				if (about.logo && !document.querySelector('link[rel="icon"]')) {
+					document.head.append(Object.assign(document.createElement("link"), { rel: "icon", href: about.logo }));
+				}
 			}
 
 			/** What the plugin answers, or what is wrong. */
 			async function call<T>(route: string, init: RequestInit): Promise<T | string> {
 				const plugin = new URLSearchParams(location.search).get("plugin");
-				if (!plugin) return "Open this page from Preview email on an entry, or from the Appearance tab of Resend Broadcasts.";
+				if (!plugin) return "Open this page from Preview and test on an entry, or from the Appearance tab of Resend Broadcasts.";
 				const response = await fetch(`/_emdash/api/plugins/${encodeURIComponent(plugin)}/${route}`, {
 					...init,
 					headers: { ...init.headers, "X-EmDash-Request": "1" },
@@ -946,6 +967,7 @@ const views = [
 					drawPictures(answer.images ?? []);
 					drawChoices(answer.choices ?? []);
 					drawSave();
+					holdSend(answer.test);
 					drawSend(answer.sendTo);
 					drawUpdate(answer.update);
 					find("status").hidden = true;
@@ -1161,9 +1183,38 @@ const views = [
 			#send-button {
 				max-width: clamp(160px, 30vw, 320px);
 			}
-			#send-label {
+			#send-text {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				min-width: 0;
+			}
+			#send-label,
+			#send-last {
+				max-width: 100%;
 				overflow: hidden;
 				text-overflow: ellipsis;
+				font-variant-numeric: tabular-nums;
+			}
+			/* Two lines of one size fit in the height of a button, and take the place of the icon. */
+			#send-last {
+				color: var(--muted);
+				font-size: 12px;
+				font-weight: 400;
+				line-height: 15px;
+			}
+			#send-label:has(+ #send-last:not([hidden])) {
+				font-size: 12px;
+				font-weight: 600;
+				line-height: 15px;
+			}
+			#send-button:has(#send-last:not([hidden])) svg,
+			#send-button:has(#send-count:not([hidden])) svg {
+				display: none;
+			}
+			#send-count {
+				display: none;
+				font-variant-numeric: tabular-nums;
 			}
 			/* Wide enough for its longest words, so nothing next to it moves when they change. */
 			#save-button {
@@ -1375,8 +1426,29 @@ const views = [
 				border-radius: 28px;
 			}
 			#envelope {
+				display: flex;
+				gap: 12px;
 				padding: 16px 20px;
 				border-bottom: 1px solid var(--line);
+			}
+			#envelope div {
+				min-width: 0;
+			}
+			#avatar {
+				display: grid;
+				flex: none;
+				place-items: center;
+				width: 40px;
+				height: 40px;
+				overflow: hidden;
+				border-radius: 50%;
+				background: var(--recessed);
+				font-weight: 500;
+			}
+			#avatar img {
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
 			}
 			#subject {
 				font-size: 16px;
@@ -1497,45 +1569,6 @@ const views = [
 			.corner {
 				border: solid currentColor;
 				border-width: 2px 0 0 2px;
-			}
-
-			#about {
-				position: fixed;
-				bottom: 14px;
-				left: 10px;
-				display: grid;
-				gap: 5px;
-				/* What is left next to the email and the choices. The status goes under the version when they do not fit side by side. */
-				max-width: calc((100vw - 296px - 722px) / 2 - 12px);
-				color: var(--muted);
-				font-size: 12px;
-			}
-			#about p,
-			#version-status {
-				display: flex;
-				align-items: center;
-				gap: 5px;
-			}
-			#about p {
-				flex-wrap: wrap;
-				gap: 0 8px;
-			}
-			#product,
-			#version-status[data-todo] {
-				color: var(--text) !important;
-				font-weight: 500;
-			}
-			#version-status[data-todo] svg {
-				display: none;
-			}
-			#logo {
-				width: 20px;
-				height: 20px;
-				border-radius: 5px;
-			}
-			#version-status svg {
-				width: 12px;
-				height: 12px;
 			}
 
 			dialog {
@@ -1661,17 +1694,6 @@ const views = [
 				margin: 14px 0 8px;
 			}
 
-			@media (max-width: 1279px) {
-				/* At the end of the page, where it covers nothing. */
-				#about {
-					position: static;
-					display: flex;
-					flex-wrap: wrap;
-					gap: 6px 18px;
-					max-width: none;
-					margin: 0 20px 18px;
-				}
-			}
 			@media (max-width: 1100px) {
 				/* At the top it would cover the switches. */
 				#toast {
@@ -1721,6 +1743,10 @@ const views = [
 				#bar {
 					padding: 10px 16px;
 				}
+				/* Room for the time of the last email. */
+				#send-button {
+					max-width: 200px;
+				}
 				.switch button {
 					padding: 0 9px;
 				}
@@ -1728,10 +1754,22 @@ const views = [
 				#discard,
 				#actions:has(#save-button:not([hidden])) #send-button {
 					width: 36px;
+					/* Over the width it was given while it counts down. */
+					min-width: 0 !important;
 					padding: 0;
 				}
+				/* There is only room for the icon, and then for the seconds in its place. */
+				#actions:has(#save-button:not([hidden])) #send-button svg {
+					display: block;
+				}
+				#actions:has(#save-button:not([hidden])) #send-count:not([hidden]) {
+					display: inline;
+				}
+				#actions:has(#save-button:not([hidden])) #send-button:has(#send-count:not([hidden])) svg {
+					display: none;
+				}
 				#discard-label,
-				#actions:has(#save-button:not([hidden])) #send-label {
+				#actions:has(#save-button:not([hidden])) #send-text {
 					position: absolute;
 					width: 1px;
 					height: 1px;
