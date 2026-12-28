@@ -132,6 +132,7 @@ const views = [
 			<form id="choices" aria-label="Appearance" hidden>
 				<div id="groups">
 					<div id="pictures"></div>
+					<div id="home"></div>
 					<div id="options"></div>
 					<div id="texts"></div>
 				</div>
@@ -177,6 +178,7 @@ const views = [
 				<h2 id="picker-title"></h2>
 				<button type="button" id="picker-close" class="plain">Close</button>
 				<input type="search" id="picker-search" placeholder="Search all folders by name" aria-label="Search all folders by name" />
+				<p id="picker-hint" class="help">PNG, JPG or WebP, in any size. Your emails use a small copy, so a large file does not slow them down, and you can delete the original later.</p>
 				<div id="picker-place" hidden>
 					<button type="button" id="picker-back" class="plain">Main library</button>
 					<span aria-hidden="true">/</span>
@@ -199,7 +201,7 @@ const views = [
 
 		<script>
 			/** The plugin version that last changed this file. The plugin says so when it comes with a newer one. */
-			const PAGE_VERSION = "0.21.0";
+			const PAGE_VERSION = "0.22.0";
 
 			interface Option {
 				label: string;
@@ -216,6 +218,18 @@ const views = [
 				help: string;
 				value: string;
 				saved: string;
+				/** The address of the plugin's small copy, or null when there is none yet. An older plugin has no copies. */
+				copy?: string | null;
+				/** The address of that copy in the media library, or null when it is not there. */
+				file?: string | null;
+			}
+			/** Where emails load the small copies from. */
+			interface Home {
+				name: string;
+				label: string;
+				value: string;
+				saved: string;
+				options: { label: string; value: string; help: string }[];
 			}
 			/** Words to type. `placeholder` is what the emails say without them. */
 			interface TextField {
@@ -241,9 +255,12 @@ const views = [
 				/** `value` is what the email shows, and `saved` is what real emails use. */
 				choices?: { name: string; label: string; value: string; saved?: string; options: Option[] }[];
 				images?: Picture[];
+				home?: Home;
 				texts?: TextField[];
 				/** The address of the reader's EmDash account. The plugin sends to no other. */
 				sendTo?: string;
+				/** Whether this site makes smaller versions of pictures. Null when nobody has checked, and only administrators get it. */
+				resizer?: boolean | null;
 				update?: { title: string; text: string; prompt: string; guide: string };
 				/** The installed plugin. `newerPage` is set while this page is still to be replaced, and only administrators get it. */
 				about?: { name: string; logo?: string; version: string; newerPage?: string; page: string; code: string; report: string };
@@ -358,6 +375,169 @@ const views = [
 				return button;
 			}
 
+			/** The widest and highest each copy can be. Emails use the first, three times what they show, and EmDash shows the others. */
+			const COPIES = [
+				[480, 120],
+				[160, 40],
+				[160, 32],
+			];
+
+			/** A picture as a PNG that fits, in base64. A smaller one keeps its size. */
+			function shrink(image: HTMLImageElement, maxWidth: number, maxHeight: number): string {
+				let { naturalWidth: width, naturalHeight: height } = image;
+				const scale = Math.min(1, maxWidth / width, maxHeight / height);
+				const target = [width, height].map((side) => Math.max(1, Math.round(side * scale)));
+				let source: HTMLImageElement | HTMLCanvasElement = image;
+				for (;;) {
+					// Halving it step by step keeps thin lines, which some browsers lose in one big step.
+					[width, height] = [Math.max(target[0], Math.ceil(width / 2)), Math.max(target[1], Math.ceil(height / 2))];
+					const canvas = Object.assign(document.createElement("canvas"), { width, height });
+					const context = canvas.getContext("2d")!;
+					context.imageSmoothingQuality = "high";
+					context.drawImage(source, 0, 0, width, height);
+					source = canvas;
+					if (width === target[0] && height === target[1]) return canvas.toDataURL("image/png").split(",")[1];
+				}
+			}
+
+			/** Makes the small copies of a picture and gives them to the plugin. Answers what is wrong, if anything. */
+			async function copyPicture(url: string): Promise<string | undefined> {
+				try {
+					const image = Object.assign(new Image(), { src: url });
+					await image.decode();
+					const files = Object.fromEntries(COPIES.map(([width, height]) => [height, shrink(image, width, height)]));
+					const answer = await call<{ problem?: string }>("preview/picture", {
+						method: "POST",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({ url, files }),
+					});
+					return typeof answer === "string" ? answer : answer.problem;
+				} catch (error) {
+					console.error(error);
+					return "This picture could not be read. Choose another one.";
+				}
+			}
+
+			/** The name of the picture that is being copied. */
+			let copying = "";
+
+			/** Uses a picture once its copies are made. Choosing the same one again makes new copies, as its file can be replaced. */
+			async function choose(picture: Picture, url: string) {
+				if (picture.copy === undefined) return pick(picture.name, url);
+				copying = picture.name;
+				stored = false;
+				drawPictures(preview?.images ?? []);
+				const problem = await copyPicture(url);
+				copying = "";
+				drawPictures(preview?.images ?? []);
+				if (problem) toast("save-button", "Not changed.", problem, "problem");
+				else pick(picture.name, url);
+			}
+
+			/**
+			 * Adds the small copies to the media library, as ordinary files that do not need the plugin. Their name is what someone
+			 * sees who is about to delete one. Answers what is wrong, if anything.
+			 */
+			async function storeCopies(pictures: Picture[]): Promise<string | undefined> {
+				for (const { label, value, copy, file } of pictures) {
+					if (!value || !copy || file) continue;
+					const name = label.toLowerCase();
+					try {
+						const loaded = await fetch(copy);
+						if (!loaded.ok) throw new Error(`The plugin answered ${loaded.status}`);
+						const png = await loaded.blob();
+						const { width, height } = await createImageBitmap(png);
+						const body = new FormData();
+						body.set("file", new File([png], `Email ${name}, used in sent emails, do not delete.png`, { type: "image/png" }));
+						body.set("width", String(width));
+						body.set("height", String(height));
+						body.set("alt", label);
+						body.set("caption", `A small copy of your ${name}, made by ${find("product").textContent}. Emails you have sent load it each time they are opened.`);
+						// EmDash answers with the file that is there when it has the same picture already.
+						body.set("deduplicate", "true");
+						body.set("ensureUniqueFilename", "true");
+						const response = await fetch("/_emdash/api/media", { method: "POST", headers: { "X-EmDash-Request": "1" }, body });
+						if (!response.ok) throw new Error(`EmDash answered ${response.status}`);
+						const { data } = (await response.json()) as { data: { item: { url: string } } };
+						const answer = await call<{ problem?: string }>("preview/stored", {
+							method: "POST",
+							headers: { "Content-Type": "application/json" },
+							body: JSON.stringify({ url: value, file: data.item.url }),
+						});
+						const problem = typeof answer === "string" ? answer : answer.problem;
+						if (problem) return problem;
+					} catch (error) {
+						console.error(error);
+						return `The small copy of your ${name} could not be added to your media library. Try again, or load it from the plugin instead.`;
+					}
+				}
+			}
+
+			/** Only one try for each, so a picture that is gone does not keep the page busy. */
+			const tried = new Set<string>();
+			/** Set while adding them to the media library, and when that failed, so it is not tried again and again. */
+			let stored = false;
+
+			/** Pictures that were saved before there were copies get theirs when an administrator opens this page. */
+			async function copyMissing({ images: pictures = [], home }: Preview) {
+				const missing = pictures.filter(({ value, copy }) => value.startsWith("/") && copy === null && !tried.has(value)).map(({ value }) => value);
+				for (const url of missing) tried.add(url);
+				let made = false;
+				// One after the other, as the plugin keeps them in one list.
+				for (const url of new Set(missing)) if (!(await copyPicture(url))) made = true;
+				if (made) return load();
+				// What is not saved yet goes there when it is, so trying some pictures does not fill the media library.
+				const unstored = pictures.filter(({ value, saved, copy, file }) => value === saved && copy && file === null);
+				if (stored || saving || home?.value !== "library" || home.saved !== "library" || unstored.length === 0) return;
+				stored = true;
+				const problem = await storeCopies(unstored);
+				if (problem) return toast("save-button", "One thing is left.", problem, "problem");
+				stored = false;
+				await load();
+			}
+
+			/** Whether a visitor without a login gets a tiny PNG when they ask EmDash for one. Nothing when there is no picture to try. */
+			async function resizerWorks(): Promise<boolean | undefined> {
+				const { items } = await list<{ url: string; width?: number | null }>("media?mimeType=image/jpeg,image/png&limit=20");
+				const picture = items.find(({ width }) => width && width > 16);
+				if (!picture) return undefined;
+				try {
+					const response = await fetch(`/_image?${new URLSearchParams({ href: picture.url, w: "16", f: "png" })}`, { credentials: "omit" });
+					if (!response.ok || !response.headers.get("Content-Type")?.startsWith("image/png")) return false;
+					return (await createImageBitmap(await response.blob())).width <= 16;
+				} catch {
+					// Something in front of the site sent it elsewhere, or it is not a picture.
+					return false;
+				}
+			}
+
+			let checkedResizer = false;
+			/** Emails only use small versions of the pictures in entries once this page has seen that the site makes them. */
+			async function checkResizer(known: boolean | null | undefined) {
+				if (checkedResizer || known === undefined) return;
+				checkedResizer = true;
+				try {
+					const works = await resizerWorks();
+					if (works === undefined || works === known) return;
+					await call("preview/resizer", {
+						method: "POST",
+						headers: { "Content-Type": "application/json" },
+						body: JSON.stringify({ works }),
+					});
+					if (!preview?.choices) await load();
+				} catch (error) {
+					console.warn(error);
+				}
+			}
+
+			/** Says so when a picture is gone, or has fewer than two pixels for each one that emails show. */
+			function pictureProblem({ naturalWidth: width, naturalHeight: height }: HTMLImageElement, isStored: boolean): string {
+				if (!width && isStored) return "The small copy of this picture was deleted from your media library, so emails you sent with it have lost it. For new emails, choose the picture again.";
+				if (!width) return "This picture could not be loaded. It may have been deleted from your media library. Choose another one.";
+				if (Math.min(160 / width, 40 / height) <= 0.5) return "";
+				return `This picture is only ${width} × ${height} pixels, so it can look tiny or blurry in emails. Choose one that is at least ${width / height > 4 ? "320 pixels wide" : "80 pixels high"}.`;
+			}
+
 			/** The logo and icon, each with buttons to choose another file or none. */
 			function drawPictures(pictures: Picture[]) {
 				const fields = pictures.map((picture) => {
@@ -373,21 +553,33 @@ const views = [
 					input.type = "hidden";
 					input.name = picture.name;
 					input.value = picture.value;
+					const problem = document.createElement("p");
+					problem.className = "help picture-problem";
+					problem.hidden = true;
 					if (picture.value) {
 						const image = document.createElement("img");
-						image.src = picture.value;
+						const isStored = preview?.home?.value === "library" && Boolean(picture.file);
+						const check = () => {
+							problem.textContent = pictureProblem(image, isStored);
+							problem.hidden = !problem.textContent;
+						};
+						image.addEventListener("load", check);
+						image.addEventListener("error", check);
+						image.src = (isStored ? picture.file : picture.copy) ?? picture.value;
 						image.alt = `Your ${picture.label.toLowerCase()}`;
 						row.append(image);
 					}
-					const choose = textButton(picture.value ? "Change" : "Choose from media library", "secondary", () => openPicker(picture));
-					choose.setAttribute("aria-label", `Choose ${picture.label.toLowerCase()} from media library`);
-					row.append(choose);
-					if (picture.value) {
+					const busy = copying === picture.name;
+					const change = textButton(busy ? "Resizing…" : picture.value ? "Change" : "Choose from media library", "secondary", () => copying || openPicker(picture));
+					change.setAttribute("aria-disabled", String(busy));
+					if (!busy) change.setAttribute("aria-label", `Choose ${picture.label.toLowerCase()} from media library`);
+					row.append(change);
+					if (picture.value && !busy) {
 						const remove = textButton("Remove", "plain", () => pick(picture.name, ""));
 						remove.setAttribute("aria-label", `Remove ${picture.label.toLowerCase()}`);
 						row.append(remove);
 					}
-					group.append(legend, help, row, input);
+					group.append(legend, help, row, problem, input);
 					return group;
 				});
 				// Drawing them again must not lose the place of someone who uses the keyboard.
@@ -395,6 +587,33 @@ const views = [
 				const position = focused ? [...find("pictures").children].indexOf(focused) : -1;
 				find("pictures").replaceChildren(...fields);
 				fields[position]?.querySelector("button")?.focus();
+			}
+
+			/** Where the copies are kept, with what that means for each. There is nothing to keep without a picture. */
+			function drawHome(home: Home | undefined, hasPictures: boolean) {
+				const place = find("home");
+				place.hidden = !home || !hasPictures;
+				if (!home) return;
+				if (place.childElementCount === 0) {
+					const group = document.createElement("fieldset");
+					const legend = document.createElement("legend");
+					const options = document.createElement("div");
+					options.className = "homes";
+					legend.textContent = home.label;
+					for (const option of home.options) {
+						const label = document.createElement("label");
+						const input = Object.assign(document.createElement("input"), { type: "radio", name: home.name, value: option.value });
+						const name = document.createElement("strong");
+						const help = document.createElement("span");
+						name.textContent = option.label;
+						help.textContent = option.help;
+						label.append(input, name, help);
+						options.append(label);
+					}
+					group.append(legend, options);
+					place.append(group);
+				}
+				for (const input of place.querySelectorAll("input")) input.checked = input.value === home.value;
 			}
 
 			const picker = find<HTMLDialogElement>("picker");
@@ -409,6 +628,7 @@ const views = [
 				folder = undefined;
 				find("picker-title").textContent = `Choose your ${picture.label.toLowerCase()}`;
 				find<HTMLInputElement>("picker-search").value = "";
+				find("picker-hint").hidden = picture.copy === undefined;
 				picker.showModal();
 				void listFiles();
 			}
@@ -459,13 +679,13 @@ const views = [
 
 			/**
 			 * The open folder, the way EmDash shows it: the main library has the folders and the files in none of them, and a
-			 * search looks everywhere. Only the kinds of picture that every email app can show are listed.
+			 * search looks everywhere. Only kinds of picture that every email app can show are listed, or that become one as a copy.
 			 */
 			async function listFiles(more = false) {
 				listing?.abort();
 				const { signal } = (listing = new AbortController());
 				const search = find<HTMLInputElement>("picker-search").value.trim();
-				const query = new URLSearchParams({ mimeType: "image/png,image/jpeg", limit: "48" });
+				const query = new URLSearchParams({ mimeType: `image/png,image/jpeg${picking?.copy === undefined ? "" : ",image/webp"}`, limit: "48" });
 				if (search) query.set("q", search);
 				else query.set("folderId", folder?.id ?? "unfiled");
 				if (more && nextFiles) query.set("cursor", nextFiles);
@@ -488,7 +708,7 @@ const views = [
 						const image = document.createElement("img");
 						const button = textButton("", "file", () => {
 							picker.close();
-							if (picking) pick(picking.name, file.url);
+							if (picking) void choose(picking, file.url);
 						});
 						name.textContent = button.title = file.filename;
 						image.src = file.url;
@@ -500,7 +720,7 @@ const views = [
 					}
 					nextFiles = data.nextCursor;
 					find("picker-more").hidden = !nextFiles;
-					const none = search ? "No PNG or JPG pictures found." : folder ? "No PNG or JPG pictures in this folder." : "No PNG or JPG pictures outside a folder.";
+					const none = search ? "No pictures found." : folder ? "No pictures in this folder." : "No pictures outside a folder.";
 					find("picker-status").textContent = `${find("picker-files").childElementCount ? "Not here?" : none} Upload the picture to Media in EmDash, then open this again.`;
 				} catch (error) {
 					if (signal.aborted) return;
@@ -577,7 +797,7 @@ const views = [
 				}
 			}
 
-			const fields = () => [...(preview?.choices ?? []), ...(preview?.images ?? []), ...(preview?.texts ?? [])];
+			const fields = () => [...(preview?.choices ?? []), ...(preview?.images ?? []), ...(preview?.home ? [preview.home] : []), ...(preview?.texts ?? [])];
 
 			/** Shows the email with this choice, which is kept in the address until it is saved. */
 			function pick(name: string, value: string) {
@@ -622,19 +842,22 @@ const views = [
 
 			async function save() {
 				if (saving || !hasChanges()) return;
-				const body = JSON.stringify(Object.fromEntries(new FormData(form)));
+				const picked = Object.fromEntries(new FormData(form));
+				const body = JSON.stringify(picked);
 				clearTimeout(typing);
 				request?.abort();
 				find("groups").inert = saving = true;
 				drawSave();
-				const problem = await call<{ problem?: string }>("preview/save", {
-					method: "POST",
-					headers: { "Content-Type": "application/json" },
-					body,
-				}).then(
-					(answer) => (typeof answer === "string" ? answer : answer.problem),
-					(error) => (console.error(error), "Something went wrong. Try again."),
-				);
+				const problem =
+					(picked.home === "library" ? await storeCopies(preview?.images ?? []) : undefined) ??
+					(await call<{ problem?: string }>("preview/save", {
+						method: "POST",
+						headers: { "Content-Type": "application/json" },
+						body,
+					}).then(
+						(answer) => (typeof answer === "string" ? answer : answer.problem),
+						(error) => (console.error(error), "Something went wrong. Try again."),
+					));
 				if (!problem) forgetPicked();
 				await load();
 				find("groups").inert = saving = false;
@@ -762,6 +985,7 @@ const views = [
 					preview = answer;
 					drawWords(answer);
 					drawPictures(answer.images ?? []);
+					drawHome(answer.home, (answer.images ?? []).some(({ value }) => value));
 					drawChoices(answer.choices ?? []);
 					drawTexts(answer.texts ?? []);
 					drawSave();
@@ -770,6 +994,8 @@ const views = [
 					find("status").hidden = true;
 					stage.hidden = find("actions").hidden = false;
 					draw();
+					void copyMissing(answer);
+					void checkResizer(answer.resizer);
 				} catch (error) {
 					if (current.signal.aborted) return;
 					console.error(error);
@@ -875,17 +1101,28 @@ const views = [
 		</script>
 
 		<style is:global>
-			/* The greys of EmDash's admin. The page has no other colours, so the ones in the email stand out. */
+			/*
+			 * The look of Kumo (https://kumo-ui.com), which EmDash's admin is made with: its greys, sizes, corners, rings and
+			 * shadows. The lime of the plugin's icon is only on the one button to press next, so the colours in the email stand out.
+			 */
 			:root {
 				color-scheme: light dark;
 				--canvas: light-dark(oklch(98.75% 0 0), oklch(10% 0 0));
 				--surface: light-dark(#ffffff, oklch(17% 0 0));
-				--recessed: light-dark(oklch(96% 0 0), oklch(12% 0 0));
-				--raised: light-dark(#ffffff, oklch(26.9% 0 0));
+				--control: light-dark(#ffffff, oklch(20.5% 0 0));
+				--recessed: light-dark(oklch(96% 0 0), oklch(15% 0 0));
+				--tint: light-dark(oklch(97% 0 0), oklch(26.9% 0 0));
 				--line: light-dark(oklch(14.5% 0 0 / 0.1), oklch(32% 0 0));
 				--text: light-dark(oklch(20.5% 0 0), oklch(97% 0 0));
 				--muted: light-dark(oklch(50% 0 0), oklch(70.8% 0 0));
-				--bar: 64px;
+				--danger: light-dark(oklch(50.5% 0.213 27.518), oklch(70.4% 0.191 22.216));
+				--lime: #9ae600;
+				--light-lime: #b4f02c;
+				--on-lime: #192e03;
+				--ring: 0 0 0 1px var(--line);
+				--small-shadow: 0 1px 3px rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+				--large-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+				--bar: 60px;
 			}
 			* {
 				box-sizing: border-box;
@@ -894,7 +1131,7 @@ const views = [
 				margin: 0;
 				background: var(--canvas);
 				color: var(--text);
-				font: 14px/1.45 ui-sans-serif, system-ui, sans-serif;
+				font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif;
 				-webkit-font-smoothing: antialiased;
 			}
 			h1,
@@ -906,8 +1143,8 @@ const views = [
 			}
 			svg {
 				flex: none;
-				width: 18px;
-				height: 18px;
+				width: 16px;
+				height: 16px;
 				fill: currentColor;
 			}
 			button {
@@ -937,10 +1174,10 @@ const views = [
 			#back {
 				display: flex;
 				align-items: center;
-				gap: 7px;
-				height: 34px;
-				margin-left: -10px;
-				padding: 0 12px 0 10px;
+				gap: 6px;
+				height: 36px;
+				margin-left: -12px;
+				padding: 0 12px;
 				border-radius: 8px;
 				color: inherit;
 				font-weight: 500;
@@ -948,7 +1185,7 @@ const views = [
 				white-space: nowrap;
 			}
 			#back:hover {
-				background: var(--recessed);
+				background: var(--tint);
 			}
 			/* Only read out, as the page shows by itself what it is. */
 			#title {
@@ -981,7 +1218,7 @@ const views = [
 			}
 			/* Wide enough for its longest words, so nothing next to it moves when they change. */
 			#save-button {
-				min-width: 118px;
+				min-width: 116px;
 			}
 			#save-button:not([data-saved]) svg {
 				display: none;
@@ -996,18 +1233,16 @@ const views = [
 				align-items: start;
 				gap: 12px;
 				width: min(340px, calc(100vw - 32px));
-				padding: 12px 14px;
-				border: 1px solid var(--line);
-				border-radius: 10px;
-				background: var(--raised);
-				box-shadow: 0 8px 28px rgb(0 0 0 / 0.16);
+				padding: 16px;
+				border-radius: 12px;
+				background: var(--control);
+				box-shadow: var(--ring), var(--large-shadow);
 				animation: arrive 0.2s ease-out;
 			}
 			/* The words are read out when they change, so their place is always there. */
 			#toast:not([data-open]) {
 				width: 0;
 				padding: 0;
-				border: 0;
 				box-shadow: none;
 				animation: none;
 			}
@@ -1019,12 +1254,13 @@ const views = [
 			}
 			#toast strong {
 				display: block;
-				font-weight: 600;
+				font-weight: 500;
+			}
+			#toast[data-open="problem"] strong {
+				color: var(--danger);
 			}
 			#toast svg {
 				display: block;
-				width: 16px;
-				height: 16px;
 			}
 			@keyframes arrive {
 				from {
@@ -1038,20 +1274,18 @@ const views = [
 				top: calc(var(--bar) + 12px);
 				z-index: 1;
 				display: flex;
-				gap: 6px;
+				gap: 4px;
 				width: fit-content;
-				margin: 0 auto 14px;
+				margin: 0 auto 16px;
 				padding: 4px;
-				border: 1px solid var(--line);
-				border-radius: 13px;
+				border-radius: 12px;
 				background: var(--surface);
-				box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+				box-shadow: var(--ring), var(--large-shadow);
 			}
 			.switch {
 				display: flex;
-				gap: 2px;
-				padding: 3px;
-				border-radius: 9px;
+				padding: 2px;
+				border-radius: 8px;
 				background: var(--recessed);
 			}
 			.switch button {
@@ -1059,18 +1293,17 @@ const views = [
 				align-items: center;
 				gap: 6px;
 				height: 32px;
-				padding: 0 11px 0 9px;
+				padding: 0 10px;
 				border-radius: 6px;
 				background: none;
 				color: var(--muted);
-				font-weight: 500;
 			}
 			.switch button:hover {
 				color: var(--text);
 			}
 			.switch button[aria-pressed="true"] {
-				background: var(--raised);
-				box-shadow: 0 0 0 1px var(--line);
+				background: light-dark(#ffffff, oklch(26.9% 0 0));
+				box-shadow: var(--ring), var(--small-shadow);
 				color: var(--text);
 			}
 
@@ -1083,8 +1316,8 @@ const views = [
 				background: var(--surface);
 			}
 			h2 {
-				font-size: 14px;
-				font-weight: 600;
+				font-size: 16px;
+				font-weight: 500;
 			}
 			#update-prompt {
 				align-self: start;
@@ -1107,19 +1340,32 @@ const views = [
 				flex: none;
 				align-items: center;
 				justify-content: center;
-				gap: 7px;
-				height: 34px;
-				padding: 0 13px;
+				gap: 6px;
+				height: 36px;
+				padding: 0 12px;
 				border-radius: 8px;
-				background: var(--text);
-				color: var(--surface);
 				font-weight: 500;
+				line-height: 20px;
 				white-space: nowrap;
 			}
+			/* Kumo's main button, with its light edge at the top, in lime. */
+			.primary {
+				background: linear-gradient(var(--light-lime), var(--lime));
+				box-shadow:
+					0 0 0 1px color-mix(in oklch, var(--lime), black 14%),
+					inset 0 1px #d8f999;
+				color: var(--on-lime);
+			}
+			.primary:hover {
+				background: var(--light-lime);
+			}
 			.secondary {
-				background: var(--raised);
-				box-shadow: inset 0 0 0 1px var(--line);
+				background: var(--surface);
+				box-shadow: var(--ring), var(--small-shadow);
 				color: var(--text);
+			}
+			.secondary:hover {
+				background: var(--tint);
 			}
 			.primary[aria-disabled="true"],
 			.secondary[aria-disabled="true"] {
@@ -1137,6 +1383,7 @@ const views = [
 			}
 			.plain {
 				padding: 0;
+				border-radius: 4px;
 				background: none;
 				color: inherit;
 				font-weight: 500;
@@ -1151,7 +1398,7 @@ const views = [
 			main {
 				flex: 1;
 				min-width: 0;
-				padding: 24px 20px 56px;
+				padding: 20px 20px 56px;
 			}
 			#status {
 				padding: 20vh 0;
@@ -1171,6 +1418,7 @@ const views = [
 				border: 1px solid var(--line);
 				border-radius: 12px;
 				background: var(--surface);
+				box-shadow: var(--small-shadow);
 				color: var(--text);
 				transition: width 0.2s ease-out;
 			}
@@ -1182,9 +1430,8 @@ const views = [
 				border-bottom: 1px solid var(--line);
 			}
 			#subject {
-				font-size: 17px;
-				font-weight: 600;
-				line-height: 1.35;
+				font-size: 16px;
+				font-weight: 500;
 			}
 			#from,
 			#preheader {
@@ -1228,7 +1475,7 @@ const views = [
 			legend {
 				margin-bottom: 8px;
 				padding: 0;
-				font-weight: 600;
+				font-weight: 500;
 			}
 			.help {
 				margin: -4px 0 10px;
@@ -1238,13 +1485,16 @@ const views = [
 				align-items: center;
 				gap: 12px;
 			}
+			.picture-problem {
+				margin: 8px 0 0;
+			}
 			.picture button {
 				flex: none;
 			}
 			.picture img {
 				min-width: 0;
 				max-width: 110px;
-				height: 40px;
+				height: 36px;
 				padding: 4px;
 				border-radius: 8px;
 				background: var(--recessed);
@@ -1260,7 +1510,7 @@ const views = [
 				display: flex;
 				align-items: center;
 				gap: 8px;
-				height: 34px;
+				height: 36px;
 				padding: 0 10px 0 8px;
 				border-radius: 8px;
 				color: var(--muted);
@@ -1271,12 +1521,35 @@ const views = [
 				color: var(--text);
 			}
 			label:has(:checked) {
-				background: var(--recessed);
-				box-shadow: inset 0 0 0 1px var(--line);
+				background: var(--tint);
+				box-shadow: inset var(--ring);
 				color: var(--text);
 				font-weight: 500;
 			}
-			.options input {
+			.homes {
+				display: grid;
+				gap: 4px;
+			}
+			.homes label {
+				display: block;
+				height: auto;
+				padding: 8px 10px;
+				white-space: normal;
+			}
+			.homes strong,
+			.homes span {
+				display: block;
+				font-size: inherit;
+				font-weight: inherit;
+			}
+			.homes span {
+				margin-top: 2px;
+				color: var(--muted);
+				font-size: 13px;
+				font-weight: 400;
+			}
+			.options input,
+			.homes input {
 				position: absolute;
 				opacity: 0;
 				pointer-events: none;
@@ -1285,12 +1558,18 @@ const views = [
 				display: block;
 				width: 100%;
 				padding: 8px 12px;
-				border: 1px solid var(--line);
+				border: 0;
 				border-radius: 8px;
-				background: var(--recessed);
+				background: var(--control);
+				box-shadow: var(--ring);
 				color: inherit;
 				font: inherit;
 				resize: vertical;
+			}
+			textarea:focus,
+			#picker-search:focus {
+				outline: 0;
+				box-shadow: 0 0 0 1.5px color-mix(in oklch, var(--text), transparent 35%);
 			}
 			textarea::placeholder {
 				color: var(--muted);
@@ -1345,7 +1624,7 @@ const views = [
 			#product,
 			#version-status[data-todo] {
 				color: var(--text) !important;
-				font-weight: 600;
+				font-weight: 500;
 			}
 			#version-status[data-todo] svg {
 				display: none;
@@ -1365,12 +1644,16 @@ const views = [
 			}
 
 			dialog {
-				width: min(380px, calc(100vw - 32px));
-				padding: 20px;
-				border: 1px solid var(--line);
+				width: min(400px, calc(100vw - 32px));
+				padding: 24px;
+				border: 0;
 				border-radius: 12px;
 				background: var(--surface);
+				box-shadow: var(--ring), var(--large-shadow);
 				color: var(--text);
+			}
+			#leave-text {
+				margin-top: 4px;
 			}
 			#picker {
 				width: min(720px, calc(100vw - 32px));
@@ -1387,16 +1670,17 @@ const views = [
 				flex-wrap: wrap;
 				justify-content: space-between;
 				gap: 12px;
-				padding: 20px 0 14px;
+				padding: 24px 0 14px;
 				background: var(--surface);
 			}
 			#picker-search {
 				width: 100%;
 				height: 36px;
 				padding: 0 12px;
-				border: 1px solid var(--line);
+				border: 0;
 				border-radius: 8px;
-				background: var(--recessed);
+				background: var(--control);
+				box-shadow: var(--ring);
 				color: inherit;
 				font: inherit;
 			}
@@ -1413,7 +1697,7 @@ const views = [
 			}
 			#picker-place strong {
 				min-width: 0;
-				font-weight: 600;
+				font-weight: 500;
 				overflow-wrap: anywhere;
 			}
 			#picker-files,
@@ -1436,13 +1720,13 @@ const views = [
 				height: 40px;
 				padding: 0 12px;
 				border-radius: 8px;
-				background: var(--raised);
-				box-shadow: inset 0 0 0 1px var(--line);
+				background: var(--surface);
+				box-shadow: inset var(--ring);
 				color: var(--text);
 				font-weight: 500;
 			}
 			.folder:hover {
-				background: var(--recessed);
+				background: var(--tint);
 			}
 			.folder span {
 				overflow: hidden;
@@ -1459,11 +1743,11 @@ const views = [
 			}
 			.file:hover,
 			.file[aria-current] {
-				background: var(--recessed);
+				background: var(--tint);
 				color: var(--text);
 			}
 			.file[aria-current] {
-				box-shadow: inset 0 0 0 1px var(--line);
+				box-shadow: inset var(--ring);
 			}
 			.file img {
 				display: block;
@@ -1534,6 +1818,9 @@ const views = [
 					margin-bottom: 4px;
 					padding: 0 20px;
 				}
+				.homes {
+					padding: 0 12px;
+				}
 				.options {
 					position: relative;
 					display: flex;
@@ -1552,7 +1839,7 @@ const views = [
 				/* Next to the save button there is only room for the icons. */
 				#discard,
 				#actions:has(#save-button:not([hidden])) #send-button {
-					width: 34px;
+					width: 36px;
 					padding: 0;
 				}
 				#discard-label,
@@ -1568,6 +1855,12 @@ const views = [
 				}
 			}
 			@media (max-width: 389px) {
+				#bar {
+					gap: 8px;
+				}
+				#actions {
+					gap: 6px;
+				}
 				#back-to,
 				.switch span {
 					position: absolute;
