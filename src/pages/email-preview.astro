@@ -132,9 +132,7 @@ const views = [
 			<form id="choices" aria-label="Appearance" hidden>
 				<div id="groups">
 					<div id="pictures"></div>
-					<div id="home"></div>
 					<div id="options"></div>
-					<div id="texts"></div>
 				</div>
 			</form>
 		</div>
@@ -201,7 +199,7 @@ const views = [
 
 		<script>
 			/** The plugin version that last changed this file. The plugin says so when it comes with a newer one. */
-			const PAGE_VERSION = "0.22.0";
+			const PAGE_VERSION = "0.23.0";
 
 			interface Option {
 				label: string;
@@ -223,24 +221,6 @@ const views = [
 				/** The address of that copy in the media library, or null when it is not there. */
 				file?: string | null;
 			}
-			/** Where emails load the small copies from. */
-			interface Home {
-				name: string;
-				label: string;
-				value: string;
-				saved: string;
-				options: { label: string; value: string; help: string }[];
-			}
-			/** Words to type. `placeholder` is what the emails say without them. */
-			interface TextField {
-				name: string;
-				label: string;
-				help: string;
-				placeholder: string;
-				maxLength: number;
-				value: string;
-				saved: string;
-			}
 			interface Folder {
 				id: string;
 				name: string;
@@ -255,8 +235,8 @@ const views = [
 				/** `value` is what the email shows, and `saved` is what real emails use. */
 				choices?: { name: string; label: string; value: string; saved?: string; options: Option[] }[];
 				images?: Picture[];
-				home?: Home;
-				texts?: TextField[];
+				/** Whether the copies of the logo and icon go in the media library. Only administrators get it. */
+				library?: boolean;
 				/** The address of the reader's EmDash account. The plugin sends to no other. */
 				sendTo?: string;
 				/** Whether this site makes smaller versions of pictures. Null when nobody has checked, and only administrators get it. */
@@ -434,6 +414,44 @@ const views = [
 				else pick(picture.name, url);
 			}
 
+			/** The folder of the media library that the copies go in, so it is clear what they are. */
+			const FOLDER = "Broadcasts";
+
+			/** Makes that folder when there is none. Nothing when that fails, and the copies then go in the main library. */
+			async function copiesFolder(): Promise<string | undefined> {
+				try {
+					const { items } = await list<Folder>(`media/folders?${new URLSearchParams({ q: FOLDER, limit: "100" })}`);
+					const found = items.find(({ name }) => name.toLowerCase() === FOLDER.toLowerCase());
+					if (found) return found.id;
+					const response = await fetch("/_emdash/api/media/folders", {
+						method: "POST",
+						headers: { "X-EmDash-Request": "1", "Content-Type": "application/json" },
+						body: JSON.stringify({ name: FOLDER }),
+					});
+					if (!response.ok) throw new Error(`EmDash answered ${response.status}`);
+					return ((await response.json()) as { data: { item: Folder } }).data.item.id;
+				} catch (error) {
+					console.error(error);
+				}
+			}
+
+			/** Moves copies that are loose in the main library, where version 0.22.0 put them. Their addresses stay the same. */
+			async function moveLooseCopies() {
+				const query = new URLSearchParams({ folderId: "unfiled", q: "used in sent emails, do not delete", limit: "100" });
+				const { items } = await list<{ id: string; filename: string }>(`media?${query}`);
+				const copies = items.filter(({ filename }) => /^Email (logo|icon), used in sent emails, do not delete/.test(filename));
+				if (copies.length === 0) return;
+				const folder = await copiesFolder();
+				if (!folder) return;
+				for (const { id } of copies) {
+					await fetch(`/_emdash/api/media/${encodeURIComponent(id)}`, {
+						method: "PUT",
+						headers: { "X-EmDash-Request": "1", "Content-Type": "application/json" },
+						body: JSON.stringify({ folderId: folder }),
+					});
+				}
+			}
+
 			/**
 			 * Adds the small copies to the media library, as ordinary files that do not need the plugin. Their name is what someone
 			 * sees who is about to delete one. Answers what is wrong, if anything.
@@ -448,6 +466,8 @@ const views = [
 						const png = await loaded.blob();
 						const { width, height } = await createImageBitmap(png);
 						const body = new FormData();
+						const folder = await copiesFolder();
+						if (folder) body.set("folderId", folder);
 						body.set("file", new File([png], `Email ${name}, used in sent emails, do not delete.png`, { type: "image/png" }));
 						body.set("width", String(width));
 						body.set("height", String(height));
@@ -468,7 +488,7 @@ const views = [
 						if (problem) return problem;
 					} catch (error) {
 						console.error(error);
-						return `The small copy of your ${name} could not be added to your media library. Try again, or load it from the plugin instead.`;
+						return `The small copy of your ${name} could not be added to your media library. Try again, or choose This plugin in the Advanced tab of ${find("product").textContent}.`;
 					}
 				}
 			}
@@ -477,9 +497,10 @@ const views = [
 			const tried = new Set<string>();
 			/** Set while adding them to the media library, and when that failed, so it is not tried again and again. */
 			let stored = false;
+			let moved = false;
 
 			/** Pictures that were saved before there were copies get theirs when an administrator opens this page. */
-			async function copyMissing({ images: pictures = [], home }: Preview) {
+			async function copyMissing({ images: pictures = [], library }: Preview) {
 				const missing = pictures.filter(({ value, copy }) => value.startsWith("/") && copy === null && !tried.has(value)).map(({ value }) => value);
 				for (const url of missing) tried.add(url);
 				let made = false;
@@ -488,12 +509,18 @@ const views = [
 				if (made) return load();
 				// What is not saved yet goes there when it is, so trying some pictures does not fill the media library.
 				const unstored = pictures.filter(({ value, saved, copy, file }) => value === saved && copy && file === null);
-				if (stored || saving || home?.value !== "library" || home.saved !== "library" || unstored.length === 0) return;
-				stored = true;
-				const problem = await storeCopies(unstored);
-				if (problem) return toast("save-button", "One thing is left.", problem, "problem");
-				stored = false;
-				await load();
+				if (saving || library === undefined) return;
+				if (library && !stored && unstored.length > 0) {
+					stored = true;
+					const problem = await storeCopies(unstored);
+					if (problem) return toast("save-button", "One thing is left.", problem, "problem");
+					stored = false;
+					return load();
+				}
+				if (moved) return;
+				moved = true;
+				// Only tidying up, so a problem is not worth a message.
+				await moveLooseCopies().catch((error) => console.error(error));
 			}
 
 			/** Whether a visitor without a login gets a tiny PNG when they ask EmDash for one. Nothing when there is no picture to try. */
@@ -558,7 +585,7 @@ const views = [
 					problem.hidden = true;
 					if (picture.value) {
 						const image = document.createElement("img");
-						const isStored = preview?.home?.value === "library" && Boolean(picture.file);
+						const isStored = preview?.library === true && Boolean(picture.file);
 						const check = () => {
 							problem.textContent = pictureProblem(image, isStored);
 							problem.hidden = !problem.textContent;
@@ -587,33 +614,6 @@ const views = [
 				const position = focused ? [...find("pictures").children].indexOf(focused) : -1;
 				find("pictures").replaceChildren(...fields);
 				fields[position]?.querySelector("button")?.focus();
-			}
-
-			/** Where the copies are kept, with what that means for each. There is nothing to keep without a picture. */
-			function drawHome(home: Home | undefined, hasPictures: boolean) {
-				const place = find("home");
-				place.hidden = !home || !hasPictures;
-				if (!home) return;
-				if (place.childElementCount === 0) {
-					const group = document.createElement("fieldset");
-					const legend = document.createElement("legend");
-					const options = document.createElement("div");
-					options.className = "homes";
-					legend.textContent = home.label;
-					for (const option of home.options) {
-						const label = document.createElement("label");
-						const input = Object.assign(document.createElement("input"), { type: "radio", name: home.name, value: option.value });
-						const name = document.createElement("strong");
-						const help = document.createElement("span");
-						name.textContent = option.label;
-						help.textContent = option.help;
-						label.append(input, name, help);
-						options.append(label);
-					}
-					group.append(legend, options);
-					place.append(group);
-				}
-				for (const input of place.querySelectorAll("input")) input.checked = input.value === home.value;
 			}
 
 			const picker = find<HTMLDialogElement>("picker");
@@ -765,39 +765,7 @@ const views = [
 				}
 			}
 
-			/** What is typed but not saved. It stays out of the address, so that a link to this page cannot bring words of its own. */
-			const typed = new Map<string, string>();
-			let typing: ReturnType<typeof setTimeout> | undefined;
-			const wide = matchMedia("(min-width: 861px)");
-
-			function drawTexts(texts: TextField[]) {
-				for (const text of texts) {
-					let area = find<HTMLTextAreaElement>(`text-${text.name}`);
-					if (!area) {
-						const group = document.createElement("fieldset");
-						const legend = document.createElement("legend");
-						const help = document.createElement("p");
-						area = document.createElement("textarea");
-						legend.textContent = area.ariaLabel = text.label;
-						help.className = "help";
-						help.textContent = text.help;
-						help.id = `help-${text.name}`;
-						area.setAttribute("aria-describedby", help.id);
-						area.id = `text-${text.name}`;
-						area.name = text.name;
-						area.rows = 4;
-						area.maxLength = text.maxLength;
-						area.placeholder = text.placeholder;
-						// The words are at the end of the email, which is often out of sight.
-						area.addEventListener("focus", () => wide.matches && message.scrollIntoView({ block: "end" }));
-						group.append(legend, help, area);
-						find("texts").append(group);
-					}
-					if (!typed.has(text.name)) area.value = text.value;
-				}
-			}
-
-			const fields = () => [...(preview?.choices ?? []), ...(preview?.images ?? []), ...(preview?.home ? [preview.home] : []), ...(preview?.texts ?? [])];
+			const fields = () => [...(preview?.choices ?? []), ...(preview?.images ?? [])];
 
 			/** Shows the email with this choice, which is kept in the address until it is saved. */
 			function pick(name: string, value: string) {
@@ -833,8 +801,6 @@ const views = [
 
 			/** Goes back to what is saved the next time the email loads. */
 			function forgetPicked() {
-				clearTimeout(typing);
-				typed.clear();
 				const url = new URL(location.href);
 				for (const field of fields()) url.searchParams.delete(field.name);
 				history.replaceState(null, "", url);
@@ -844,12 +810,11 @@ const views = [
 				if (saving || !hasChanges()) return;
 				const picked = Object.fromEntries(new FormData(form));
 				const body = JSON.stringify(picked);
-				clearTimeout(typing);
 				request?.abort();
 				find("groups").inert = saving = true;
 				drawSave();
 				const problem =
-					(picked.home === "library" ? await storeCopies(preview?.images ?? []) : undefined) ??
+					(preview?.library ? await storeCopies(preview.images ?? []) : undefined) ??
 					(await call<{ problem?: string }>("preview/save", {
 						method: "POST",
 						headers: { "Content-Type": "application/json" },
@@ -888,7 +853,7 @@ const views = [
 				const problem = await call<{ problem?: string }>("preview/send", {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify({ ...shown, ...Object.fromEntries(typed) }),
+					body: JSON.stringify(shown),
 				}).then(
 					(answer) => (typeof answer === "string" ? answer : answer.problem),
 					(error) => (console.error(error), "Something went wrong. Check your inbox before you try again."),
@@ -968,7 +933,6 @@ const views = [
 				const query = new URLSearchParams(location.search);
 				query.delete("plugin");
 				query.set("page", PAGE_VERSION);
-				for (const [name, value] of typed) query.set(name, value);
 				const answer = await call<Preview>(`preview?${query}`, { signal });
 				if (typeof answer === "string") return answer;
 				drawAbout(answer.about);
@@ -985,9 +949,7 @@ const views = [
 					preview = answer;
 					drawWords(answer);
 					drawPictures(answer.images ?? []);
-					drawHome(answer.home, (answer.images ?? []).some(({ value }) => value));
 					drawChoices(answer.choices ?? []);
-					drawTexts(answer.texts ?? []);
 					drawSave();
 					drawSend(answer.sendTo);
 					drawUpdate(answer.update);
@@ -1055,17 +1017,9 @@ const views = [
 				void load();
 			});
 			form.addEventListener("change", (event) => {
-				if (event.target instanceof HTMLTextAreaElement) return;
 				const { name, value } = event.target as HTMLInputElement;
 				drawSave();
 				pick(name, value);
-			});
-			form.addEventListener("input", (event) => {
-				if (!(event.target instanceof HTMLTextAreaElement)) return;
-				typed.set(event.target.name, event.target.value);
-				drawSave();
-				clearTimeout(typing);
-				typing = setTimeout(() => void load(), 400);
 			});
 			find("toast-close").addEventListener("click", closeToast);
 			// It stays for as long as someone points at it or is on its button.
@@ -1526,54 +1480,14 @@ const views = [
 				color: var(--text);
 				font-weight: 500;
 			}
-			.homes {
-				display: grid;
-				gap: 4px;
-			}
-			.homes label {
-				display: block;
-				height: auto;
-				padding: 8px 10px;
-				white-space: normal;
-			}
-			.homes strong,
-			.homes span {
-				display: block;
-				font-size: inherit;
-				font-weight: inherit;
-			}
-			.homes span {
-				margin-top: 2px;
-				color: var(--muted);
-				font-size: 13px;
-				font-weight: 400;
-			}
-			.options input,
-			.homes input {
+			.options input {
 				position: absolute;
 				opacity: 0;
 				pointer-events: none;
 			}
-			textarea {
-				display: block;
-				width: 100%;
-				padding: 8px 12px;
-				border: 0;
-				border-radius: 8px;
-				background: var(--control);
-				box-shadow: var(--ring);
-				color: inherit;
-				font: inherit;
-				resize: vertical;
-			}
-			textarea:focus,
 			#picker-search:focus {
 				outline: 0;
 				box-shadow: 0 0 0 1.5px color-mix(in oklch, var(--text), transparent 35%);
-			}
-			textarea::placeholder {
-				color: var(--muted);
-				opacity: 1;
 			}
 			.swatch,
 			.corner {
@@ -1810,16 +1724,9 @@ const views = [
 				.picture {
 					padding: 0 20px;
 				}
-				textarea {
-					width: calc(100% - 40px);
-					margin: 0 20px;
-				}
 				legend {
 					margin-bottom: 4px;
 					padding: 0 20px;
-				}
-				.homes {
-					padding: 0 12px;
 				}
 				.options {
 					position: relative;
