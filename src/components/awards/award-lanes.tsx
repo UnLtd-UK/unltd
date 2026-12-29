@@ -36,9 +36,7 @@ import { InformationSessionLink, SpeakToSomeone, type Logo } from "./ways-to-get
 
 const COPY = {
   title: "Awards",
-  // Only what could catch someone out. The rest of what a round is is on its card (term-card.tsx).
-  rounds: "You can only apply in one open Round at a time. A Round closes early if it fills up.",
-  full: "These Rounds have had all the applications they take, so they closed early. Awards with a next Round are also listed under Opening soon.",
+  full: "These Rounds have had all the applications they take, so their Application Stage finished early. Awards with a next Round are also listed under Opening soon.",
   soon: "Not open yet. You can check your eligibility once the Round opens.",
 }
 
@@ -195,10 +193,6 @@ export default function AwardsPage({
 
       {/* The timeline has it in its first cell */}
       {view === "list" && <RoundsIntro />}
-
-      <p className="text-sm text-muted-foreground">
-        <Terms>{COPY.rounds}</Terms>
-      </p>
 
       {view === "timeline" ? (
         <RoundsTimeline groups={groups} showPast={showPast} />
