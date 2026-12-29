@@ -14,7 +14,7 @@ import { Tooltip, TooltipProvider, TooltipTrigger } from "@/components/ui/toolti
 import { StageTooltipContent } from "./stage-tooltip"
 import { RoundApplyButton } from "./round-apply-button"
 import { RoundsIntro } from "./rounds-intro"
-import { CARD_LINK } from "./sheet-link"
+import { CARD_LINK, preloadRound } from "./sheet-link"
 import {
   STAGES,
   STATE_KEY,
@@ -528,6 +528,7 @@ export function AwardsTimeline({
 
     return (
       <div
+        onPointerEnter={() => preloadRound(round.slug)}
         className={cn(
           // The row lights up as an award does, only while the pointer is on something that opens the round
           "group/round relative flex bg-violet-990 text-left text-foreground transition-colors has-[[data-opens-round]:hover]:bg-[oklch(0.2_0.1_291)] has-[>button:focus-visible]:bg-[oklch(0.2_0.1_291)] motion-reduce:transition-none",

@@ -32,6 +32,7 @@ import {
   type StageId,
 } from "./timeline-stages"
 import { RoundApplyButton } from "./round-apply-button"
+import { preloadRound } from "./sheet-link"
 import { StageTooltipContent } from "./stage-tooltip"
 
 const DAY_MS = 86400000
@@ -294,6 +295,7 @@ function RoundsWidget({
               return (
                 <li
                   key={round.roundId}
+                  onPointerEnter={onSelect && (() => preloadRound(round.slug))}
                   className="relative rounded-xl border border-transparent transition-colors has-[[data-opens-round]:hover]:border-primary/60 has-[[data-opens-round]:hover]:bg-white/[0.05] has-[>button:focus-visible]:border-primary has-[>button:focus-visible]:bg-white/[0.05] motion-reduce:transition-none"
                 >
                   {/* The whole row selects the round, as a card does on the full timeline. */}

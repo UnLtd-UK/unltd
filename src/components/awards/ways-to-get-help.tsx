@@ -6,11 +6,10 @@ import { ChatsTeardropIcon } from "@phosphor-icons/react/dist/ssr/ChatsTeardrop"
 import { EnvelopeSimpleIcon } from "@phosphor-icons/react/dist/ssr/EnvelopeSimple"
 import { MapPinIcon } from "@phosphor-icons/react/dist/ssr/MapPin"
 
+import { ENQUIRIES_EMAIL } from "@lib/enquiries"
 import { dateParts } from "@lib/site-status"
 import { upcomingSessions, type InfoSession } from "./awards-sidebar"
 import { LinkButton } from "./link-button"
-
-const ENQUIRIES_EMAIL = "awardapplications@unltd.org.uk"
 
 export interface Logo {
   url: string

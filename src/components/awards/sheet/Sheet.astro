@@ -22,6 +22,7 @@ import type { Event } from "@data/eventCollections";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 import type { AwardRound, RoundGroup } from "@lib/awards";
 import { grantName, programmeName } from "@lib/names";
+import { currentTime } from "@lib/site-status";
 import { TERM_ICONS } from "@lib/term-cards";
 import type { AwardGrant } from "@lib/award-entry";
 import type { CompareColumn } from "@lib/criteria-compare";
@@ -54,6 +55,20 @@ interface Props {
 const { onAwardsPage = false, programme, grant, award, round, rounds = [], grantColumns = [], programmeColumns = [], sessions = [], awards = [], posts = [], morePosts = false } = Astro.props;
 const landed = programme ?? grant ?? award ?? round;
 
+// On the awards page, what can be opened from it, which the script fetches once the page has loaded so that it is there
+// by the time it is wanted: the rounds that aren't over, then the awards and what each is made of
+const now = currentTime();
+const preload = onAwardsPage
+    ? [
+          ...new Set([
+              ...rounds.filter((item) => new Date(item.stages.result.closes) > now).map((item) => `round/${item.slug}`),
+              ...awards.map((item) => `award/${item.slug}`),
+              ...awards.map((item) => `grant/${item.grantSlug}`),
+              ...awards.map((item) => `programme/${item.programme.slug}`),
+          ]),
+      ]
+    : [];
+
 const kind = programme ? "programme" : grant ? "grant" : round ? "round" : "award";
 
 // What the bar says is open
@@ -68,7 +83,7 @@ const button =
     "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.06] px-3.5 text-sm font-medium outline-none transition-colors hover:border-primary/60 hover:bg-white/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50";
 ---
 
-<award-sheet data-awards-page={onAwardsPage ? "" : undefined}>
+<award-sheet data-awards-page={onAwardsPage ? "" : undefined} data-preload={preload.length > 0 ? preload.join(" ") : undefined}>
     <dialog
         data-sheet
         data-landed={landed ? "" : undefined}
@@ -337,6 +352,11 @@ const button =
                 const { kind, slug } = (event as CustomEvent<Ref>).detail ?? {};
                 if (kind in KINDS && slug) this.#show({ kind, slug });
             });
+            window.addEventListener("award-sheet:preload", (event) => {
+                const { kind, slug } = (event as CustomEvent<Ref>).detail ?? {};
+                if (kind in KINDS && slug) void this.#load({ kind, slug });
+            });
+            this.#preloadWhenIdle();
             // Fetched as soon as a link is pointed at, so the sheet is usually ready by the time it is clicked
             for (const type of ["pointerover", "focusin"]) {
                 document.addEventListener(type, (event) => {
@@ -614,6 +634,31 @@ const button =
                 void html.then((value) => value === null && this.#cache.delete(key));
             }
             return html;
+        }
+
+        // Fetches what the page can open (data-preload) once it has loaded and has nothing better to do, a few at a time.
+        // It gives up at the first that can't be had, such as when a preview asks to sign in again: that one, and the
+        // rest, are fetched when they are wanted.
+        #preloadWhenIdle() {
+            const refs = (this.dataset.preload ?? "").split(" ").filter(Boolean).map((key): Ref => {
+                const [kind, slug] = key.split("/");
+                return { kind: kind as Kind, slug };
+            });
+            const { saveData } = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection ?? {};
+            if (refs.length === 0 || saveData) return;
+
+            const next = async () => {
+                for (let ref = refs.shift(); ref; ref = refs.shift()) {
+                    if ((await this.#load(ref)) === null) refs.length = 0;
+                }
+            };
+            const start = () => {
+                for (let i = 0; i < 3; i++) void next();
+            };
+            // Safari has no requestIdleCallback
+            const whenIdle = () => ("requestIdleCallback" in window ? requestIdleCallback(start, { timeout: 2000 }) : setTimeout(start, 500));
+            if (document.readyState === "complete") whenIdle();
+            else window.addEventListener("load", whenIdle, { once: true });
         }
 
         /** Shows a tab, or the first one when there isn't one by that name. */

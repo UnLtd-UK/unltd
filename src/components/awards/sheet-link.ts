@@ -7,6 +7,11 @@ export function openRound(slug: string) {
   window.dispatchEvent(new CustomEvent("award-sheet:open", { detail: { kind: "round", slug } }))
 }
 
+// Fetches a round's sheet before it is asked for, as pointing at a link to one does
+export function preloadRound(slug: string) {
+  window.dispatchEvent(new CustomEvent("award-sheet:preload", { detail: { kind: "round", slug } }))
+}
+
 // A card that opens something, wherever it is: the timeline's awards and the ones in the sheet. An amber outline and a
 // lighter background say that it can be pressed, so a box that can't be never has them.
 export const CARD_LINK =
