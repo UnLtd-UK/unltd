@@ -270,20 +270,18 @@ export default function AwardsPage({
   )
 
   // The introduction and what helps people decide sit in a column beside the rounds. On narrow
-  // screens the rounds come first and the extras follow them.
+  // screens the rounds come first and the extras follow them. The columns are the page's own
+  // (AwardsPage.astro), which puts the frequently asked questions under the rounds.
   return (
     <RoundsContext.Provider value={everyRound}>
-      <section
-        aria-labelledby="awards-lane"
-        className="flex flex-col gap-10 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-x-12"
-      >
-        <div className="contents lg:flex lg:flex-col lg:gap-10">
+      <section aria-labelledby="awards-lane" className="contents">
+        <div className="contents lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-10">
           <div className="order-1">{header}</div>
           <div className="order-3">
             <AwardsSidebarExtras sessions={sessions}>{children}</AwardsSidebarExtras>
           </div>
         </div>
-        <div id="timeline" className="order-2 flex min-w-0 scroll-mt-6 flex-col gap-6">
+        <div id="timeline" className="order-2 flex min-w-0 scroll-mt-6 flex-col gap-6 lg:col-start-2 lg:row-start-1">
           {content}
         </div>
       </section>

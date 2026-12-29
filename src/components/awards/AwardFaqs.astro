@@ -1,0 +1,72 @@
+---
+// The awards page's frequently asked questions, by topic. They are rendered here rather than in the lanes' island,
+// so they are in the page from the start: they can be linked to, searched and read without JavaScript.
+import type { FaqEntry } from "@data/faq.ts";
+import { marked } from "marked";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import { faqAnchor, groupFaqs } from "@lib/faq-topics";
+
+interface Props {
+    faqs: FaqEntry[];
+    class?: string;
+}
+
+const { faqs, class: className } = Astro.props;
+const topics = groupFaqs(faqs);
+---
+
+<section id="faq" aria-labelledby="faq-title" class:list={["flex min-w-0 scroll-mt-6 flex-col gap-6", className]}>
+    <div class="flex flex-col gap-1">
+        <h2 id="faq-title" class="font-heading text-2xl font-bold tracking-tight">Frequently asked questions</h2>
+        <p class="text-sm text-muted-foreground">
+            Can't find your answer? <a href="/contact/awards-enquiries" class="font-semibold text-foreground underline underline-offset-4 hover:decoration-primary">Make an Award enquiry</a>
+        </p>
+    </div>
+    {topics.map((topic) => (
+        <div class="flex flex-col gap-3">
+            <h3 class="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight">
+                <PhosphorIcon name={topic.icon} weight="fill" class="size-5 shrink-0 text-primary" />
+                {topic.title}
+            </h3>
+            <div class="divide-y overflow-hidden rounded-xl border bg-card">
+                {topic.faqs.map(({ question, answer }) => (
+                    <details id={faqAnchor(question)} data-faq class="group/faq scroll-mt-24">
+                        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 text-sm/snug font-semibold transition-colors hover:bg-secondary focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
+                            {question}
+                            <PhosphorIcon name="caret-down" weight="bold" class="size-4 shrink-0 text-primary transition-transform duration-200 group-open/faq:rotate-180 motion-reduce:transition-none" />
+                        </summary>
+                        <div
+                            class="prose prose-sm max-w-prose px-4 pt-1 pb-4 text-muted-foreground dark:prose-invert prose-a:font-semibold prose-a:text-foreground prose-a:underline-offset-4"
+                            set:html={marked.parse(answer)}
+                        />
+                    </details>
+                ))}
+            </div>
+        </div>
+    ))}
+</section>
+
+<script>
+    // The address of a question opens it, and opening one puts its address in the bar, to be copied
+    const linked = () => {
+        const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        return target?.matches("#faq, [data-faq]") ? target : null;
+    };
+    const show = () => {
+        const target = linked();
+        if (target instanceof HTMLDetailsElement) target.open = true;
+        target?.scrollIntoView({ block: "start" });
+    };
+
+    document.querySelectorAll<HTMLDetailsElement>("details[data-faq]").forEach((faq) => {
+        faq.querySelector("summary")?.addEventListener("click", () => {
+            // Pressed while it is closed, so this opens it
+            if (!faq.open) history.replaceState(history.state, "", `#${faq.id}`);
+        });
+    });
+
+    show();
+    window.addEventListener("hashchange", show);
+    // The questions sit under the timeline, which moves them when it takes the place of its outline
+    window.addEventListener("awards:timeline-ready", () => requestAnimationFrame(show), { once: true });
+</script>
