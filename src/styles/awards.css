@@ -1,39 +1,6 @@
-@theme inline {
-    --font-heading: var(--font-nunito);
-    --color-background: var(--background);
-    --color-foreground: var(--foreground);
-    --color-card: var(--card);
-    --color-popover: var(--popover);
-    --color-popover-foreground: var(--foreground);
-    --color-primary: var(--primary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-muted: var(--muted);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-secondary: var(--secondary);
-    --color-secondary-foreground: var(--foreground);
-    --color-accent: var(--secondary);
-    --color-accent-foreground: var(--foreground);
-    --color-destructive: oklch(0.74 0.17 22);
-    --color-border: var(--border);
-    --color-input: var(--input);
-    --color-ring: var(--primary);
-}
-
-/* The filters and round sheets are portalled outside the page by Base UI. */
+/* The filters and round sheets are portalled outside the page by Base UI. The colours are the site's (theme.css). */
 @layer base {
     :where(.awards-theme, [data-slot="select-content"], [data-slot="sheet-content"], [data-slot="dialog-content"]) {
-        color-scheme: dark;
-        --background: var(--color-violet-975);
-        --foreground: oklch(0.975 0.012 291);
-        --card: oklch(0.283 0.135 291.089);
-        --popover: var(--color-violet-900);
-        --primary: var(--color-amber-500);
-        --primary-foreground: oklch(0.21 0.105 291);
-        --secondary: oklch(0.345 0.115 291);
-        --muted: oklch(0.31 0.115 291);
-        --muted-foreground: oklch(0.79 0.045 291);
-        --border: oklch(0.55 0.1 291 / 35%);
-        --input: oklch(0.6 0.1 291 / 40%);
         --radius-sm: 0.525rem;
         --radius-md: 0.7rem;
         --radius-lg: 0.875rem;
@@ -48,7 +15,7 @@
             cursor: pointer;
         }
         :focus-visible {
-            outline: 2px solid var(--primary);
+            outline: 2px solid var(--ring);
             outline-offset: 2px;
         }
         @media (prefers-reduced-motion: reduce) {
@@ -112,10 +79,6 @@
         }
     }
     .prose {
-        --tw-prose-invert-body: var(--color-violet-200);
-        --tw-prose-invert-headings: var(--foreground);
-        --tw-prose-invert-bold: var(--foreground);
-        --tw-prose-invert-links: var(--primary);
         font-size: 0.9375rem;
     }
 }

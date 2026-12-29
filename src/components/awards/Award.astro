@@ -1,6 +1,6 @@
 ---
 import PhosphorIcon from "@components/PhosphorIcon.astro";
-import { accentFor } from "@lib/accent";
+import { accentStyle } from "@lib/accent";
 
 interface Programme {
     name: string;
@@ -54,30 +54,18 @@ const headingFirst = programmeAt === -1 ? name : name.slice(0, programmeAt).trim
 const headingSecond = programmeAt === -1 ? "" : name.slice(programmeAt).trim();
 
 // The programme's "Colour" field, as the --a-* shades that the classes below read
-const accentStyle = Object.entries(accentFor(programme?.colour))
-    .map(([shade, color]) => `--a-${shade}: ${color}`)
-    .join("; ");
+const cardStyle = accentStyle(programme?.colour);
 
-// Programme colours on the light (Starting Up) and dark (Scaling Up) cards
-const theme = isStartingUp
-    ? {
-          badgeBg: "bg-(--a-100)",
-          badgeText: "text-(--a-800)",
-          badgeRing: "ring-1 ring-(--a-600)/20",
-          serviceItemText: "text-(--a-700)",
-          descriptionText: "text-(--a-700)",
-          hoverBg: "hover:bg-(--a-50)",
-          grantHoverBg: "hover:bg-gray-100",
-      }
-    : {
-          badgeBg: "bg-(--a-500)/20",
-          badgeText: "text-(--a-300)",
-          badgeRing: "ring-1 ring-(--a-400)/30",
-          serviceItemText: "text-(--a-300)",
-          descriptionText: "text-(--a-300)",
-          hoverBg: "hover:bg-(--a-500)/10",
-          grantHoverBg: "hover:bg-white/10",
-      };
+// The programme's colour on the card
+const theme = {
+    badgeBg: "bg-(--a-500)/20",
+    badgeText: "text-(--a-text)",
+    badgeRing: "ring-1 ring-(--a-500)/30",
+    serviceItemText: "text-(--a-text)",
+    descriptionText: "text-(--a-text)",
+    hoverBg: "hover:bg-(--a-500)/10",
+    grantHoverBg: "hover:bg-foreground/5",
+};
 
 const grantFormatted = new Intl.NumberFormat("en-GB", {
     style: "currency",
@@ -88,26 +76,19 @@ const grantFormatted = new Intl.NumberFormat("en-GB", {
 const grantUsabilityEntries = Object.entries(grantUsability ?? {});
 const services = programmeServices ?? [];
 
-// Card background and text classes based on award type
-// Starting Up: Light background for early-stage ventures
-// Scaling Up: Dark background for established ventures
-const cardBg = isStartingUp
-    ? "bg-white dark:bg-white"
-    : "bg-slate-900 dark:bg-slate-900";
-const cardRing = isStartingUp ? "ring-1 ring-black/5" : "ring-1 ring-white/10";
-const cardShadow = isStartingUp
-    ? "shadow-2xl"
-    : "shadow-2xl shadow-violet-500/10";
+// The two kinds of award sit on different surfaces: Starting Up on the card's, Scaling Up on the muted one
+const cardBg = isStartingUp ? "bg-card" : "bg-muted";
+const cardRing = "ring-1 ring-border";
+const cardShadow = "shadow-xl shadow-black/10";
 
-// Text classes for Starting Up (dark text on light bg) vs Scaling Up (light text on dark bg)
-const titleText = isStartingUp ? "text-violet-600" : "text-violet-400";
-const descText = isStartingUp ? "text-gray-600" : "text-gray-400";
-const labelText = isStartingUp ? "text-gray-500" : "text-gray-400";
-const grantText = isStartingUp ? "text-violet-950" : "text-white";
-const headingText = isStartingUp ? "text-gray-900" : "text-gray-100";
-const excludedText = isStartingUp ? "text-red-800" : "text-red-200";
-const includedText = isStartingUp ? "text-emerald-800" : "text-emerald-200";
-const dividerBorder = isStartingUp ? "border-gray-200" : "border-white/10";
+const titleText = "text-muted-foreground";
+const descText = "text-muted-foreground";
+const labelText = "text-muted-foreground";
+const grantText = "text-foreground";
+const headingText = "text-foreground";
+const excludedText = "text-red-700 dark:text-red-200";
+const includedText = "text-emerald-800 dark:text-emerald-200";
+const dividerBorder = "border-border";
 
 // The grant block opens the grant in the sheet, as the programme block opens the programme
 const GrantBlock = grantSlug ? "a" : "div";
@@ -122,12 +103,12 @@ const grantBlock = grantSlug
 ---
 
 <div
-    class="-m-2 grid grid-cols-1 rounded-4xl bg-white/2.5 shadow-[inset_0_0_2px_1px_#ffffff4d] ring-1 ring-black/5 max-lg:mx-auto max-lg:w-full max-lg:max-w-md dark:shadow-[inset_0_0_2px_1px_#ffffff32]"
+    class="-m-2 grid grid-cols-1 rounded-4xl bg-foreground/2.5 ring-1 ring-black/5 max-lg:mx-auto max-lg:w-full max-lg:max-w-md dark:ring-white/10"
 >
     <div
         class="grid grid-cols-1 rounded-4xl p-2 py-2 shadow-md shadow-black/5 dark:shadow-none"
     >
-        <div class:list={["rounded-3xl py-3", cardBg, cardShadow, cardRing]} style={accentStyle}>
+        <div class:list={["rounded-3xl py-3", cardBg, cardShadow, cardRing]} style={cardStyle}>
             <!-- Section 1: Award Name -->
             <div class="p-6 pb-4">
                 <h2 class:list={["text-md font-semibold", headingText]}>
@@ -172,7 +153,7 @@ const grantBlock = grantSlug
                                             <span class="inline-flex h-6 items-center">
                                                 <PhosphorIcon
                                                     name="check-circle" weight="fill"
-                                                    class="h-3.5 w-3.5 text-green-500"
+                                                    class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"
                                                 />
                                             </span>
                                             <span>{label}</span>
@@ -263,7 +244,7 @@ const grantBlock = grantSlug
                 <p
                     class:list={[
                         "text-xs",
-                        isStartingUp ? "text-gray-600" : "text-gray-400",
+                        isStartingUp ? "text-muted-foreground" : "text-muted-foreground",
                     ]}
                 >
                     <a
@@ -272,8 +253,8 @@ const grantBlock = grantSlug
                         class:list={[
                             "underline transition-colors",
                             isStartingUp
-                                ? "text-violet-600 hover:text-violet-800"
-                                : "text-violet-400 hover:text-violet-300",
+                                ? "text-muted-foreground hover:text-body"
+                                : "text-muted-foreground hover:text-foreground",
                         ]}>View eligibility criteria</a
                     >
                 </p>

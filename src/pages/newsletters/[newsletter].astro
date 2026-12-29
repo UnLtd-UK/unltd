@@ -53,16 +53,16 @@ const breadcrumbs = [
       <header class="flex flex-col gap-6 lg:sticky lg:top-6 lg:self-start">
         <div class="flex flex-col gap-5">
           <div>
-            <p class="text-xs font-medium uppercase tracking-wide text-violet-400">Subject</p>
-            <h1 class="mt-1 text-2xl font-semibold leading-tight text-violet-100" {...edit.title}>
+            <p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Subject</p>
+            <h1 class="mt-1 text-2xl font-semibold leading-tight text-foreground" {...edit.title}>
               {title}
             </h1>
           </div>
           {
             subtitle && (
               <div>
-                <p class="text-xs font-medium uppercase tracking-wide text-violet-400">Preview text</p>
-                <p class="mt-1 text-sm leading-6 text-violet-300" {...edit.subtitle}>
+                <p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Preview text</p>
+                <p class="mt-1 text-sm leading-6 text-muted-foreground" {...edit.subtitle}>
                   {subtitle}
                 </p>
               </div>
@@ -70,15 +70,15 @@ const breadcrumbs = [
           }
         </div>
 
-        <dl class="divide-y divide-violet-800 border-y border-violet-800 text-sm">
+        <dl class="divide-y divide-border border-y border-border text-sm">
           <div class="flex items-baseline justify-between gap-4 py-3">
-            <dt class="text-violet-400">Sent</dt>
-            <dd class="text-violet-100">
+            <dt class="text-muted-foreground">Sent</dt>
+            <dd class="text-foreground">
               <time datetime={date}>{formatLongDateTime(date)}</time>
             </dd>
           </div>
           <div class="flex items-baseline justify-between gap-4 py-3">
-            <dt class="text-violet-400">Segment</dt>
+            <dt class="text-muted-foreground">Segment</dt>
             <dd>
               <SegmentBadges segments={segments} />
             </dd>
@@ -87,7 +87,7 @@ const breadcrumbs = [
 
         <a
           href="/newsletters"
-          class="text-sm font-medium text-violet-300 underline underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-400"
+          class="text-sm font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           All newsletters
         </a>
@@ -98,15 +98,15 @@ const breadcrumbs = [
 
         <nav
           aria-label="More newsletters"
-          class="mt-12 flex flex-wrap justify-between gap-4 border-t border-violet-800 pt-6 text-sm"
+          class="mt-12 flex flex-wrap justify-between gap-4 border-t border-border pt-6 text-sm"
         >
           {
             older ? (
               <a
                 href={`/newsletters/${older.slug}`}
-                class="text-violet-300 hover:text-white"
+                class="text-muted-foreground hover:text-foreground"
               >
-                <span class="block text-violet-400">Previous</span>
+                <span class="block text-muted-foreground">Previous</span>
                 <span class="font-semibold">{older.title}</span>
               </a>
             ) : (
@@ -117,9 +117,9 @@ const breadcrumbs = [
             newer && (
               <a
                 href={`/newsletters/${newer.slug}`}
-                class="text-right text-violet-300 hover:text-white"
+                class="text-right text-muted-foreground hover:text-foreground"
               >
-                <span class="block text-violet-400">Next</span>
+                <span class="block text-muted-foreground">Next</span>
                 <span class="font-semibold">{newer.title}</span>
               </a>
             )

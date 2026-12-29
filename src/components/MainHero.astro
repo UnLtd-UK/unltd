@@ -5,7 +5,7 @@ const { data } = Astro.props as { data: Home["hero"] };
 ---
 
 <div
-    class="relative isolate overflow-hidden pt-14 bg-linear-to-b from-violet-975 to-violet-800"
+    class="relative isolate overflow-hidden pt-14 bg-linear-to-b from-background to-card"
 >
     <img
         src={data.image.src}
@@ -14,14 +14,14 @@ const { data } = Astro.props as { data: Home["hero"] };
         height={data.image.height}
         fetchpriority="high"
         loading="eager"
-        class="absolute inset-0 -z-10 h-full w-full object-cover opacity-20"
+        class="absolute inset-0 -z-10 h-full w-full object-cover opacity-15 dark:opacity-20"
     />
     <div
         class="absolute inset-x-0 -top-40 -z-10 transform-gpu overflow-hidden blur-3xl sm:-top-80"
         aria-hidden="true"
     >
         <div
-            class="relative left-[calc(50%-11rem)] aspect-1155/678 w-144.5 -translate-x-1/2 rotate-30 bg-linear-to-tr from-[#ff80b5] to-[#9089fc] opacity-20 sm:left-[calc(50%-30rem)] sm:w-288.75"
+            class="relative left-[calc(50%-11rem)] aspect-1155/678 w-144.5 -translate-x-1/2 rotate-30 bg-linear-to-tr from-amber-400 to-violet-400 opacity-20 sm:left-[calc(50%-30rem)] sm:w-288.75"
             style="clip-path: polygon(74.1% 44.1%, 100% 61.6%, 97.5% 26.9%, 85.5% 0.1%, 80.7% 2%, 72.5% 32.5%, 60.2% 62.4%, 52.4% 68.1%, 47.5% 58.3%, 45.2% 34.5%, 27.5% 76.7%, 0.1% 64.9%, 17.9% 100%, 27.6% 76.8%, 76.1% 97.7%, 74.1% 44.1%)"
         >
         </div>
@@ -29,22 +29,22 @@ const { data } = Astro.props as { data: Home["hero"] };
     <div class="mx-auto max-w-2xl py-32 sm:py-48 lg:py-56">
         <div class="text-center">
             <h1
-                class="text-4xl font-bold tracking-tight text-violet-100 sm:text-6xl"
+                class="text-4xl font-bold tracking-tight text-foreground sm:text-6xl"
             >
                 {data.title}
             </h1>
-            <p class="mt-6 text-lg leading-8 text-violet-300">
+            <p class="mt-6 text-lg leading-8 text-muted-foreground">
                 {data.text}
             </p>
             <div class="mt-10 flex items-center justify-center gap-x-6">
                 <a
                     href={data.primaryButton.url}
-                    class="rounded-full bg-amber-500 px-3.5 py-2.5 text-sm text-amber-950 font-semibold shadow-xs hover:bg-amber-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400"
+                    class="rounded-full bg-primary px-3.5 py-2.5 text-sm text-primary-foreground font-semibold shadow-xs hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >{data.primaryButton.text}</a
                 >
                 <a
                     href={data.secondaryButton.url}
-                    class="text-sm font-semibold leading-6 text-white"
+                    class="text-sm font-semibold leading-6 text-foreground"
                     >{data.secondaryButton.text}
                     <span aria-hidden="true">→</span></a
                 >
@@ -56,7 +56,7 @@ const { data } = Astro.props as { data: Home["hero"] };
         aria-hidden="true"
     >
         <div
-            class="relative left-[calc(50%+3rem)] aspect-1155/678 w-144.5 -translate-x-1/2 bg-linear-to-tr from-[#ff80b5] to-[#9089fc] opacity-20 sm:left-[calc(50%+36rem)] sm:w-288.75"
+            class="relative left-[calc(50%+3rem)] aspect-1155/678 w-144.5 -translate-x-1/2 bg-linear-to-tr from-amber-400 to-violet-400 opacity-20 sm:left-[calc(50%+36rem)] sm:w-288.75"
             style="clip-path: polygon(74.1% 44.1%, 100% 61.6%, 97.5% 26.9%, 85.5% 0.1%, 80.7% 2%, 72.5% 32.5%, 60.2% 62.4%, 52.4% 68.1%, 47.5% 58.3%, 45.2% 34.5%, 27.5% 76.7%, 0.1% 64.9%, 17.9% 100%, 27.6% 76.8%, 76.1% 97.7%, 74.1% 44.1%)"
         >
         </div>

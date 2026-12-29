@@ -42,7 +42,7 @@ export function InformationSessionLink({ sessions }: { sessions: InfoSession[] }
           </span>
         </span>
       </span>
-      <ArrowDownIcon aria-hidden="true" weight="bold" className="size-5 text-primary" />
+      <ArrowDownIcon aria-hidden="true" weight="bold" className="size-5 text-highlight" />
     </LinkButton>
   )
 }
@@ -64,12 +64,12 @@ function Way({
         href={href}
         className="flex items-start gap-3 px-4 py-3.5 transition-colors hover:bg-foreground/10 focus-visible:-outline-offset-2"
       >
-        <WayIcon aria-hidden="true" weight="fill" className="mt-px size-4.5 shrink-0 text-primary" />
+        <WayIcon aria-hidden="true" weight="fill" className="mt-px size-4.5 shrink-0 text-highlight" />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="text-sm/snug font-semibold">{title}</span>
           <span className="text-sm/snug text-pretty text-muted-foreground">{children}</span>
         </span>
-        <ArrowRightIcon aria-hidden="true" weight="bold" className="mt-0.5 size-4 shrink-0 text-primary" />
+        <ArrowRightIcon aria-hidden="true" weight="bold" className="mt-0.5 size-4 shrink-0 text-highlight" />
       </a>
     </li>
   )

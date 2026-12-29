@@ -96,7 +96,7 @@ function SessionCard({ session }: { session: InfoSession }) {
   })
   return (
     <article className="flex flex-col gap-2 rounded-xl border bg-card px-4 py-3">
-      <p className="text-xs font-medium text-primary">
+      <p className="text-xs font-medium text-accent-text">
         <span className="sr-only">{long}. </span>
         <span aria-hidden="true">
           {weekday} {day} {month}

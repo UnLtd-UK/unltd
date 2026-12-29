@@ -20,7 +20,7 @@ const answerKind = (answer: string) => (/^yes$/i.test(answer) ? "yes" : /^no$/i.
 
 <article aria-labelledby={id} class="overflow-hidden rounded-xl border bg-card">
     <h2 id={id} class="flex items-center gap-2.5 border-b bg-muted/40 px-5 py-3.5 font-heading text-base font-bold">
-        {icon && <PhosphorIcon name={icon} weight="fill" class="shrink-0 text-primary" />}
+        {icon && <PhosphorIcon name={icon} weight="fill" class="shrink-0 text-highlight" />}
         {heading}
     </h2>
     <dl class="divide-y">
@@ -32,9 +32,9 @@ const answerKind = (answer: string) => (/^yes$/i.test(answer) ? "yes" : /^no$/i.
                         <dt>{label}</dt>
                         <dd class="font-semibold @xs:max-w-44 @xs:text-right @2xl:max-w-56">
                             {kind === "text" ? (
-                                <span class="text-primary">{requirement}</span>
+                                <span class="text-accent-text">{requirement}</span>
                             ) : (
-                                <span class:list={["inline-flex items-center gap-1.5", kind === "yes" ? "text-primary" : "text-muted-foreground"]}>
+                                <span class:list={["inline-flex items-center gap-1.5", kind === "yes" ? "text-accent-text" : "text-muted-foreground"]}>
                                     <PhosphorIcon name={kind === "yes" ? "check" : "x"} weight="bold" />
                                     {kind === "yes" ? "Yes" : "No"}
                                 </span>

@@ -24,6 +24,7 @@ import PreviewNotice from "@components/dev/PreviewNotice.astro";
 import { includeDrafts } from "@lib/drafts-mode";
 import { pretendDate } from "@lib/site-status";
 // import ScamAlertBanner from "@components/ScamAlertBanner";
+import ThemeScript from "@components/ThemeScript.astro";
 import PostHog from "@components/posthog.astro";
 
 const shell = await loadSiteShell(Astro);
@@ -43,7 +44,8 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/site.webmanifest" />
-        <meta name="theme-color" content="#1d0745" />
+        <meta name="theme-color" content="#f5f3ff" />
+        <ThemeScript />
         <link rel="sitemap" href="/sitemap-index.xml" />
 
         <!-- Astro 6 Fonts API -->
@@ -80,7 +82,7 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
         {(noindex || includeDrafts || pretendDate) && <meta name="robots" content="noindex, nofollow" />}
         <PostHog />
     </head>
-    <body class={`dark ${palette["UnLtd"].bg}`}>
+    <body class={palette["UnLtd"].bg}>
         <div class="flex flex-col justify-between h-full">
             <!-- <ScamAlertBanner client:load /> -->
             <SiteStatus status={shell.status} showcase={!hideFloatingBanner} />

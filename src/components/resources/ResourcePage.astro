@@ -41,14 +41,14 @@ const breadcrumbs = [
         <PortableContent value={content} />
       </article>
       <ResourcePrevNext previous={previous} next={next} />
-      <div class="mt-14 border-t border-violet-800 pt-8 xl:hidden">
+      <div class="mt-14 border-t border-border pt-8 xl:hidden">
         <ResourceEvents events={events} />
       </div>
       <Fragment slot="aside">
         <ResourceToc headings={toc} />
         {
           events.length > 0 && (
-            <div class:list={[toc.length > 0 && "mt-10 border-t border-violet-800 pt-8"]}>
+            <div class:list={[toc.length > 0 && "mt-10 border-t border-border pt-8"]}>
               <ResourceEvents events={events} />
             </div>
           )

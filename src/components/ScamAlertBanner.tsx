@@ -69,19 +69,19 @@ export default function ScamAlertBanner() {
             <Dialog open={modalOpen} onClose={closeModal} className="relative z-50">
                 <DialogBackdrop
                     transition
-                    className="fixed inset-0 bg-gray-500/75 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in backdrop-blur-xs"
+                    className="fixed inset-0 bg-overlay transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in backdrop-blur-xs"
                 />
 
                 <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
                     <div className="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
                         <DialogPanel
                             transition
-                            className="relative transform overflow-hidden rounded-lg bg-violet-50 px-4 pt-5 pb-4 text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:my-8 sm:w-full sm:max-w-lg sm:p-6 data-closed:sm:translate-y-0 data-closed:sm:scale-95"
+                            className="relative transform overflow-hidden rounded-lg bg-popover px-4 pt-5 pb-4 text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:my-8 sm:w-full sm:max-w-lg sm:p-6 data-closed:sm:translate-y-0 data-closed:sm:scale-95"
                         >
                             <button
                                 type="button"
                                 onClick={closeModal}
-                                className="absolute top-3 right-3 rounded-md p-1.5 text-violet-400 hover:text-violet-600 hover:bg-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+                                className="absolute top-3 right-3 rounded-md p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                 aria-label="Close"
                             >
                                 <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true" className="size-5">
@@ -93,10 +93,10 @@ export default function ScamAlertBanner() {
                                     <Warning weight="fill" className="text-lg text-red-600" aria-hidden="true" />
                                 </div>
                                 <div className="mt-3 sm:mt-5">
-                                    <DialogTitle as="h3" className="text-base font-semibold text-violet-900">
+                                    <DialogTitle as="h3" className="text-base font-semibold text-foreground">
                                         Important: Scam email alert
                                     </DialogTitle>
-                                    <div className="mt-2 text-sm text-violet-700">
+                                    <div className="mt-2 text-sm text-muted-foreground">
                                         <p>We've been made aware of fraudulent emails claiming to be from UnLtd, telling people they've received an Award.</p>
                                         <p className="mt-2 font-semibold">These emails are not from us.</p>
                                     </div>
@@ -120,11 +120,11 @@ export default function ScamAlertBanner() {
                                             </li>
                                         </ul>
                                     </div>
-                                    <p className="mt-4 text-sm text-violet-700">
+                                    <p className="mt-4 text-sm text-muted-foreground">
                                         If you're unsure whether a message from UnLtd is genuine, please contact us directly at{' '}
                                         <a
                                             href="mailto:awardapplications@unltd.org.uk"
-                                            className="font-medium text-violet-900 underline hover:text-violet-700"
+                                            className="font-medium text-foreground underline hover:text-muted-foreground"
                                         >
                                             awardapplications@unltd.org.uk
                                         </a>.

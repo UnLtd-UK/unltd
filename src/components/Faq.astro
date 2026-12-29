@@ -24,13 +24,13 @@ const slug = faqAnchor(question);
     activateFromHash();
     window.addEventListener('hashchange', activateFromHash);
   `}
-  x-bind:class="{ 'ring-2 ring-amber-400 dark:ring-amber-500 bg-amber-50/70 dark:bg-amber-900/20 -mx-4 px-4': highlighted }"
+  x-bind:class="{ 'ring-2 ring-highlight bg-primary/20 -mx-4 px-4': highlighted }"
 >
   <dt>
     <button
       x-on:click={`open = ! open; if (open) { history.replaceState(null, '', '#${slug}') }`}
       type="button"
-      class="flex w-full items-center justify-between text-left text-violet-800 dark:text-violet-200 cursor-pointer"
+      class="flex w-full items-center justify-between text-left text-body cursor-pointer"
       aria-controls={`faq-${i + 1}`}
       x-bind:aria-expanded="open"
     >
@@ -47,7 +47,7 @@ const slug = faqAnchor(question);
   </dt>
   <dd class="mt-2 pr-12" id={`faq-${i + 1}`} x-show="open" x-cloak x-collapse>
     <div
-      class="leading-7 text-violet-700 dark:text-violet-300 prose prose-slate dark:prose-invert lg:prose-md prose-img:rounded-md prose-img:shadow-xs prose-img:w-full prose-a:font-bold prose-a:underline-offset-4 prose-a:decoration-amber-500 prose-a:decoration-1 hover:prose-a:decoration-2"
+      class="leading-7 text-muted-foreground prose lg:prose-md prose-img:rounded-md prose-img:shadow-xs prose-img:w-full prose-a:font-bold prose-a:underline-offset-4 prose-a:decoration-highlight prose-a:decoration-1 hover:prose-a:decoration-2"
       set:html={marked.parse(answer)}
     />
   </dd>

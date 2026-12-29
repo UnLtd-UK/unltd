@@ -36,9 +36,9 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text?
 };
 
 const chip =
-    "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-left text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--a-300)";
-const chipOff = "border-white/10 bg-white/[0.06] text-violet-100 hover:border-primary/60 hover:bg-white/10";
-const chipOn = "border-transparent bg-primary text-primary-foreground hover:bg-amber-400";
+    "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-left text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const chipOff = "border-border bg-foreground/[0.06] text-foreground hover:border-primary/60 hover:bg-foreground/10";
+const chipOn = "border-transparent bg-primary text-primary-foreground hover:bg-primary-hover";
 
 class CriteriaCompare extends HTMLElement {
     #columns: Column[] = [];
@@ -135,7 +135,7 @@ class CriteriaCompare extends HTMLElement {
 
         // How alike they are at a glance: a tick for each criterion, lit where the columns differ
         const summary = el("div", "mb-6");
-        const headline = el("p", "text-lg/7 font-bold text-violet-50");
+        const headline = el("p", "text-lg/7 font-bold text-foreground");
         headline.setAttribute("aria-live", "polite");
         headline.textContent =
             differing.length === 0
@@ -143,27 +143,27 @@ class CriteriaCompare extends HTMLElement {
                 : `${differing.length} of ${criteria.length} criteria differ`;
         const strip = el("div", "mt-3 flex h-5 gap-0.5");
         strip.setAttribute("aria-hidden", "true");
-        for (const criterion of criteria) strip.append(el("span", `flex-1 rounded-xs ${criterion.differs ? "bg-(--a-300)" : "bg-white/15"}`));
+        for (const criterion of criteria) strip.append(el("span", `flex-1 rounded-xs ${criterion.differs ? "bg-highlight" : "bg-foreground/15"}`));
         summary.append(headline, strip);
-        if (this.dataset.note) summary.append(el("p", "mt-3 text-sm/6 text-violet-300", this.dataset.note));
+        if (this.dataset.note) summary.append(el("p", "mt-3 text-sm/6 text-muted-foreground", this.dataset.note));
         this.#output.append(summary);
 
         // The columns' names, kept in view while the criteria scroll beneath them
         const head = el(
             "div",
-            "sticky top-15 z-10 max-sm:top-20 -mx-2 mb-1 grid gap-4 bg-violet-975/90 px-2 py-3 backdrop-blur-md group-data-[beside]/cmp:grid-cols-[minmax(0,1fr)_var(--values)]",
+            "sticky top-15 z-10 max-sm:top-20 -mx-2 mb-1 grid gap-4 bg-background/90 px-2 py-3 backdrop-blur-md group-data-[beside]/cmp:grid-cols-[minmax(0,1fr)_var(--values)]",
         );
         head.style.setProperty("--values", `${columns.length * COLUMN_REM}rem`);
         const titles = el("div", "grid gap-3");
         titles.setAttribute("style", grid);
         columns.forEach((column, index) => {
-            titles.append(el("p", `border-b-2 pb-1.5 text-sm font-bold ${index === 0 ? "border-(--a-300) text-violet-50" : "border-white/20 text-violet-200"}`, column.title));
+            titles.append(el("p", `border-b-2 pb-1.5 text-sm font-bold ${index === 0 ? "border-highlight text-foreground" : "border-border text-body"}`, column.title));
         });
         head.append(el("span", "hidden group-data-[beside]/cmp:block"), titles);
         this.#output.append(head);
 
         if (differing.length > 0) {
-            const list = el("ul", "divide-y divide-white/10 border-b border-white/10");
+            const list = el("ul", "divide-y divide-border border-b border-border");
             for (const criterion of differing) list.append(this.#row(criterion, columns.length, grid, true));
             this.#output.append(list);
         }
@@ -172,7 +172,7 @@ class CriteriaCompare extends HTMLElement {
             const details = el("details", "group mt-6");
             const summaryLine = el(
                 "summary",
-                "flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-violet-200 transition-colors hover:text-violet-50 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--a-300) [&::-webkit-details-marker]:hidden",
+                "flex cursor-pointer list-none items-center gap-2 text-sm font-semibold text-body transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring [&::-webkit-details-marker]:hidden",
             );
             const caret = el("span", "inline-flex transition-transform group-open:rotate-90");
             caret.append(this.#icon("caret-right"));
@@ -180,7 +180,7 @@ class CriteriaCompare extends HTMLElement {
                 caret,
                 el("span", "", differing.length === 0 ? `All ${same.length} criteria` : `${same.length} criteria are the same`),
             );
-            const list = el("ul", "mt-3 divide-y divide-white/10 border-y border-white/10");
+            const list = el("ul", "mt-3 divide-y divide-border border-y border-border");
             for (const criterion of same) list.append(this.#row(criterion, columns.length, grid, false));
             details.append(summaryLine, list);
             this.#output.append(details);
@@ -190,10 +190,10 @@ class CriteriaCompare extends HTMLElement {
     // With little room the criterion sits above its values; with enough, beside them, under the columns' names
     #row(criterion: Criterion, count: number, grid: string, differs: boolean) {
         // The rail hangs in the gutter, so the values stay under their column's name
-        const rail = "before:absolute before:inset-y-3.5 before:-left-4 before:w-1 before:rounded-full before:bg-(--a-300)";
+        const rail = "before:absolute before:inset-y-3.5 before:-left-4 before:w-1 before:rounded-full before:bg-highlight";
         const item = el("li", `relative grid gap-x-4 gap-y-2 py-3.5 group-data-[beside]/cmp:grid-cols-[minmax(0,1fr)_var(--values)] ${differs ? rail : ""}`);
         item.style.setProperty("--values", `${count * COLUMN_REM}rem`);
-        item.append(el("p", "text-base/6 text-violet-100", criterion.label));
+        item.append(el("p", "text-base/6 text-foreground", criterion.label));
         const values = el("div", "grid gap-3");
         values.setAttribute("style", grid);
         // The same in every column, so it is said once rather than repeated
@@ -207,16 +207,16 @@ class CriteriaCompare extends HTMLElement {
     #value(requirement: string, emphasise: boolean) {
         const cell = el("p", "flex items-start gap-1.5 text-sm/6");
         if (!requirement) {
-            cell.className += " text-violet-400";
+            cell.className += " text-muted-foreground";
             cell.textContent = this.dataset.empty || "N/A";
         } else if (/^yes$/i.test(requirement)) {
-            cell.className += ` font-bold ${emphasise ? "text-(--a-300)" : "text-violet-200"}`;
+            cell.className += ` font-bold ${emphasise ? "text-(--a-text)" : "text-body"}`;
             cell.append(this.#icon("check"), el("span", "", "Yes"));
         } else if (/^no$/i.test(requirement)) {
-            cell.className += ` font-bold ${emphasise ? "text-violet-50" : "text-violet-200"}`;
+            cell.className += ` font-bold ${emphasise ? "text-foreground" : "text-body"}`;
             cell.append(this.#icon("x"), el("span", "", "No"));
         } else {
-            cell.className += ` font-semibold ${emphasise ? "text-(--a-300)" : "text-violet-200"}`;
+            cell.className += ` font-semibold ${emphasise ? "text-(--a-text)" : "text-body"}`;
             cell.textContent = requirement;
         }
         return cell;

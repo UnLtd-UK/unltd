@@ -1,4 +1,4 @@
-function calculateReadTime(text) {
+function calculateReadTime(text: string) {
     // Average reading speed in words per minute
     const wordsPerMinute = 200;
 

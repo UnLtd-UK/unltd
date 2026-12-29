@@ -26,7 +26,7 @@ const topics = groupFaqs(faqs);
     {topics.map((topic) => (
         <div class="flex flex-col gap-3">
             <h3 class="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight">
-                <PhosphorIcon name={topic.icon} weight="fill" class="size-5 shrink-0 text-primary" />
+                <PhosphorIcon name={topic.icon} weight="fill" class="size-5 shrink-0 text-highlight" />
                 {topic.title}
             </h3>
             <div class="divide-y overflow-hidden rounded-xl border bg-card">
@@ -34,10 +34,10 @@ const topics = groupFaqs(faqs);
                     <details id={faqAnchor(question)} data-faq class="group/faq scroll-mt-24">
                         <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 text-sm/snug font-semibold transition-colors hover:bg-secondary focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
                             {question}
-                            <PhosphorIcon name="caret-down" weight="bold" class="size-4 shrink-0 text-primary transition-transform duration-200 group-open/faq:rotate-180 motion-reduce:transition-none" />
+                            <PhosphorIcon name="caret-down" weight="bold" class="size-4 shrink-0 text-highlight transition-transform duration-200 group-open/faq:rotate-180 motion-reduce:transition-none" />
                         </summary>
                         <div
-                            class="prose prose-sm max-w-prose px-4 pt-1 pb-4 text-muted-foreground dark:prose-invert prose-a:font-semibold prose-a:text-foreground prose-a:underline-offset-4"
+                            class="prose prose-sm max-w-prose px-4 pt-1 pb-4 text-muted-foreground prose-a:font-semibold prose-a:text-foreground prose-a:underline-offset-4"
                             set:html={marked.parse(answer)}
                         />
                     </details>

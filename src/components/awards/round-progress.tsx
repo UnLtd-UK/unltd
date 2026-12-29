@@ -57,7 +57,7 @@ export function RoundProgress({ round }: { round: AwardRound }) {
                     <CheckIcon
                       aria-hidden="true"
                       weight="bold"
-                      className="mt-px hidden size-3 shrink-0 text-primary @xs:block"
+                      className="mt-px hidden size-3 shrink-0 text-highlight @xs:block"
                     />
                   )}
                   <span className="flex-1">

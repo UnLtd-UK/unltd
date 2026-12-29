@@ -1,0 +1,135 @@
+/*
+ * The site's colours, in light and dark.
+ *
+ * Everything is violet, with amber as the one accent. Components use the names below (bg-background,
+ * text-muted-foreground, border-border and so on), which change with the theme, so they need no `dark:`
+ * classes for them. The page is violet 50 in light and violet 990 in dark (our own shade, below Tailwind's 950). What sits on it (cards, and
+ * the bands across a page) is `card`, one step in at 100 and 950; `muted`, at 200 and 900, is for small things
+ * on either of them, such as tabs, icon tiles and hovers.
+ *
+ * Only two kinds of colour are not here: what means something (red for urgent, green for open, the stages of
+ * a round), which is paired with `dark:` where it is used, and the programmes, which bring their own (see
+ * lib/accent.ts).
+ *
+ * The `dark` class is on <html>. It is set before the page is drawn by the script in
+ * components/ThemeScript.astro, from what the visitor chose (components/ui/ThemeToggle.jsx) or their system.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Violet 950 is too bright for a dark page, so there is one deeper shade, the one the dark site already used */
+@theme static {
+    --color-violet-990: oklch(17% 0.085 291);
+}
+
+:root {
+    color-scheme: light;
+
+    /* Surfaces */
+    --background: var(--color-violet-50);
+    --card: var(--color-violet-100);
+    --popover: var(--color-violet-100);
+    --muted: var(--color-violet-200);
+    --secondary: var(--color-violet-200);
+
+    /* Text, from the strongest to the quietest. All of them pass AA on every surface above. */
+    --foreground: var(--color-violet-950);
+    --body: var(--color-violet-900);
+    /* Violet's own middle shades are vivid enough to pass for links, so the quietest text is a softened 950 */
+    --muted-foreground: color-mix(in oklab, var(--color-violet-950) 75%, var(--color-violet-200));
+
+    /* Lines */
+    --border: var(--color-violet-300);
+    --input: var(--color-violet-400);
+
+    /* The accent. `primary` fills buttons and is the same in both themes; `highlight` is for icons, rules and
+       underlines. Amber is too light to read as small text on a light page, so `accent-text` is
+       only amber in dark: in light it is the strongest text, and an amber underline or icon marks it. */
+    --primary: var(--color-amber-500);
+    --primary-hover: var(--color-amber-400);
+    --primary-foreground: var(--color-violet-950);
+    --highlight: var(--color-amber-600);
+    --accent-text: var(--color-violet-950);
+    --ring: var(--color-violet-900);
+
+    --destructive: var(--color-red-700);
+
+    /* What dims the page behind a dialog */
+    --overlay: color-mix(in oklab, var(--color-violet-950) 45%, transparent);
+
+    /* EmDash's image, video, embed and gallery captions default to #666 */
+    --emdash-caption-color: var(--muted-foreground);
+}
+
+.dark {
+    color-scheme: dark;
+
+    --background: var(--color-violet-990);
+    --card: var(--color-violet-950);
+    --popover: var(--color-violet-950);
+    --muted: var(--color-violet-900);
+    --secondary: var(--color-violet-900);
+
+    --foreground: var(--color-violet-50);
+    --body: var(--color-violet-100);
+    --muted-foreground: color-mix(in oklab, var(--color-violet-300), var(--color-violet-200));
+
+    --border: var(--color-violet-800);
+    --input: var(--color-violet-500);
+
+    --highlight: var(--color-amber-400);
+    --accent-text: var(--color-amber-400);
+    --ring: var(--color-amber-400);
+
+    --destructive: var(--color-red-300);
+
+    --overlay: color-mix(in oklab, var(--color-violet-990) 70%, transparent);
+}
+
+@theme inline {
+    --font-heading: var(--font-nunito);
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-body: var(--body);
+    --color-card: var(--card);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--foreground);
+    --color-primary: var(--primary);
+    --color-primary-hover: var(--primary-hover);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-highlight: var(--highlight);
+    --color-accent-text: var(--accent-text);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--foreground);
+    --color-accent: var(--secondary);
+    --color-accent-foreground: var(--foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-overlay: var(--overlay);
+}
+
+/* The typography plugin's colours, so prose follows the theme without `prose-invert` */
+@layer utilities {
+    .prose {
+        --tw-prose-body: var(--body);
+        --tw-prose-headings: var(--foreground);
+        --tw-prose-lead: var(--body);
+        --tw-prose-links: var(--foreground);
+        --tw-prose-bold: var(--foreground);
+        --tw-prose-counters: var(--muted-foreground);
+        --tw-prose-bullets: var(--muted-foreground);
+        --tw-prose-hr: var(--border);
+        --tw-prose-quotes: var(--foreground);
+        --tw-prose-quote-borders: var(--highlight);
+        --tw-prose-captions: var(--muted-foreground);
+        --tw-prose-kbd: var(--foreground);
+        --tw-prose-code: var(--foreground);
+        --tw-prose-pre-code: var(--color-violet-100);
+        --tw-prose-pre-bg: var(--color-violet-950);
+        --tw-prose-th-borders: var(--input);
+        --tw-prose-td-borders: var(--border);
+    }
+}

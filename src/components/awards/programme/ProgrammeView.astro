@@ -164,7 +164,7 @@ const comingSoon = {
                             )}
                         </p>
                     </div>
-                    <div aria-hidden="true" class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+                    <div aria-hidden="true" class="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/10">
                         <div
                             class:list={["h-full rounded-full", "bg-(--colour)", progress === null && "mask-r-from-0% mask-r-to-100%"]}
                             style={`--colour: ${colour}${progress === null ? "" : `; width: ${progress}%`}`}
@@ -185,6 +185,7 @@ const comingSoon = {
                                 data-partner
                                 class="group relative flex items-center"
                             >
+                                {/* The logos are white artwork, so on a light page they are drawn black */}
                                 {partner.logo ? (
                                     <>
                                         <img
@@ -193,7 +194,7 @@ const comingSoon = {
                                             width={partner.logo.width ?? undefined}
                                             height={partner.logo.height ?? undefined}
                                             loading="lazy"
-                                            class="h-9 w-auto max-w-40 object-contain opacity-90 transition-opacity group-hover:opacity-100"
+                                            class="h-9 w-auto max-w-40 object-contain opacity-90 brightness-0 transition-opacity group-hover:opacity-100 dark:brightness-100"
                                         />
                                         <span
                                             role="presentation"
@@ -203,15 +204,15 @@ const comingSoon = {
                                         >
                                             <span
                                                 data-tooltip-pill
-                                                class="block rounded-md bg-violet-50 px-2.5 py-1.5 text-center text-xs/4 font-semibold text-violet-950 shadow-lg shadow-black/40"
+                                                class="block rounded-md bg-foreground px-2.5 py-1.5 text-center text-xs/4 font-semibold text-background shadow-lg shadow-black/20"
                                             >
                                                 {partner.name}
                                             </span>
-                                            <span class="absolute top-full left-1/2 -mt-1 size-2 -translate-x-1/2 rotate-45 bg-violet-50" />
+                                            <span class="absolute top-full left-1/2 -mt-1 size-2 -translate-x-1/2 rotate-45 bg-foreground" />
                                         </span>
                                     </>
                                 ) : (
-                                    <span class="text-base font-bold text-violet-100">{partner.name}</span>
+                                    <span class="text-base font-bold text-foreground">{partner.name}</span>
                                 )}
                             </li>
                         ))}
@@ -299,7 +300,7 @@ const comingSoon = {
                     <ul class="mt-6 divide-y border-y">
                         {services.map((service) => (
                             <li class="flex gap-4 py-5">
-                                <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-lg text-primary">
+                                <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-lg text-highlight">
                                     <PhosphorIcon name={service.icon} />
                                 </span>
                                 <div class="min-w-0 flex-1">
@@ -309,7 +310,7 @@ const comingSoon = {
                                 {service.duration && (
                                     <p class="shrink-0 text-right">
                                         <span class="block text-xs/4 text-muted-foreground">You will get this for</span>
-                                        <span class="mt-0.5 block text-sm/5 font-bold text-primary">{service.duration}</span>
+                                        <span class="mt-0.5 block text-sm/5 font-bold text-accent-text">{service.duration}</span>
                                     </p>
                                 )}
                             </li>
@@ -362,15 +363,15 @@ const comingSoon = {
                                 <h3 class="text-base/5 font-bold text-foreground">{session.name}</h3>
                                 <p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm/6 text-foreground">
                                     <span class="inline-flex items-center gap-1.5">
-                                        <PhosphorIcon name="calendar-dots" class="text-primary" />
+                                        <PhosphorIcon name="calendar-dots" class="text-highlight" />
                                         {session.longDate}
                                     </span>
                                     <span class="inline-flex items-center gap-1.5">
-                                        <PhosphorIcon name="clock" class="text-primary" />
+                                        <PhosphorIcon name="clock" class="text-highlight" />
                                         {session.time}
                                     </span>
                                     <span class="inline-flex items-center gap-1.5">
-                                        <PhosphorIcon name={session.where === "Online" ? "video-camera" : "map-pin"} class="text-primary" />
+                                        <PhosphorIcon name={session.where === "Online" ? "video-camera" : "map-pin"} class="text-highlight" />
                                         {session.where}
                                     </span>
                                 </p>
@@ -380,7 +381,7 @@ const comingSoon = {
                                 href={session.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                class="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition-colors hover:bg-amber-400 hover:outline-2 hover:outline-offset-2 hover:outline-primary/60"
+                                class="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover hover:outline-2 hover:outline-offset-2 hover:outline-primary/60"
                             >
                                 Reserve a place
                                 <PhosphorIcon name="arrow-square-out" weight="bold" />
@@ -405,13 +406,13 @@ const comingSoon = {
                         <li>
                             <a
                                 href={`/blog/${post.slug}`}
-                                class="group -mx-3 flex flex-wrap gap-x-6 gap-y-1 rounded-lg px-3 py-4 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--a-300)"
+                                class="group -mx-3 flex flex-wrap gap-x-6 gap-y-1 rounded-lg px-3 py-4 transition-colors hover:bg-foreground/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                             >
                                 <time datetime={post.date} class="w-28 shrink-0 pt-0.5 text-sm/6 text-muted-foreground tabular-nums">
                                     {formatShortDate(post.date)}
                                 </time>
                                 <span class="min-w-0 flex-1 basis-64">
-                                    <span class="block text-base/6 font-bold text-foreground group-hover:underline group-hover:decoration-(--a-300) group-hover:underline-offset-4">
+                                    <span class="block text-base/6 font-bold text-foreground group-hover:underline group-hover:decoration-highlight group-hover:underline-offset-4">
                                         {post.title}
                                     </span>
                                     {post.subtitle && <span class="mt-1 block text-sm/6 text-muted-foreground">{post.subtitle}</span>}
@@ -420,7 +421,7 @@ const comingSoon = {
                         </li>
                     ))}
                 </ul>
-                {morePosts && <p class="mt-4 text-sm/6 text-muted-foreground">There are more. <a href="/blog" class="font-semibold text-primary underline underline-offset-4">Browse the blog</a> to find them.</p>}
+                {morePosts && <p class="mt-4 text-sm/6 text-muted-foreground">There are more. <a href="/blog" class="font-semibold text-accent-text underline underline-offset-4">Browse the blog</a> to find them.</p>}
             </SheetPanel>
         )
     }

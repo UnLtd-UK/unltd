@@ -18,12 +18,12 @@ const { slug, name, amount, inviteOnly = false, uses = [] } = Astro.props;
 ---
 
 <a href={`/awards/${slug}`} data-award-sheet={slug} class:list={[CARD_LINK, "flex items-start gap-3 px-4 py-3.5"]}>
-    <PhosphorIcon name="medal" weight="fill" class="mt-0.5 shrink-0 text-lg text-primary" />
+    <PhosphorIcon name="medal" weight="fill" class="mt-0.5 shrink-0 text-lg text-highlight" />
     <span class="flex min-w-0 flex-1 flex-col gap-1">
         <span class="text-base/snug font-semibold text-balance">{name}</span>
         <span class="text-sm text-muted-foreground tabular-nums">
             {amount > 0 && `Up to ${formatMoney(amount)}`}
-            {inviteOnly && <span class="ml-2 rounded-full border border-white/15 px-2 py-0.5 text-xs font-medium">By invitation</span>}
+            {inviteOnly && <span class="ml-2 rounded-full border border-border px-2 py-0.5 text-xs font-medium">By invitation</span>}
         </span>
         {uses.length > 0 && <span class="text-sm text-muted-foreground">Can be used for: {uses.join(", ")}</span>}
     </span>

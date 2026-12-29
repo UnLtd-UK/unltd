@@ -46,10 +46,10 @@ const applyStatusText = (() => {
 })();
 const applyStatusColour =
     state === "closing" && urgency === "critical"
-        ? "text-red-400"
+        ? "text-red-700 dark:text-red-300"
         : state === "closing"
-          ? "text-amber-400"
-          : "text-violet-400";
+          ? "text-accent-text"
+          : "text-muted-foreground";
 
 const isAwardsPage =
     Astro.url.pathname === "/awards" || Astro.url.pathname === "/awards/";
@@ -67,23 +67,23 @@ const isAwardsPage =
 
             return (
                 <div
-                    class={`rounded-2xl border ${isActive ? colours.border : "border-violet-800/30"} bg-violet-975 p-4 sm:p-6 flex gap-3 sm:gap-4 flex-col h-full transition-all duration-300 ${isActive ? `shadow-lg ${colours.glow}` : ""}`}
+                    class={`rounded-2xl border ${isActive ? colours.border : "border-border"} bg-background p-4 sm:p-6 flex gap-3 sm:gap-4 flex-col h-full transition-all duration-300 ${isActive ? `shadow-lg ${colours.glow}` : ""}`}
                 >
                     {/* Header */}
                     <div class="flex items-center gap-3 sm:gap-4 mb-2 sm:mb-5">
                         <div
-                            class={`flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-lg sm:rounded-xl bg-violet-200 shrink-0 text-base sm:text-lg font-bold text-violet-900`}
+                            class={`flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-lg sm:rounded-xl bg-muted shrink-0 text-base sm:text-lg font-bold text-foreground`}
                         >
                             {stage.stage}
                         </div>
                         <div class="min-w-0">
                             <div class="flex gap-2 flex-wrap">
-                                <h3 class="text-sm font-bold text-white">
+                                <h3 class="text-sm font-bold text-foreground">
                                     {stage.title}
                                 </h3>
                             </div>
 
-                            <p class="text-xs text-violet-400 mt-0.5">
+                            <p class="text-xs text-muted-foreground mt-0.5">
                                 {stage.subtitle}
                             </p>
                         </div>
@@ -105,10 +105,10 @@ const isAwardsPage =
                                             />
                                         </div>
                                         <div>
-                                            <h4 class="font-semibold text-white text-sm">
+                                            <h4 class="font-semibold text-foreground text-sm">
                                                 {step.title}
                                             </h4>
-                                            <p class="text-xs text-violet-300 mt-0.5">
+                                            <p class="text-xs text-muted-foreground mt-0.5">
                                                 {step.subtitle}
                                             </p>
                                         </div>
@@ -149,26 +149,26 @@ const isAwardsPage =
                     {stage.phase === "apply" && isAwardsPage && (
                         <a
                             href="/awards#apply"
-                            class="flex items-center gap-3 rounded-lg bg-violet-500/10 border border-violet-500/20 p-3 hover:bg-violet-500/20 transition-colors group"
+                            class="flex items-center gap-3 rounded-lg bg-foreground/5 border border-border p-3 hover:bg-foreground/10 transition-colors group"
                         >
-                            <div class="flex h-8 w-8 items-center justify-center rounded-md bg-violet-500/20 shrink-0">
+                            <div class="flex h-8 w-8 items-center justify-center rounded-md bg-foreground/10 shrink-0">
                                 <PhosphorIcon
                                     name="clipboard-text" weight="fill"
-                                    class="text-violet-400 text-sm"
+                                    class="text-muted-foreground text-sm"
                                 />
                             </div>
                             <div class="flex-1 min-w-0">
-                                <p class="text-sm font-semibold text-white">
+                                <p class="text-sm font-semibold text-foreground">
                                     Ready to apply?
                                 </p>
-                                <p class="text-xs text-violet-400">
+                                <p class="text-xs text-muted-foreground">
                                     Take our eligibility checker as the first
                                     step.
                                 </p>
                             </div>
                             <PhosphorIcon
                                 name="caret-right" weight="bold"
-                                class="text-violet-400 text-xs group-hover:text-white transition-colors shrink-0"
+                                class="text-muted-foreground text-xs group-hover:text-foreground transition-colors shrink-0"
                             />
                         </a>
                     )}
@@ -184,13 +184,13 @@ const isAwardsPage =
                                             "check-circle"
                                         }
                                         weight="fill"
-                                        class="text-emerald-400 text-sm"
+                                        class="text-emerald-800 dark:text-emerald-400 text-sm"
                                     />
-                                    <h4 class="font-semibold text-emerald-300 text-sm">
+                                    <h4 class="font-semibold text-emerald-800 dark:text-emerald-300 text-sm">
                                         {stage.successful.title}
                                     </h4>
                                 </div>
-                                <p class="text-xs text-emerald-200/70">
+                                <p class="text-xs text-emerald-800 dark:text-emerald-200">
                                     {stage.successful.subtitle}
                                 </p>
                             </div>
@@ -198,7 +198,7 @@ const isAwardsPage =
 
                         {/* Unsuccessful outcome */}
                         {stage.unsuccessful?.title && (
-                            <div class="rounded-lg bg-white/5 border border-white/10 p-3 sm:p-4">
+                            <div class="rounded-lg bg-foreground/5 border border-border p-3 sm:p-4">
                                 <div class="flex items-center gap-2 mb-1 sm:mb-2">
                                     <PhosphorIcon
                                         name={
@@ -206,13 +206,13 @@ const isAwardsPage =
                                             "x-circle"
                                         }
                                         weight="fill"
-                                        class="text-violet-400 text-sm"
+                                        class="text-muted-foreground text-sm"
                                     />
-                                    <h4 class="font-semibold text-violet-300 text-sm">
+                                    <h4 class="font-semibold text-muted-foreground text-sm">
                                         {stage.unsuccessful.title}
                                     </h4>
                                 </div>
-                                <p class="text-xs text-violet-400">
+                                <p class="text-xs text-muted-foreground">
                                     {stage.unsuccessful.subtitle}
                                 </p>
                             </div>

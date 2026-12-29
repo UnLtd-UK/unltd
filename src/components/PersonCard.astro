@@ -28,11 +28,11 @@ const { person, showSubtitle = false, subtitleOpen = false } = Astro.props;
     <div class="flex flex-col gap-1">
         <div class="flex flex-col gap-1">
             <div class="flex flex-wrap items-center gap-2">
-                <h3 class="text-base font-semibold leading-7 tracking-tight text-violet-300 dark:text-violet-200">
+                <h3 class="text-base font-semibold leading-7 tracking-tight text-body">
                     {person.name}
                 </h3>
                 {person.pronouns.map((item) => (
-                    <span class="text-xs text-violet-400 dark:text-violet-300">
+                    <span class="text-xs text-muted-foreground">
                         {item}
                     </span>
                 ))}
@@ -41,23 +41,23 @@ const { person, showSubtitle = false, subtitleOpen = false } = Astro.props;
                         href={person.linkedin}
                         target="_blank"
                         rel="noopener noreferrer"
-                        class="text-violet-300 transition-colors duration-150 hover:text-violet-500 dark:hover:text-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500"
+                        class="text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >
                         <span class="sr-only">{person.name} on LinkedIn</span>
                         <PhosphorIcon name="linkedin-logo" weight="fill" class="text-sm" />
                     </a>
                 )}
                 {person.badge && (
-                    <span class="rounded-full bg-violet-200/70 dark:bg-violet-700 px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-wide text-violet-700 dark:text-violet-200">
+                    <span class="rounded-full bg-background px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-wide text-body">
                         {person.badge}
                     </span>
                 )}
             </div>
             {person.roleName && (
-                <p class="text-sm leading-5 text-violet-300 dark:text-violet-200">
+                <p class="text-sm leading-5 text-body">
                     {person.roleName}{" "}
                     {person.roleStatus && (
-                        <span class="rounded-full bg-blue-100 dark:bg-blue-900 px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-wide text-blue-700 dark:text-blue-300">
+                        <span class="rounded-full bg-background px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-wide text-body">
                             {person.roleStatus}
                         </span>
                     )}
@@ -65,7 +65,7 @@ const { person, showSubtitle = false, subtitleOpen = false } = Astro.props;
             )}
             {showSubtitle && person.subtitle && (
                 <details class="group" open={subtitleOpen}>
-                    <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-violet-400 dark:text-violet-300 hover:text-violet-500 dark:hover:text-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 [&::-webkit-details-marker]:hidden">
+                    <summary class="inline-flex cursor-pointer list-none items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
                         <span class="group-open:hidden">About {person.name}</span>
                         <span class="hidden group-open:inline">Hide</span>
                         <PhosphorIcon
@@ -73,7 +73,7 @@ const { person, showSubtitle = false, subtitleOpen = false } = Astro.props;
                             class="text-[0.65rem] transition-transform group-open:rotate-180"
                         />
                     </summary>
-                    <p class="mt-2 text-sm leading-5 text-violet-400 dark:text-violet-300">
+                    <p class="mt-2 text-sm leading-5 text-muted-foreground">
                         {person.subtitle}
                     </p>
                 </details>

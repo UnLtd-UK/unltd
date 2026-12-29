@@ -23,7 +23,7 @@ export function RoundsIntro() {
         className="mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-sm font-semibold underline decoration-foreground/40 underline-offset-4 hover:decoration-primary"
       >
         Learn more
-        <ArrowRightIcon aria-hidden="true" weight="bold" className="size-3.5 text-primary" />
+        <ArrowRightIcon aria-hidden="true" weight="bold" className="size-3.5 text-highlight" />
       </button>
     </div>
   )

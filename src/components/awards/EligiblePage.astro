@@ -58,7 +58,7 @@ import Sessions from "@components/awards/Sessions.astro";
     </Container>
     <Container
         id="hero"
-        class="bg-linear-to-br from-emerald-800 via-emerald-900 to-teal-950 text-white py-12 lg:py-16 mt-8"
+        class="bg-linear-to-br from-emerald-800 via-emerald-900 to-emerald-950 text-foreground py-12 lg:py-16 mt-8"
     >
         <EligibleHero
             awards={awards}
@@ -72,13 +72,13 @@ import Sessions from "@components/awards/Sessions.astro";
             rounds={rounds}
         />
     </Container>
-    <Container id="how-applying-works" class="bg-violet-900 py-16">
+    <Container id="how-applying-works" class="bg-card py-16">
         <div class="flex flex-col gap-8">
             <div class="text-center">
-                <h2 class="text-3xl md:text-4xl font-bold text-violet-100 mb-4">
+                <h2 class="text-3xl md:text-4xl font-bold text-foreground mb-4">
                     How applying works
                 </h2>
-                <p class="text-lg text-violet-300 max-w-2xl mx-auto">
+                <p class="text-lg text-muted-foreground max-w-2xl mx-auto">
                     Our application process has clear stages so you know exactly
                     what to expect at every step.
                 </p>
@@ -87,7 +87,7 @@ import Sessions from "@components/awards/Sessions.astro";
             <RoundTable rounds={rounds} />
         </div>
     </Container>
-    <Container id="sessions" class="bg-violet-975 py-16 mt-8">
+    <Container id="sessions" class="bg-background py-16 mt-8">
         <Sessions faqs={faqs} programmeEvents={programmeEvents} welshGovernmentLogo={welshGovernmentLogo} />
     </Container>
 </Template>

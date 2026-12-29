@@ -29,11 +29,11 @@ const data = JSON.stringify(windows);
     data-windows={data}
     data-closes-at={closesAt}
     data-kind={initial.kind}
-    class="group/apply flex items-center gap-2 text-sm font-semibold text-muted-foreground data-[kind=open]:text-emerald-300"
+    class="group/apply flex items-center gap-2 text-sm font-semibold text-muted-foreground data-[kind=open]:text-emerald-800 dark:data-[kind=open]:text-emerald-300"
 >
     <span
         aria-hidden="true"
-        class="size-2 shrink-0 rounded-full bg-muted-foreground/50 group-data-[kind=open]/apply:bg-emerald-500 group-data-[kind=upcoming]/apply:bg-amber-500"
+        class="size-2 shrink-0 rounded-full bg-muted-foreground/50 group-data-[kind=open]/apply:bg-emerald-500 group-data-[kind=upcoming]/apply:bg-primary"
     ></span>
     <span data-text>{ended ? "No longer accepting applications" : initial.text}</span>
 </apply-status>
