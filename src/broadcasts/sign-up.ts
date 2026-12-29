@@ -2,7 +2,10 @@
 // Copy this file and SignUp.astro into src/broadcasts/ as they are, and add the block to your Astro config.
 // Guide: https://github.com/tjsheppard/broadcasts/blob/main/examples/sign-up/README.md
 import { definePlugin } from "emdash";
-import SignUp, { PLUGIN } from "./SignUp.astro";
+import SignUp from "./SignUp.astro";
+
+// The same as in SignUp.astro.
+const PLUGIN = "r_sdkyw4qnairw5doc";
 
 /** Draws the block wherever the site shows an entry with EmDash's <PortableText>. */
 export const blockComponents = { "broadcasts-sign-up": SignUp };

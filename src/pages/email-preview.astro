@@ -8,7 +8,7 @@
 import { getSiteSettings } from "emdash";
 
 // The version of the plugin that this copy is from.
-const PAGE_VERSION = "0.32.0";
+const PAGE_VERSION = "0.33.0";
 
 // The plugin cannot see this page, so its settings ask for it as a picture. The browser is then sent on to the plugin with
 // the version above, and nobody has to open the page for EmDash to know that it has been replaced. EmDash does not tell plugins
@@ -212,7 +212,7 @@ const screens = [
 		</div>
 		<section id="update" aria-labelledby="update-title" hidden>
 			<div>
-				<h2 id="update-title"></h2>
+				<h2 id="update-title">One step left</h2>
 				<p id="update-text"></p>
 				<div class="actions">
 					<button type="button" id="update-copy" class="primary">
@@ -222,7 +222,7 @@ const screens = [
 						</svg>
 						<span>Copy for your AI assistant</span>
 					</button>
-					<a id="update-guide" class="plain" target="_blank" rel="noopener">Finish it yourself</a>
+					<a id="update-guide" class="plain" href="https://github.com/tjsheppard/broadcasts/blob/main/examples/README.md" target="_blank" rel="noopener">Finish it yourself</a>
 				</div>
 			</div>
 			<code id="update-prompt"></code>
@@ -287,7 +287,7 @@ const screens = [
 										<div class="pane">
 											<iframe title={label} sandbox="allow-same-origin" />
 										</div>
-										<div class="handle" role="slider" tabindex="0" aria-label={`Width of ${label}`} title="Drag to change the width">
+										<div class="handle" role="slider" tabindex="0" aria-valuenow="1280" aria-label={`Width of ${label}`} title="Drag to change the width">
 											<span />
 										</div>
 									</div>
@@ -373,7 +373,7 @@ const screens = [
 		</dialog>
 		<dialog id="picker" aria-labelledby="picker-title" aria-describedby="picker-hint" closedby="any">
 			<div id="picker-bar">
-				<h2 id="picker-title"></h2>
+				<h2 id="picker-title">Choose a picture</h2>
 				<button type="button" id="picker-close" class="plain">Close</button>
 				<input type="search" id="picker-search" placeholder="Search all folders by name" aria-label="Search all folders by name" />
 				<p id="picker-hint" class="help">PNG, JPG or WebP, in any size. Your emails use a small copy, so a large file does not slow them down, and you can delete the original later.</p>
@@ -831,7 +831,8 @@ const screens = [
 					// On a phone there is only room for the first word.
 					use.replaceChildren(inUse ? "In use" : "Use", Object.assign(document.createElement("span"), { textContent: inUse ? "" : " design" }));
 					use.title = inUse ? `The design of ${name}` : `Use this design for ${name}`;
-					use.setAttribute("aria-label", inUse ? `In use: ${use.title}` : use.title);
+					// It starts with what the button says, as people who use their voice say that.
+					use.setAttribute("aria-label", inUse ? `In use: ${use.title}` : `Use design for ${name}`);
 					use.setAttribute("aria-pressed", String(inUse));
 				}
 			}
@@ -945,7 +946,7 @@ const screens = [
 					part.textContent = words[name] || (name === "button" ? usualWords.button : "");
 					part.hidden = !part.textContent;
 				}
-				for (const group of element.querySelectorAll<HTMLElement>('li, [data-part="points"], [data-part="intro"]')) {
+				for (const group of element.querySelectorAll<HTMLElement>('[role="listitem"], [data-part="points"], [data-part="intro"]')) {
 					group.hidden = !group.querySelector("[data-word]:not([hidden])");
 				}
 			}
