@@ -12,7 +12,7 @@ interface Props {
 const { round } = Astro.props;
 const { state, full } = getRoundStatus(round);
 const when = full
-    ? "Closed early, it's full"
+    ? "It's full, so the Application Stage finished early"
     : state === "open"
       ? `Open until ${dayAndTime(round.closes)}`
       : `Opens ${dayAndTime(round.opens)}`;

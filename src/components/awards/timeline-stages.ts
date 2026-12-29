@@ -19,7 +19,7 @@ export function statusText(round: AwardRound) {
     return status.days ? `Open, ${plural(status.days, "day")} left` : "Closes today"
   if (status.state === "upcoming")
     return status.days ? `Opens in ${plural(status.days, "day")}` : "Opens today"
-  return `${status.full ? "Closed early, it's full" : "Closed"}. ${getRoundPhase(round).short}`
+  return `${status.full ? "It's full, so the Application Stage finished early" : "Closed"}. ${getRoundPhase(round).short}`
 }
 
 // "11–29 Jan" when both days are in one month, otherwise "17 Feb – 4 Mar".
