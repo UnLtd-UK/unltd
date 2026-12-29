@@ -25,13 +25,14 @@ import { cn } from "@lib/utils"
 import type { TermCardData } from "@lib/term-cards"
 import { AwardIntro, AwardQuestions } from "./award-terms"
 import { HowApplyingWorks } from "./how-applying-works"
-import { AwardsSidebarExtras, OneToOneButton, type InfoSession } from "./awards-sidebar"
+import { AwardsSidebarExtras, type InfoSession } from "./awards-sidebar"
 import { AwardRow, RoundBlock } from "./round-block"
 import { weekdayDate } from "./round-apply-button"
 import { RoundsIntro } from "./rounds-intro"
 import { RoundsTimeline } from "./rounds-timeline"
 import { RoundsContext } from "./rounds-context"
 import { StartApplication, type RoundsStatus } from "./start-application"
+import { InformationSessionLink, SpeakToSomeone, type Logo } from "./ways-to-get-help"
 
 const COPY = {
   title: "Awards",
@@ -68,6 +69,8 @@ interface Props {
   cards: TermCardData
   /** The line under the page's title, the same as the header menu's. */
   subtitle?: string
+  /** The Welsh Government's, which supports the help for people in Wales. */
+  walesLogo: Logo
   children: React.ReactNode
 }
 
@@ -77,6 +80,7 @@ export default function AwardsPage({
   sessions,
   cards,
   subtitle,
+  walesLogo,
 }: Props) {
   const [view, setView] = useState<LaneView>("timeline")
   const [group, setGroup] = useState("all")
@@ -87,7 +91,7 @@ export default function AwardsPage({
   useEffect(() => {
     const target = location.hash.slice(1)
     if (target === "how-applying-works") document.getElementById(target)?.click()
-    else if (["our-award-winners", "application-assistance"].includes(target)) {
+    else if (["our-award-winners", "application-assistance", "awards-sessions"].includes(target)) {
       document.getElementById(target)?.scrollIntoView({ behavior: "instant" })
     }
   }, [])
@@ -138,9 +142,11 @@ export default function AwardsPage({
       {/* First, as it explains the words that the questions and the timeline use */}
       <HowApplyingWorks />
       <AwardQuestions cards={cards} />
+      {/* What to do, in order: check for yourself, find out more for yourself, or speak to someone */}
       <div className="flex flex-col gap-3 pt-3">
         <StartApplication groups={groups} status={status} />
-        <OneToOneButton />
+        <InformationSessionLink sessions={sessions} />
+        <SpeakToSomeone walesLogo={walesLogo} />
       </div>
     </header>
   )

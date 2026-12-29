@@ -485,7 +485,7 @@ const button =
             // One of the "What is a …?" cards
             if (termInHash(location.hash)) return null;
             // The awards island may not have mounted its section anchors yet.
-            if (["how-applying-works", "our-award-winners", "application-assistance"].includes(hash)) return null;
+            if (["how-applying-works", "our-award-winners", "application-assistance", "awards-sessions"].includes(hash)) return null;
             const kinds = Object.keys(KINDS) as Kind[];
             for (const kind of kinds) {
                 const prefix = KINDS[kind].hash;

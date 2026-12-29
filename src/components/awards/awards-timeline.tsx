@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { ArrowLeftIcon } from "@phosphor-icons/react/dist/ssr/ArrowLeft"
+import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight"
 import { CalendarDotIcon } from "@phosphor-icons/react/dist/ssr/CalendarDot"
 import { FlowerTulipIcon } from "@phosphor-icons/react/dist/ssr/FlowerTulip"
 import { LeafIcon } from "@phosphor-icons/react/dist/ssr/Leaf"
@@ -131,6 +133,57 @@ function Legend({ bars }: { bars: ReturnType<typeof stageBars> }) {
         Today
       </li>
     </ul>
+  )
+}
+
+// Which way to scroll to a round that is out of view, if it is
+type Side = "left" | "right"
+// How much of a round has to show for it to count as in view. Less than this is a sliver, with its words cut off.
+const IN_VIEW = 64
+
+// In place of a round that is out of view, at the edge it is beyond, so that its row doesn't look empty: when it
+// opens or ends, and an arrow the way it is. Pressing it goes there.
+function OutOfView({
+  round,
+  side,
+  today,
+  onShow,
+}: {
+  round: AwardRound
+  side: Side
+  today: number
+  onShow: (byKeyboard: boolean) => void
+}) {
+  const right = side === "right"
+  const date = right ? round.opens : round.stages.result.closes
+  const past = dayOf(date) < today
+  const verb = right ? (past ? "Opened" : "Opens") : past ? "Ended" : "Ends"
+  const Arrow = right ? ArrowRightIcon : ArrowLeftIcon
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      // A press of a key counts no clicks
+      onClick={(event) => onShow(event.detail === 0)}
+      className={cn(
+        "group/show pointer-events-auto animate-in rounded-full bg-background fade-in hover:border-primary/60 motion-reduce:animate-none dark:bg-background",
+        !right && "flex-row-reverse",
+      )}
+    >
+      <span className="tabular-nums">
+        {verb} {formatShortDate(date)}
+        <span className="sr-only">. Show the {roundTitle(round)} Round on the timeline</span>
+      </span>
+      <Arrow
+        aria-hidden="true"
+        weight="bold"
+        className={cn(
+          "text-highlight transition-transform motion-reduce:transition-none",
+          right ? "group-hover/show:translate-x-0.5" : "group-hover/show:-translate-x-0.5",
+        )}
+      />
+    </Button>
   )
 }
 
@@ -362,6 +415,31 @@ export function AwardsTimeline({
         smooth && !matchMedia("(prefers-reduced-motion: reduce)").matches ? "smooth" : "auto",
     })
 
+  // The rounds that are out of view, and which way each is. It is only set when one comes or goes, so that
+  // scrolling doesn't draw the whole timeline again.
+  const [outOfView, setOutOfView] = useState<Record<string, Side>>({})
+  const findOutOfView = () => {
+    const el = scroller.current
+    if (!el || width === 0) return
+    const from = el.scrollLeft + IN_VIEW
+    const to = el.scrollLeft + width - infoWidth - IN_VIEW
+    const next: Record<string, Side> = {}
+    for (const { round } of rounds) {
+      if (x(dayOf(round.opens)) > to) next[round.roundId] = "right"
+      else {
+        // The words of a short last stage go on past its bar
+        const { opens, closes } = round.stages.result
+        const end = Math.max(x(dayOf(closes) + 1), x(dayOf(opens)) + LABEL_WIDTH)
+        if (end < from) next[round.roundId] = "left"
+      }
+    }
+    setOutOfView((last) => {
+      const ids = Object.keys(next)
+      const same = ids.length === Object.keys(last).length && ids.every((id) => last[id] === next[id])
+      return same ? last : next
+    })
+  }
+
   // When the axis grows or shrinks, the day at its left edge stays where it is
   const drawn = useRef(axis)
   useLayoutEffect(() => {
@@ -372,6 +450,7 @@ export function AwardsTimeline({
       el.scrollLeft = Math.max(0, (day - axis.origin) * axis.scale)
     }
     drawn.current = axis
+    findOutOfView()
   }, [axis])
 
   // Showing the past takes the view back to the latest of its rounds. Hiding it takes the view
@@ -520,7 +599,35 @@ export function AwardsTimeline({
           style={{ width: axis.width }}
         >
           {guides}
-          <div className="relative h-22 w-full">
+          {outOfView[round.roundId] && (
+            <div className="absolute inset-0 z-12">
+              <div
+                className={cn(
+                  "sticky flex h-full items-center px-3",
+                  outOfView[round.roundId] === "right" && "justify-end",
+                )}
+                style={{ left: infoWidth, width: width - infoWidth }}
+              >
+                <OutOfView
+                  round={round}
+                  side={outOfView[round.roundId]}
+                  today={today}
+                  onShow={(byKeyboard) => {
+                    // It goes once the round is in view, so the keyboard carries on from the timeline
+                    if (byKeyboard) scroller.current?.focus({ preventScroll: true })
+                    scrollTo(x(dayOf(round.opens)) - AXIS_PAD, true)
+                  }}
+                />
+              </div>
+            </div>
+          )}
+          <div
+            className={cn(
+              "relative h-22 w-full transition-opacity motion-reduce:transition-none",
+              // Still there to be read out, but any sliver of it makes way for the arrow to it
+              outOfView[round.roundId] && "opacity-0",
+            )}
+          >
             {stages.map((stage, i) => {
               const next = stages[i + 1]
               // A line joins a stage to the next one across any time between them. Stages that follow
@@ -608,6 +715,7 @@ export function AwardsTimeline({
 
         <div
           ref={scroller}
+          onScroll={findOutOfView}
           // Something that scrolls has to be reachable with the keyboard, to be scrolled with its arrow keys
           {...(scrolls && { tabIndex: 0, role: "region", "aria-label": "Timeline of Rounds" })}
           className="overflow-x-auto rounded-2xl border border-border bg-card outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"

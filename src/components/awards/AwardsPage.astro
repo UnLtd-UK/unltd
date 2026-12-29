@@ -80,6 +80,7 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
                 sessions={sessions}
                 cards={termCardData(awards, rounds, data.currentProgrammes)}
                 subtitle={subtitle}
+                walesLogo={{ url: welshGovernmentLogo.url, alt: welshGovernmentLogo.alt, width: welshGovernmentLogo.width, height: welshGovernmentLogo.height }}
             >
                 {/* What is there until the lanes have loaded: the same shape as they have, so that nothing jumps when they arrive.
                     Without JavaScript there are no lanes, so the awards are listed instead. */}
@@ -114,16 +115,6 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
                     </div>
                 </div>
                 <div class="flex flex-col items-start gap-4 text-sm">
-                    <div class="flex w-full flex-col items-start gap-3 rounded-xl bg-muted/60 p-4">
-                        <h3 class="text-base font-medium">Additional support in Wales</h3>
-                        <a class="underline underline-offset-4" href="/resources/additional-support/assistance-for-those-living-in-wales">
-                            Find out about support for people living in Wales
-                        </a>
-                        <div class="flex items-center gap-3 text-xs text-muted-foreground">
-                            Supported by
-                            <img src={welshGovernmentLogo.url} alt={welshGovernmentLogo.alt} width={welshGovernmentLogo.width} height={welshGovernmentLogo.height} loading="lazy" class="h-10 w-auto" />
-                        </div>
-                    </div>
                     <a class="underline underline-offset-4" href="/awards/eligibility-criteria" data-compare-trigger>Compare eligibility criteria</a>
                     {data.pastProgrammes.length > 0 && (
                         <details>
