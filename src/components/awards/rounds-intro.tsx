@@ -9,14 +9,12 @@ export function RoundsIntro() {
   return (
     <div className="flex flex-col items-start gap-1">
       <h2 className="font-heading text-xl leading-tight font-bold tracking-tight">Rounds</h2>
-      <ul className="flex list-disc flex-col gap-1.5 pl-4 text-sm/snug text-pretty text-muted-foreground marker:text-primary">
+      <p className="text-sm/snug text-pretty text-muted-foreground">
         <Terms>
-          <li>Rounds are how UnLtd gives out its Awards.</li>
-          <li>You send one application and could be considered for multiple Awards.</li>
-          <li>You can only apply for one Round at a time.</li>
-          <li>If a Round reaches capacity, its Application Stage finishes early.</li>
+          You send one application and could be considered for multiple Awards. You can only apply for one Round at
+          a time. If a Round reaches capacity, its Application Stage finishes early.
         </Terms>
-      </ul>
+      </p>
       <button
         type="button"
         aria-haspopup="dialog"
