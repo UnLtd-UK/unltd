@@ -57,7 +57,7 @@ async function fetchPeople(): Promise<Map<string, Person>> {
       roleStatus: roleStatus.toLowerCase() === "active" ? "" : roleStatus,
       linkedin: text(d.linkedin),
       image: imageUrl(d.image),
-      imageAlt: text(d.image?.alt) || name,
+      imageAlt: text((d.image as { alt?: string } | undefined)?.alt) || name,
     });
   }
   return peopleById;

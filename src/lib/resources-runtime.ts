@@ -126,7 +126,7 @@ export async function getResourceGroups(): Promise<{ groups: ResourceGroup[]; ca
       do {
         const page = await getEmDashReferences("groups", entry.id, "resources", { limit: 100, cursor });
         if (page.error) throw page.error;
-        hints.push(page.cacheHint);
+        if (page.cacheHint) hints.push(page.cacheHint);
         for (const link of page.entries) {
           placed.add(link.id);
           const resource = byId.get(link.id);

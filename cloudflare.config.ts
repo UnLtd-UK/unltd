@@ -28,14 +28,14 @@ const mediaBucket = { name: "unltd-emdash-media" };
 // sends any other path with no static file to the Worker too, so EmDash can
 // apply the redirects managed in its admin and render the 404 page itself.
 const assets = {
-	notFoundHandling: "none",
+	notFoundHandling: "none" as const,
 	runWorkerFirst: ["/_emdash/*", "/_image", "/.well-known/*"],
-} as const;
+};
 
 const common = {
 	compatibilityDate,
 	// Required by EmDash CMS (node:events, node:module, node:async_hooks, ...)
-	compatibilityFlags: ["nodejs_compat"],
+	compatibilityFlags: ["nodejs_compat"] as string[],
 	entrypoint: "./src/worker.ts",
 	assets,
 	observability: { enabled: true, headSamplingRate: 1 },
