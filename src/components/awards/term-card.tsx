@@ -102,9 +102,13 @@ function RoundAnswer({
         </p>
         <ul className="flex list-disc flex-col gap-2 pl-5 text-muted-foreground marker:text-highlight">
           <Terms>
-            <li>Each Round has its own dates and its own Awards.</li>
             <li>
-              You apply to a Round, not to a single Award. We consider you for all the Awards in it.
+              Each Round has its own dates and its own Awards. It's named after the season when you can
+              apply.
+            </li>
+            <li>
+              You apply to a Round, not to a single Award. We consider you for all the Awards in it. If
+              you're successful, we match you to the most appropriate one.
             </li>
             <li>You can only apply in one open Round at a time.</li>
             <li>A Round takes a limited number of applications. Once it's full, it closes early.</li>

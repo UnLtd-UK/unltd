@@ -6,6 +6,7 @@ import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 import { PersonArmsSpreadIcon } from "@phosphor-icons/react/dist/ssr/PersonArmsSpread"
 import { PlantIcon } from "@phosphor-icons/react/dist/ssr/Plant"
 import { PlusIcon } from "@phosphor-icons/react/dist/ssr/Plus"
+import { QuestionIcon } from "@phosphor-icons/react/dist/ssr/Question"
 
 import { cn } from "@lib/utils"
 import { explainTerm, type CardId, type TermCardData } from "@lib/term-cards"
@@ -99,7 +100,8 @@ export function AwardIntro({ subtitle }: { subtitle?: string }) {
   )
 }
 
-// A question for each of the words, each opening its card, and the cards themselves
+// A question for each of the words, each opening its card, and the cards themselves. Last is the way to every
+// other question, further down the page (AwardFaqs.astro).
 export function AwardQuestions({ cards }: { cards: TermCardData }) {
   return (
     <div className="flex flex-col">
@@ -123,6 +125,15 @@ export function AwardQuestions({ cards }: { cards: TermCardData }) {
           ))}
         </ul>
       ))}
+      <div className="mt-2 flex border-t pt-2">
+        <a
+          href="#faq"
+          className="flex items-center gap-2 py-1 text-sm font-semibold underline decoration-foreground/40 underline-offset-4 hover:decoration-primary"
+        >
+          <QuestionIcon aria-hidden="true" weight="fill" className="size-4.5 shrink-0 text-highlight" />
+          Frequently asked questions
+        </a>
+      </div>
       <TermCards data={cards} />
     </div>
   )

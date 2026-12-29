@@ -1,12 +1,17 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { CalendarDotIcon } from "@phosphor-icons/react/dist/ssr/CalendarDot"
+import { FlowerTulipIcon } from "@phosphor-icons/react/dist/ssr/FlowerTulip"
+import { LeafIcon } from "@phosphor-icons/react/dist/ssr/Leaf"
 import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr/SealCheck"
+import { SnowflakeIcon } from "@phosphor-icons/react/dist/ssr/Snowflake"
+import { SunIcon } from "@phosphor-icons/react/dist/ssr/Sun"
 
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { StageTooltipContent } from "./stage-tooltip"
 import { RoundApplyButton } from "./round-apply-button"
+import { RoundsIntro } from "./rounds-intro"
 import { CARD_LINK } from "./sheet-link"
 import {
   STAGES,
@@ -29,6 +34,7 @@ import {
 } from "@/lib/awards"
 import { Terms } from "@/components/glossary/terms"
 import { cn } from "@/lib/utils"
+import { seasonOf, type Season } from "@lib/round-name"
 import { currentTime, formatShortDate, londonDay as dayOf } from "@lib/site-status"
 
 // A round on the timeline, with what the person needs to know about it at a glance.
@@ -58,6 +64,25 @@ const WIDE = 640
 const monthStart = (day: number) => {
   const d = new Date(day * DAY_MS)
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / DAY_MS
+}
+
+const SEASON_ICONS = {
+  Spring: FlowerTulipIcon,
+  Summer: SunIcon,
+  Autumn: LeafIcon,
+  Winter: SnowflakeIcon,
+} satisfies Record<Season, typeof SunIcon>
+
+// The seasons between two days, each from the day it starts. A round is named after the one or two you
+// can apply in (lib/round-name.ts), and these come from the same dates, so its name always matches what is above it.
+function seasonsBetween(from: number, to: number) {
+  const seasons: { day: number; season: Season }[] = []
+  for (let day = from; day < to; day++) {
+    // Noon, which is the same day in London all year
+    const { season } = seasonOf(new Date((day + 0.5) * DAY_MS))
+    if (seasons.at(-1)?.season !== season) seasons.push({ day, season })
+  }
+  return seasons
 }
 
 // A round's four stages in order, and whether each is finished, under way or still to come. The bars
@@ -312,16 +337,21 @@ export function AwardsTimeline({
       const d = new Date(day * DAY_MS)
       months.push({
         day,
-        label: d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }),
+        label: d.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }),
         year: months.length === 0 || d.getUTCMonth() === 0 ? d.getUTCFullYear() : undefined,
       })
     }
-    return { origin, months, scale, width: (last - origin) * scale + AXIS_PAD * 2 }
+    return { origin, months, seasons: seasonsBetween(origin, last), scale, width: (last - origin) * scale + AXIS_PAD * 2 }
   }, [rounds, today, width, infoWidth])
 
   // Where the start of a day is on the axis
   const x = (day: number) => AXIS_PAD + (day - axis.origin) * axis.scale
   const todayX = x(today)
+  // From where one month or season starts to where the next does, or to the end of the axis
+  const span = (list: { day: number }[], i: number) => ({
+    left: x(list[i].day),
+    width: (i + 1 < list.length ? x(list[i + 1].day) : axis.width) - x(list[i].day),
+  })
   // Whether there is more of the axis than fits, allowing for rounding
   const scrolls = infoWidth + axis.width > width + 1
 
@@ -583,31 +613,55 @@ export function AwardsTimeline({
           className="overflow-x-auto rounded-2xl border border-border bg-card outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <div className="min-w-full" style={{ width: infoWidth + axis.width }}>
-            {/* The months, over the same column as the bars, and today beneath them */}
-            <div aria-hidden="true" className="flex border-b border-border bg-card">
-              {wide && (
-                <span
-                  style={infoStyle}
-                  className={cn("sticky left-0 z-20 shrink-0 bg-inherit", infoEdge)}
-                />
-              )}
+            {/* What a round is, over the column of them. Then the seasons, which the rounds are named after, and the
+                months, over the same column as the bars, with today beneath them. */}
+            <div className={cn("flex border-b border-border bg-card", !wide && "flex-col")}>
               <div
-                className="relative h-14 shrink-0 overflow-clip text-xs text-muted-foreground"
+                style={infoStyle}
+                className={cn(
+                  "sticky left-0 z-20 shrink-0 bg-inherit px-4 py-4",
+                  !wide && "border-b border-border",
+                  infoEdge,
+                )}
+              >
+                <RoundsIntro />
+              </div>
+              <div
+                aria-hidden="true"
+                className="relative min-h-24 shrink-0 overflow-clip whitespace-nowrap"
                 style={{ width: axis.width }}
               >
-                {/* A month's name stays in view for as long as any of the month does */}
+                {/* The name of a season or a month stays in view for as long as any of it does */}
+                {axis.seasons.map(({ day, season }, i) => {
+                  const SeasonIcon = SEASON_ICONS[season]
+                  return (
+                    <span
+                      key={day}
+                      className="absolute top-0 h-9 border-b border-l border-border bg-foreground/5"
+                      style={span(axis.seasons, i)}
+                    >
+                      <span
+                        className="sticky flex h-full w-fit items-center gap-1.5 px-2 text-sm font-semibold"
+                        style={{ left: infoWidth }}
+                      >
+                        <SeasonIcon weight="bold" className="size-4 shrink-0 text-highlight" />
+                        {season}
+                      </span>
+                    </span>
+                  )
+                })}
                 {axis.months.map(({ day, label, year }, i) => (
                   <span
                     key={day}
-                    className="absolute inset-y-0 border-l border-border pt-1.5 leading-4 whitespace-nowrap"
-                    style={{
-                      left: x(day),
-                      width: (i + 1 < axis.months.length ? x(axis.months[i + 1].day) : axis.width) - x(day),
-                    }}
+                    className="absolute top-9 bottom-0 border-l border-border pt-2.5"
+                    style={span(axis.months, i)}
                   >
-                    <span className="sticky block w-fit px-1.5" style={{ left: infoWidth }}>
-                      <span className="block font-medium text-foreground">{label}</span>
-                      {year}
+                    <span
+                      className="sticky flex w-fit items-baseline gap-1.5 px-2 text-base/tight font-semibold"
+                      style={{ left: infoWidth }}
+                    >
+                      {label}
+                      {year && <span className="text-sm font-normal text-muted-foreground">{year}</span>}
                     </span>
                   </span>
                 ))}
