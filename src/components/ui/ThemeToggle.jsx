@@ -27,7 +27,7 @@ export default function ThemeToggle({ labels = false, name = 'theme', className 
                 <label
                     key={value}
                     title={labels ? undefined : label}
-                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full text-sm font-medium text-muted-foreground transition-colors hover:text-foreground has-checked:bg-card has-checked:text-foreground has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-ring ${labels ? 'h-9 flex-1 px-3' : 'size-7'}`}
+                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full text-sm font-medium text-muted-foreground transition-colors hover:text-foreground has-checked:bg-background has-checked:text-foreground has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-ring ${labels ? 'h-9 flex-1 px-3' : 'size-7'}`}
                 >
                     <input
                         type="radio"

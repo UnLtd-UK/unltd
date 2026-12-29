@@ -53,7 +53,7 @@ export default function PopoverComp({ nav, styles }) {
                     {nav.items.filter(item => item.enabled !== false).map((child) => (
                         <Fragment key={child.id}>
                         <div
-                            className={`group relative flex gap-x-6 rounded-lg p-4 text-sm leading-6 ${styles.hover} ${child.classes?.includes('growth-impact-fund') ? 'dark:bg-card' : ''}`}
+                            className={`group relative flex gap-x-6 rounded-lg p-4 text-sm leading-6 ${styles.hover}`}
                         >
                             {child.classes?.includes('growth-impact-fund') ? <svg data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 2034.33 1920" class="w-12 fill-foreground">
                                 <title>Growth Impact Fund Homepage</title>

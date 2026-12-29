@@ -260,7 +260,7 @@ export default function TermCard({
       className={cn(
         "fixed inset-0 m-0 size-full max-h-none max-w-none place-items-center overflow-y-auto overscroll-contain bg-transparent p-3 text-foreground outline-none open:grid sm:p-6",
         "opacity-0 transition-[opacity,display,overlay] transition-discrete duration-200 open:opacity-100 starting:open:opacity-0",
-        "backdrop:bg-card backdrop:opacity-0 backdrop:backdrop-blur-sm backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:backdrop:opacity-100 starting:open:backdrop:opacity-0",
+        "backdrop:bg-card dark:backdrop:bg-background backdrop:opacity-0 backdrop:backdrop-blur-sm backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:backdrop:opacity-100 starting:open:backdrop:opacity-0",
         // Its stages are of different lengths, and what a round is stays where it is as you move between them
         card === "round" && "items-start sm:pt-[8vh]",
       )}
