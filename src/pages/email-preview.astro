@@ -2,17 +2,24 @@
 // Email preview page for the Broadcasts plugin for EmDash.
 // Copy this file into src/pages/ as it is. There is nothing to edit. The plugin decides what it shows, so changes to
 // your emails appear here without copying it again. When an update does need a new copy, it tells administrators.
+// Administrators also see the sign-up form here, if it is in src/broadcasts/.
 // PAGE_VERSION below is only how the plugin recognises this copy. It is not a version to keep up to date yourself.
 // Guide: https://github.com/tjsheppard/broadcasts/blob/main/examples/email-preview.md
+import { getSiteSettings } from "emdash";
 
 // The version of the plugin that this copy is from.
-const PAGE_VERSION = "0.29.0";
+const PAGE_VERSION = "0.32.0";
 
 // The plugin cannot see this page, so its settings ask for it as a picture. The browser is then sent on to the plugin with
-// the version above, and nobody has to open the page for EmDash to know that it has been replaced.
+// the version above, and nobody has to open the page for EmDash to know that it has been replaced. EmDash does not tell plugins
+// the tagline in its general settings, or whether the site has the sign-up form, so these go with it.
 const { plugin, check, draw, ...drawing } = Object.fromEntries(Astro.url.searchParams);
 if (plugin && check) {
-	return Astro.redirect(`/_emdash/api/plugins/${encodeURIComponent(plugin)}/page-check?${new URLSearchParams({ check, page: PAGE_VERSION })}`);
+	const { tagline = "" } = await getSiteSettings();
+	// EmDash only has the list for someone who is logged in.
+	const { configuredPlugins } = (Astro.locals as { emdash?: { configuredPlugins?: Array<{ id: string }> } }).emdash ?? {};
+	const form = configuredPlugins ? String(configuredPlugins.some(({ id }) => id === "broadcasts-sign-up")) : "";
+	return Astro.redirect(`/_emdash/api/plugins/${encodeURIComponent(plugin)}/page-check?${new URLSearchParams({ check, page: PAGE_VERSION, tagline, form })}`);
 }
 
 /**
@@ -26,20 +33,21 @@ function picture(what: string, { light = "", dark = "", radius = "", font = "", 
 	const svg = (width: number, height: number, content: string) =>
 		`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${content}</svg>`;
 	const line = (path: string, width: number, more = "") => `<path d="${path}" fill="none" stroke="${grey}" stroke-width="${width}" ${more}/>`;
-	const isColor = (value: string) => /^#[0-9a-f]{6}$/i.test(value);
 
-	// Light mode on the left and dark mode on the right.
-	if (what === "color" && isColor(light) && isColor(dark)) {
-		return svg(540, 72, `<path d="M36 4a32 32 0 0 0 0 64z" fill="${light}"/><path d="M36 4a32 32 0 0 1 0 64z" fill="${dark}"/>`);
-	}
-	// The top and left edge of a square, as large as the corner of one can be.
-	if (what === "corner" && /^\d{1,3}$/.test(radius)) {
-		const curve = Math.max(Math.min(Number(radius) * (64 / 18), 64) - 3, 0);
-		return svg(540, 72, line(`M7 68V${7 + curve}a${curve} ${curve} 0 0 1 ${curve} ${-curve}H68`, 6));
-	}
-	if (what === "font" && (font === "sans" || font === "serif")) {
+	// A card with a heading and a button, in light mode on the left and in dark mode on the right.
+	const modes = [light, dark].map((colors) => colors.split(","));
+	if (what === "design" && /^\d{1,3}$/.test(radius) && modes.every((colors) => colors.length === 5 && colors.every((color) => /^#[0-9a-f]{6}$/i.test(color)))) {
 		const family = font === "serif" ? "Georgia, Times New Roman, serif" : "Arial, Helvetica, sans-serif";
-		return svg(540, 72, `<text x="4" y="50" fill="${grey}" font-family="${family}" font-size="40" font-weight="bold">Aa</text>`);
+		const cards = modes.map(([button, buttonText, card, text, border], index) => {
+			const left = 1 + index * 276;
+			return (
+				`<rect x="${left}" y="1" width="262" height="118" rx="${Math.min(Number(radius) * 2, 20)}" fill="${card}" stroke="${border}"/>` +
+				`<text x="${left + 20}" y="44" fill="${text}" font-family="${family}" font-size="22" font-weight="bold">Heading</text>` +
+				`<rect x="${left + 20}" y="62" width="100" height="36" rx="${Math.min(Number(radius), 18)}" fill="${button}"/>` +
+				`<text x="${left + 70}" y="85" fill="${buttonText}" font-family="${family}" font-size="14" font-weight="bold" text-anchor="middle">Button</text>`
+			);
+		});
+		return svg(540, 120, cards.join(""));
 	}
 	// Where the logo or icon would be: a dashed frame with the outline of a picture in it.
 	if (what === "empty" && (role === "logo" || role === "icon")) {
@@ -73,9 +81,37 @@ export const prerender = false;
 Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
 Astro.response.headers.set("Cache-Control", "private, no-store");
 
+/** The sign-up form as this site has it, or nothing when it has none. */
+const forms = import.meta.glob<{ default: (props: Record<string, unknown>) => any }>(["../broadcasts/SignUp.astro", "/src/broadcasts/SignUp.astro"], { eager: true });
+const SignUp = Object.values(forms)[0]?.default;
+/** Its designs, by the names that SignUp.astro has for them. */
+const designs = [
+	{ label: "Simple stacked", value: "inline" },
+	{ label: "Simple side by side", value: "side" },
+	{ label: "Side by side on accent colour", value: "brand" },
+	{ label: "Centred card", value: "centered" },
+	{ label: "Side by side card", value: "card" },
+	{ label: "Side by side with details", value: "details" },
+];
+/** Its words, by the names that the form and the plugin have for them. The plugin keeps 300 characters of each. */
+const words = [
+	{ label: "Heading", name: "heading", most: 120 },
+	{ label: "Text", name: "text", most: 300 },
+	{ label: "Button", name: "button", most: 40 },
+];
+const details = [
+	{ label: "First detail", name: "point1", most: 60 },
+	{ label: "About the first", name: "about1", most: 300 },
+	{ label: "Second detail", name: "point2", most: 60 },
+	{ label: "About the second", name: "about2", most: 300 },
+];
+
 // Phosphor icons, https://phosphoricons.com, MIT licence.
 const icons = {
+	email: "M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM203.43,64,128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z",
+	form: "M112,40a8,8,0,0,0-8,8V64H24A16,16,0,0,0,8,80v96a16,16,0,0,0,16,16h80v16a8,8,0,0,0,16,0V48A8,8,0,0,0,112,40ZM24,176V80h80v96ZM248,80v96a16,16,0,0,1-16,16H144a8,8,0,0,1,0-16h88V80H144a8,8,0,0,1,0-16h88A16,16,0,0,1,248,80ZM88,112a8,8,0,0,1-8,8H72v24a8,8,0,0,1-16,0V120H48a8,8,0,0,1,0-16H80A8,8,0,0,1,88,112Z",
 	desktop: "M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24h72v16H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16H136V200h72a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40ZM48,56H208a8,8,0,0,1,8,8v80H40V64A8,8,0,0,1,48,56ZM208,184H48a8,8,0,0,1-8-8V160H216v16A8,8,0,0,1,208,184Z",
+	tablet: "M192,24H64A24,24,0,0,0,40,48V208a24,24,0,0,0,24,24H192a24,24,0,0,0,24-24V48A24,24,0,0,0,192,24ZM56,72H200V184H56Zm8-32H192a8,8,0,0,1,8,8v8H56V48A8,8,0,0,1,64,40ZM192,216H64a8,8,0,0,1-8-8v-8H200v8A8,8,0,0,1,192,216Z",
 	mobile: "M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM72,64H184V192H72Zm8-32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z",
 	light: "M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z",
 	dark: "M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z",
@@ -93,9 +129,21 @@ const broadcast =
 const favicon = `data:image/svg+xml,${encodeURIComponent(
 	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="#9ae600"/><path fill="#192e03" transform="translate(38.4 38.4) scale(.7)" d="${broadcast}"/></svg>`,
 )}`;
+/** What the page is about, which is in the bar at the top. */
+const subjects = [
+	{ label: "Email", value: "email", icon: icons.email },
+	{ label: "Sign-up form", value: "form", icon: icons.form },
+];
+/** Ways to look at that, which float over it. */
 const views = [
 	{ label: "Screen", name: "screen", options: [{ label: "Desktop", value: "desktop", icon: icons.desktop }, { label: "Mobile", value: "mobile", icon: icons.mobile }] },
 	{ label: "Mode", name: "mode", options: [{ label: "Light", value: "light", icon: icons.light }, { label: "Dark", value: "dark", icon: icons.dark }] },
+];
+/** Each design of the form has these of its own. */
+const screens = [
+	{ label: "Desktop", value: "desktop", icon: icons.desktop },
+	{ label: "Tablet", value: "tablet", icon: icons.tablet },
+	{ label: "Mobile", value: "mobile", icon: icons.mobile },
 ];
 ---
 
@@ -117,6 +165,18 @@ const views = [
 				<span><span id="back-to">Back to </span>EmDash</span>
 			</a>
 			<h1 id="title">Email preview</h1>
+			<div class="switch" id="subjects" role="group" aria-label="Design" data-switch="what" hidden>
+				{
+					subjects.map((option) => (
+						<button type="button" value={option.value}>
+							<svg viewBox="0 0 256 256" aria-hidden="true">
+								<path d={option.icon} />
+							</svg>
+							<span>{option.label}</span>
+						</button>
+					))
+				}
+			</div>
 			<div id="actions" hidden>
 				<button type="button" id="send-button" class="secondary">
 					<svg viewBox="0 0 256 256" aria-hidden="true">
@@ -176,7 +236,7 @@ const views = [
 							views.map((view) => (
 								<div class="switch" role="group" aria-label={view.label} data-switch={view.name}>
 									{view.options.map((option) => (
-										<button type="button" value={option.value}>
+										<button type="button" value={option.value} title={option.label}>
 											<svg viewBox="0 0 256 256" aria-hidden="true">
 												<path d={option.icon} />
 											</svg>
@@ -205,12 +265,101 @@ const views = [
 							<iframe id="email" title="Email" sandbox="allow-same-origin"></iframe>
 						</div>
 					</div>
+					<div id="forms" hidden>
+						{
+							designs.map(({ label, value }) => (
+								<section class="design" data-design={value} aria-label={label}>
+									<header>
+										<h2>{label}</h2>
+										<button type="button" class="use secondary" value={value}></button>
+										<output class="width" />
+										<div class="switch" role="group" aria-label={`Screen for ${label}`}>
+											{screens.map((screen) => (
+												<button type="button" value={screen.value} title={screen.label} aria-label={screen.label}>
+													<svg viewBox="0 0 256 256" aria-hidden="true">
+														<path d={screen.icon} />
+													</svg>
+												</button>
+											))}
+										</div>
+									</header>
+									<div class="holder">
+										<div class="pane">
+											<iframe title={label} sandbox="allow-same-origin" />
+										</div>
+										<div class="handle" role="slider" tabindex="0" aria-label={`Width of ${label}`} title="Drag to change the width">
+											<span />
+										</div>
+									</div>
+								</section>
+							))
+						}
+					</div>
 				</div>
 			</main>
 			<form id="choices" aria-label="Appearance" hidden>
 				<div id="groups">
-					<div id="pictures"></div>
-					<div id="options"></div>
+					<section id="form-list" aria-labelledby="list-title" hidden>
+						<h2 id="list-title">Sign-up forms</h2>
+						<div class="words">
+							<p class="help">Editors choose one of these by its name. What you change here also changes in the entries that have the form.</p>
+							<div id="form-names" role="group" aria-label="Form to change"></div>
+							<button type="button" id="form-add" class="secondary">Add a form</button>
+						</div>
+						<div class="words">
+							<label>
+								Name
+								<input type="text" id="form-name" maxlength="60" autocomplete="off" />
+							</label>
+							<label>
+								Design
+								<select id="form-design">
+									{designs.map(({ label, value }) => (
+										<option value={value}>{label}</option>
+									))}
+								</select>
+							</label>
+						</div>
+						<fieldset>
+							<legend>Topics</legend>
+							<p class="help" id="topics-help"></p>
+							<div id="form-topics"></div>
+						</fieldset>
+						<div class="words" id="form-remove">
+							<p class="help">Entries that have this form get the default one if you delete it.</p>
+							<button type="button" id="form-delete" class="secondary">Delete this form</button>
+						</div>
+					</section>
+					<section id="form-only" aria-labelledby="form-title" hidden>
+						<h2 id="form-title">Words of every form</h2>
+						<div class="words">
+							<p class="help">Empty a field to leave that part out.</p>
+							{words.map(({ label, name, most }) => (
+								<label>
+									{label}
+									<textarea rows={most > 60 ? 2 : 1} maxlength={most} data-write={name} />
+								</label>
+							))}
+						</div>
+						<div class="words">
+							<p class="help">These are only in “{designs.at(-1)!.label}”.</p>
+							{details.map(({ label, name, most }) => (
+								<label>
+									{label}
+									<textarea rows={most > 60 ? 2 : 1} maxlength={most} data-write={name} />
+								</label>
+							))}
+						</div>
+					</section>
+					<section aria-labelledby="shared-title">
+						<h2 id="shared-title">Email and sign-up form</h2>
+						<div id="options"></div>
+					</section>
+					<section id="email-only" aria-labelledby="email-title">
+						<h2 id="email-title">Email only</h2>
+						<div id="pictures"></div>
+						<div id="email-options"></div>
+					</section>
 				</div>
 			</form>
 		</div>
@@ -247,6 +396,9 @@ const views = [
 			<p id="picker-status" role="status"></p>
 			<button type="button" id="picker-more" class="plain" hidden>Show more</button>
 		</dialog>
+
+		<!-- Every design of the form. Each is copied into its own frame above with the styles of the site, and does nothing here. -->
+		<template id="website">{SignUp && designs.map(({ value }) => <SignUp layout={value} />)}</template>
 
 		<!--
 			The sample email: one of everything the editor offers, so a single preview shows how each part looks in an inbox. It opens
@@ -350,6 +502,28 @@ const views = [
 				id: string;
 				name: string;
 			}
+			/** The button and its text, then the background, text and border of a box, on a light and on a dark page. */
+			interface Look {
+				light: string[];
+				dark: string[];
+				radius: string;
+				/** The words that are saved. The form has its own for the ones that are not here. */
+				words?: Record<string, string>;
+				/** The forms that are saved. The first is the default one, which is always there. */
+				forms?: SignUpForm[];
+			}
+			interface SignUpForm {
+				/** Empty for a new one, until it is saved. */
+				id: string;
+				name: string;
+				layout: string;
+				/** The lists to sign up for, by their value. Without any it is all of them, and null is for when nothing is ticked. */
+				topics: string[] | null;
+			}
+			interface List {
+				value: string;
+				label: string;
+			}
 			interface Preview {
 				problem?: string;
 				title: string;
@@ -359,6 +533,8 @@ const views = [
 				/** The logo of a sender whose domain is set up to show one in inboxes. */
 				senderLogo?: string;
 				html: string;
+				/** How the sign-up form looks with these choices. An editor does not get it. */
+				form?: Look;
 				/** `value` is what the email shows, and `saved` is what real emails use. */
 				choices?: { name: string; label: string; value: string; saved: string; options: Option[] }[];
 				images?: Picture[];
@@ -377,7 +553,19 @@ const views = [
 				logo: { label: "Logo", help: "At the top left of your emails. Without one, your icon is shown, or your site name if you have neither." },
 				icon: { label: "Icon", help: "In the footer of your emails, as a small sign-off. Without a logo, it is at the top instead. A square picture works best." },
 			};
+			/** What the choices do not change on the sign-up form, and why. */
+			const HELP: Record<string, string> = {
+				base: "On the form, only the cards use it.",
+				font: "The form has the fonts of your website.",
+			};
 			const WIDTHS = { desktop: 720, mobile: 390 };
+			/** The form is never narrower than on a small phone, or wider than most websites. */
+			const NARROWEST = 320;
+			const WIDEST = 1280;
+			/** What **Desktop** shows at least. Where there is less room for it, it is shown smaller. */
+			const LEAST_DESKTOP = 1024;
+			const SCREENS = { tablet: 768, mobile: 390 };
+			type Screen = "desktop" | keyof typeof SCREENS;
 			const find = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 			const stage = find("stage");
 			const message = find("message");
@@ -385,27 +573,69 @@ const views = [
 			const iframe = find<HTMLIFrameElement>("email");
 			const form = find<HTMLFormElement>("choices");
 			const switches = document.querySelectorAll<HTMLButtonElement>("[data-switch] button");
+			/** Every design of the form, with its own width: that of a screen, or the one it was dragged to in pixels. */
+			const cards = [...document.querySelectorAll<HTMLElement>(".design")].map((element) => ({
+				design: element.dataset.design!,
+				width: "desktop" as Screen | number,
+				label: element.querySelector(".width")!,
+				buttons: element.querySelectorAll<HTMLButtonElement>(".switch button"),
+				use: element.querySelector<HTMLButtonElement>(".use")!,
+				holder: element.querySelector<HTMLElement>(".holder")!,
+				pane: element.querySelector<HTMLElement>(".pane")!,
+				frame: element.querySelector("iframe")!,
+				handle: element.querySelector<HTMLElement>(".handle")!,
+			}));
+			type Card = (typeof cards)[number];
 
 			const device = matchMedia("(prefers-color-scheme: dark)");
 			const view = {
+				what: "email" as "email" | "form",
 				screen: "desktop" as "desktop" | "mobile",
 				mode: (device.matches ? "dark" : "light") as "light" | "dark",
 			};
 			let preview: Preview | undefined;
 			let request: AbortController | undefined;
 			const resized = new ResizeObserver(() => fit());
+			const cardsResized = new ResizeObserver(() => fit());
 
-			/** Gives the email the width of the chosen screen, all of its height, and shrinks it when the window is narrower. */
-			function fit() {
-				const width = WIDTHS[view.screen];
-				// The border of the message stands outside the email.
+			/** Only the design has a form to show. */
+			const showsForm = () => view.what === "form" && Boolean(preview?.form);
+
+			/** Gives a frame its width and all of its height, and shrinks it when there is less room than that. */
+			function size(frame: HTMLIFrameElement, holder: HTMLElement, pane: HTMLElement, width: number) {
+				// The border stands outside the frame.
 				const scale = Math.min(1, (stage.clientWidth - 2) / width);
-				iframe.style.width = `${width}px`;
-				const height = iframe.contentDocument?.body?.offsetHeight ?? 0;
-				iframe.style.height = `${height}px`;
-				iframe.style.transform = `scale(${scale})`;
-				message.style.width = `${width * scale + 2}px`;
-				frame.style.height = `${height * scale}px`;
+				frame.style.width = `${width}px`;
+				const height = frame.contentDocument?.body?.offsetHeight ?? 0;
+				frame.style.height = `${height}px`;
+				frame.style.transform = `scale(${scale})`;
+				holder.style.width = `${width * scale + 2}px`;
+				pane.style.height = `${height * scale}px`;
+			}
+
+			/** The widths a form can be dragged to, which are all in its real size. */
+			function reach() {
+				const most = Math.min(WIDEST, stage.clientWidth - 2);
+				return { least: Math.min(NARROWEST, most), most };
+			}
+			const widthOf = (screen: Screen) => (screen === "desktop" ? Math.max(LEAST_DESKTOP, reach().most) : SCREENS[screen]);
+
+			function fitCard(card: Card) {
+				const { least, most } = reach();
+				const width = typeof card.width === "number" ? Math.max(least, Math.min(most, Math.round(card.width))) : widthOf(card.width);
+				size(card.frame, card.holder, card.pane, width);
+				card.label.textContent = `${width} px`;
+				// Someone can also drag it to exactly the width of a screen.
+				for (const button of card.buttons) button.setAttribute("aria-pressed", String(widthOf(button.value as Screen) === width));
+				for (const [name, value] of Object.entries({ valuemin: least, valuemax: Math.max(most, width), valuenow: width, valuetext: `${width} pixels` })) {
+					card.handle.setAttribute(`aria-${name}`, String(value));
+				}
+			}
+
+			function fit() {
+				if (!stage.clientWidth) return;
+				if (showsForm()) cards.forEach(fitCard);
+				else size(iframe, message, frame, WIDTHS[view.screen]);
 			}
 
 			/** An email follows the reader's device. Here it has to be in one mode, whatever device it is opened on. */
@@ -419,16 +649,393 @@ const views = [
 				return `${head}<base target="_blank">${html.slice(headEnd)}`;
 			}
 
+			/** A page of the website for each design, once they are made, and whether they have the look of the site. */
+			const websites = new Map<string, string>();
+			let isStyled = false;
+
+			/** The styles of the sign-up form, which Astro adds to this page. It marks them, and the parts of the form, with a name. */
+			function formStyles(): string {
+				const element = find<HTMLTemplateElement>("website").content.querySelector("broadcasts-sign-up");
+				const mark = [...(element?.getAttributeNames() ?? []), ...(element?.classList ?? [])].find((name) => /^(data-astro-cid|astro)-/.test(name));
+				if (!mark) return "";
+				return [...document.styleSheets]
+					.flatMap((sheet) => {
+						try {
+							return [...sheet.cssRules];
+						} catch {
+							// Of another site.
+							return [];
+						}
+					})
+					.map((rule) => rule.cssText)
+					.filter((text) => text.includes(mark))
+					.join("\n");
+			}
+
+			/** The layout of the site is not wanted here, only how it draws text. Moving colours would be read halfway. */
+			const SAMPLE_STYLES = `
+				html, body { display: block !important; position: static !important; width: auto !important; min-width: 0 !important; max-width: none !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: visible !important; opacity: 1 !important; visibility: visible !important; transform: none !important; }
+				html::before, html::after, body::before, body::after { display: none !important; }
+				*, *::before, *::after { transition: none !important; animation: none !important; }
+				#broadcasts-sample { box-sizing: border-box; padding: clamp(24px, 5vw, 56px) clamp(20px, 5vw, 56px); }
+				#broadcasts-sample broadcasts-sign-up { margin: 0 !important; }
+			`;
+
+			/**
+			 * Makes a page for each design of the form, with the fonts and colours of the home page. They have nothing else of that
+			 * page, and its scripts do not run.
+			 */
+			async function makeWebsites() {
+				let page = document.implementation.createHTMLDocument();
+				let styles: Element[] = [];
+				try {
+					const response = await fetch("/");
+					if (!response.ok || !response.headers.get("Content-Type")?.startsWith("text/html")) throw new Error(`The home page answered ${response.status}`);
+					page = new DOMParser().parseFromString(await response.text(), "text/html");
+					styles = [...page.querySelectorAll("style, link[rel~=stylesheet]:not([disabled])")].filter((style) => !style.closest("noscript"));
+					for (const link of styles) {
+						if (!(link instanceof HTMLLinkElement)) continue;
+						link.href = new URL(link.getAttribute("href") ?? "", response.url).href;
+						// Some sites only turn a stylesheet on once it has loaded, with a script.
+						if (link.hasAttribute("onload")) link.media = "all";
+					}
+				} catch (error) {
+					console.warn(error);
+				}
+				isStyled = styles.length > 0;
+				const added = [isStyled ? "" : "body { font: 16px/1.6 system-ui, sans-serif; } html { color-scheme: light dark; }", formStyles(), SAMPLE_STYLES].map((text) =>
+					Object.assign(page.createElement("style"), { textContent: text }),
+				);
+				page.head.replaceChildren(...styles, ...added);
+				for (const element of find<HTMLTemplateElement>("website").content.querySelectorAll<HTMLElement>("broadcasts-sign-up")) {
+					const sample = Object.assign(page.createElement("div"), { id: "broadcasts-sample" });
+					sample.append(page.importNode(element, true));
+					page.body.replaceChildren(sample);
+					websites.set(element.dataset.layout!, `<!doctype html>${page.documentElement.outerHTML}`);
+				}
+			}
+			let making: Promise<void> | undefined;
+
+			/** What each media rule said before it was changed below. */
+			const saidBefore = new WeakMap<MediaList, string>();
+
+			/**
+			 * Puts the sample page in light or dark mode, in the ways that sites usually do it: by the reader's device, by a class such
+			 * as `dark`, or by an attribute such as `data-theme="dark"`.
+			 */
+			function setMode(page: Document, mode: "light" | "dark") {
+				const root = page.documentElement;
+				const attributes = new Set<string>();
+				const classes = new Set<string>();
+				const inMedia = (media: MediaList | undefined) => {
+					if (!media) return;
+					const before = saidBefore.get(media) ?? media.mediaText;
+					if (!before.includes("prefers-color-scheme")) return;
+					saidBefore.set(media, before);
+					media.mediaText = before.replace(/\(\s*prefers-color-scheme\s*:\s*(\w+)\s*\)/g, (_, wanted) => (wanted === mode ? "(min-width: 0px)" : "(max-width: 0px)"));
+				};
+				const visit = (sheet: { cssRules: CSSRuleList }) => {
+					let rules: CSSRuleList;
+					try {
+						rules = sheet.cssRules;
+					} catch {
+						// Of another site, such as one with fonts.
+						return;
+					}
+					for (const rule of rules as Iterable<CSSRule & { media?: MediaList; selectorText?: string; styleSheet?: CSSStyleSheet; cssRules?: CSSRuleList }>) {
+						inMedia(rule.media);
+						for (const [, name] of rule.selectorText?.matchAll(/\[(data-[\w-]+)[~^*|]?=["']?(?:dark|light)["']?\]/g) ?? []) attributes.add(name);
+						for (const [, name] of rule.selectorText?.matchAll(/\.(dark|light)(?![\w\\-])/g) ?? []) classes.add(name);
+						if (rule.styleSheet) visit(rule.styleSheet);
+						if (rule.cssRules) visit(rule as { cssRules: CSSRuleList });
+					}
+				};
+				for (const sheet of page.styleSheets) {
+					inMedia(sheet.media);
+					visit(sheet);
+				}
+				for (const element of [root, page.body]) {
+					for (const name of classes) element.classList.toggle(name, name === mode);
+					for (const name of attributes) if (element === root || element.hasAttribute(name)) element.setAttribute(name, mode);
+				}
+				// A site that says it does both leaves the choice to the browser.
+				root.style.removeProperty("color-scheme");
+				const scheme = page.defaultView!.getComputedStyle(root).colorScheme;
+				if (scheme.includes("light") && scheme.includes("dark")) root.style.setProperty("color-scheme", mode, "important");
+			}
+
+			/** Whether a colour is closer to white than to black, however it is written. The form has the same. */
+			function isBright(color: string): boolean {
+				const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+				context.fillStyle = color;
+				context.fillRect(0, 0, 1, 1);
+				const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+				return red * 0.299 + green * 0.587 + blue * 0.114 > 140;
+			}
+
+			const writing = document.querySelectorAll<HTMLTextAreaElement>("[data-write]");
+			/** The form that the site has, or null when it has none. */
+			const siteForm = find<HTMLTemplateElement>("website").content.querySelector<HTMLElement>("broadcasts-sign-up");
+			const usualWords = JSON.parse(siteForm?.dataset.words ?? "{}") as Record<string, string>;
+			/** What real forms say now. */
+			const savedWords = (): Record<string, string> => ({ ...usualWords, ...preview?.form?.words });
+			/** What is written on this page. The form itself also leaves out spaces at the ends. */
+			const writtenWords = () => Object.fromEntries([...writing].map((field) => [field.dataset.write!, field.value.trim()]));
+			/** An empty button goes back to its usual word, so the plugin never has to know that one. */
+			function hasNewWords() {
+				if (!siteForm || !preview?.form?.words) return false;
+				const saved = savedWords();
+				return Object.entries(writtenWords()).some(([name, value]) => value !== saved[name]);
+			}
+			/** Whether the fields have the saved words, or what someone is making of them. */
+			let isWritten = false;
+			function drawWriting() {
+				if (isWritten) return;
+				isWritten = true;
+				const saved = savedWords();
+				for (const field of writing) field.value = saved[field.dataset.write!] ?? "";
+				resetForms();
+				drawForms();
+			}
+
+			/** The forms as they are being changed, and the one that is shown. */
+			let made: SignUpForm[] = [];
+			let current: SignUpForm | undefined;
+			/** Everything that the Sign-up tab offers, or nothing until that is set up. */
+			let offered: List[] = [];
+			/** What a form offers, of what there is now. */
+			const listsOf = ({ topics }: SignUpForm) => (topics?.length === 0 ? offered : offered.filter(({ value }) => topics?.includes(value)));
+			const hasNewForms = () => Boolean(siteForm && preview?.form?.forms) && JSON.stringify(made) !== JSON.stringify(preview!.form!.forms);
+
+			/** Goes back to the forms that are saved, and stays with the one that is shown when it is still there. */
+			function resetForms() {
+				made = structuredClone(preview?.form?.forms ?? []);
+				current = made.find(({ id }) => id === current?.id) ?? made[0];
+			}
+
+			/** The names in the list, and which design is in use. This leaves the fields alone, so that someone can type in them. */
+			function drawFormNames() {
+				const list = find("form-names");
+				const hadFocus = list.contains(document.activeElement);
+				const buttons = made.map((item) => {
+					const button = textButton(item.name.trim() || "No name", "form-name", () => showForm(item));
+					button.setAttribute("aria-pressed", String(item === current));
+					if (item.id === "default") button.append(Object.assign(document.createElement("small"), { textContent: "Default" }));
+					return button;
+				});
+				list.replaceChildren(...buttons);
+				if (hadFocus) list.querySelector<HTMLElement>("[aria-pressed=true]")?.focus();
+				for (const { use, design } of cards) {
+					const inUse = design === current?.layout;
+					const name = current?.name.trim() || "this form";
+					// On a phone there is only room for the first word.
+					use.replaceChildren(inUse ? "In use" : "Use", Object.assign(document.createElement("span"), { textContent: inUse ? "" : " design" }));
+					use.title = inUse ? `The design of ${name}` : `Use this design for ${name}`;
+					use.setAttribute("aria-label", inUse ? `In use: ${use.title}` : use.title);
+					use.setAttribute("aria-pressed", String(inUse));
+				}
+			}
+
+			function drawForms() {
+				if (!current) return;
+				const shown = current;
+				drawFormNames();
+				find<HTMLInputElement>("form-name").value = shown.name;
+				find<HTMLSelectElement>("form-design").value = shown.layout;
+				find("form-remove").hidden = shown.id === "default";
+				find("topics-help").textContent =
+					offered.length === 0
+						? "You can choose these once the Sign-up tab of Broadcasts says that nothing is missing. Until then, the form has all of them."
+						: "With more than one, people have to tick at least one themselves.";
+				const ticked = listsOf(shown);
+				const rows = offered.map((item) => {
+					const row = document.createElement("label");
+					const box = Object.assign(document.createElement("input"), { type: "checkbox", value: item.value, checked: ticked.includes(item) });
+					row.append(box, item.label);
+					return row;
+				});
+				find("form-topics").replaceChildren(...rows);
+			}
+
+			/** After any change to the forms. */
+			function changed() {
+				drawFormNames();
+				drawSave();
+				paint();
+				// What was wrong may be right now. Saving says it again if not.
+				if (toastFrom === "save-button" && find("toast").dataset.open === "problem") closeToast();
+			}
+
+			/** Next to the previews, the design of this form comes into view. On a phone they are far below. */
+			function showDesign() {
+				if (matchMedia("(max-width: 860px)").matches) return;
+				document.querySelector(`.design[data-design="${CSS.escape(current?.layout ?? "")}"]`)?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+			}
+
+			function showForm(item: SignUpForm) {
+				current = item;
+				drawForms();
+				paint();
+				showDesign();
+			}
+
+			function setDesign(layout: string) {
+				if (!current) return;
+				current.layout = layout;
+				find<HTMLSelectElement>("form-design").value = layout;
+				changed();
+			}
+
+			/** What is wrong with a form, which is then shown. Forms that nobody touched can always be saved. */
+			function formProblem(): string | undefined {
+				if (!hasNewForms()) return;
+				const names = made.map(({ name }) => name.trim().toLowerCase());
+				const unnamed = made.find(({ name }) => !name.trim());
+				const twice = made.find((_, index) => names.indexOf(names[index]) !== index);
+				const empty = offered.length > 0 ? made.find((item) => listsOf(item).length === 0) : undefined;
+				const wrong = unnamed ?? twice ?? empty;
+				if (!wrong) return;
+				showForm(wrong);
+				find("form-name").focus();
+				if (wrong === unnamed) return "Give this form a name, so that editors can choose it.";
+				if (wrong === twice) return `Two forms are called ${wrong.name.trim()}. Give one of them another name.`;
+				find("form-topics").querySelector("input")?.focus();
+				return `Tick at least one topic for ${wrong.name.trim()}.`;
+			}
+
+			/** The forms as they are saved. A new one gets an ID from its name, which entries keep, so that never changes again. */
+			function formsToSave() {
+				for (const item of made) {
+					item.name = item.name.trim();
+					if (item.id) continue;
+					const base = item.name.normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "form";
+					let id = base;
+					for (let number = 2; made.some((other) => other.id === id); number++) id = `${base}-${number}`;
+					item.id = id;
+				}
+				return made;
+			}
+
+			/** Puts in what this form offers. The form does the same, but starts with nothing ticked. */
+			function writeLists(element: HTMLElement) {
+				const lists = current ? listsOf(current) : [];
+				const group = element.querySelector<HTMLElement>('[data-part="lists"]');
+				const only = element.querySelector<HTMLElement>('[data-part="topic"]');
+				if (!group || !only) return;
+				for (const row of group.querySelectorAll("label")) row.remove();
+				group.hidden = lists.length < 2;
+				if (lists.length > 1) {
+					group.append(
+						...lists.map(({ label }, index) => {
+							const row = element.ownerDocument.createElement("label");
+							const box = Object.assign(element.ownerDocument.createElement("input"), { type: "checkbox", tabIndex: -1, checked: index === 0 });
+							row.append(box, label);
+							return row;
+						}),
+					);
+				}
+				only.textContent = lists.length === 1 ? (usualWords.topic ?? "").replace("{topic}", () => lists[0].label) : "";
+				only.hidden = !only.textContent;
+			}
+
+			/** Puts in the words, and hides the parts that have none. The form does the same. */
+			function write(element: HTMLElement, words: Record<string, string>) {
+				for (const part of element.querySelectorAll<HTMLElement>("[data-word]")) {
+					const name = part.dataset.word!;
+					part.textContent = words[name] || (name === "button" ? usualWords.button : "");
+					part.hidden = !part.textContent;
+				}
+				for (const group of element.querySelectorAll<HTMLElement>('li, [data-part="points"], [data-part="intro"]')) {
+					group.hidden = !group.querySelector("[data-word]:not([hidden])");
+				}
+			}
+
+			/** The mode each page is in, as finding out how the site does it takes a while. */
+			const modes = new WeakMap<Document, string>();
+
+			/** Gives the forms the design and the words that are being tried out, the way the form does it on the site. */
+			function paint() {
+				if (!preview?.form || !showsForm()) return;
+				const words = writtenWords();
+				const { light, dark, radius } = preview.form;
+				let isDark = false;
+				let isOwn = false;
+				for (const { frame } of cards) {
+					const page = frame.contentDocument;
+					const element = page?.querySelector<HTMLElement>("broadcasts-sign-up");
+					// Still loading.
+					if (!page?.defaultView || !element) continue;
+					if (modes.get(page) !== view.mode) setMode(page, view.mode);
+					modes.set(page, view.mode);
+					const style = page.defaultView.getComputedStyle(element);
+					const has = (name: string) => style.getPropertyValue(`--broadcasts-${name}`).trim() !== "";
+					isDark = isBright(style.color);
+					isOwn = ["button", "button-text", "radius", "card", "card-text"].some(has);
+					const [button, buttonText, card, cardText, cardLine] = isDark ? dark : light;
+					const values = {
+						"--radius": radius,
+						"--button": button,
+						"--button-text": buttonText,
+						"--band": light[0],
+						"--band-text": light[1],
+						"--card": card,
+						"--card-text": cardText,
+						"--card-line": cardLine,
+						"--deep": dark[2],
+						"--deep-text": dark[3],
+						"--deep-line": dark[4],
+						"--deep-glow": dark[0],
+					};
+					const ownCard = has("card");
+					for (const [name, value] of Object.entries(values)) element.style.setProperty(name, ownCard && /card|deep/.test(name) ? "" : value);
+					write(element, words);
+					writeLists(element);
+					element.toggleAttribute("data-heading-font", has("heading-font"));
+					element.dataset.state = "open";
+				}
+				const missing = isDark ? "light" : "dark";
+				find("note").textContent = [
+					isStyled ? "The forms have the fonts of your website, and cannot be used here." : "The look of your website could not be loaded, so these are on a plain page. The forms cannot be used here.",
+					isDark === (view.mode === "dark") ? "" : `Your website seems to have no ${missing} mode, so this stays the same.`,
+					isOwn ? "The CSS of your website sets part of how the form looks, so that does not follow your choices." : "",
+				]
+					.filter(Boolean)
+					.join(" ");
+				fit();
+			}
+
 			function draw() {
 				for (const button of switches) {
-					const name = button.parentElement?.dataset.switch as "screen" | "mode";
+					const name = button.parentElement?.dataset.switch as "what" | "screen" | "mode";
 					button.setAttribute("aria-pressed", String(view[name] === button.value));
 				}
 				message.dataset.screen = view.screen;
-				message.style.colorScheme = view.mode;
+				for (const pane of [message, ...cards.map((card) => card.pane)]) pane.style.colorScheme = view.mode;
 				if (!preview) return;
-				const html = inMode(preview.html, view.mode);
-				if (iframe.srcdoc !== html) iframe.srcdoc = html;
+				find("subjects").hidden = !preview.form;
+				const onForm = showsForm();
+				const hasForm = siteForm !== null;
+				message.hidden = onForm;
+				find("forms").hidden = !onForm || !hasForm;
+				// Each design has its own screens, and only the form or the email has these choices.
+				document.querySelector<HTMLElement>('[data-switch="screen"]')!.hidden = onForm;
+				find("form-only").hidden = !onForm || !hasForm || !preview.form?.words;
+				find("form-list").hidden = !onForm || !hasForm || !current;
+				for (const { use } of cards) use.hidden = !current;
+				find("email-only").hidden = onForm;
+				if (!onForm) find("note").textContent = `${preview.note} Links do not open here.`.trim();
+				else if (!hasForm) find("note").textContent = "Your site does not have the sign-up form yet. The guide in the Sign-up tab of Broadcasts says how to add it.";
+				drawSend(preview.sendTo);
+				if (onForm) {
+					if (!hasForm) return;
+					// The pages are made once, and the choices then only change the colours on them.
+					if (!websites.size) return void (making ??= makeWebsites().then(draw));
+					for (const { frame, design } of cards) if (!frame.srcdoc) frame.srcdoc = websites.get(design) ?? "";
+					paint();
+				} else {
+					const html = inMode(preview.html, view.mode);
+					if (iframe.srcdoc !== html) iframe.srcdoc = html;
+				}
 				fit();
 			}
 
@@ -456,7 +1063,7 @@ const views = [
 
 			function showProblem(text: string) {
 				preview = undefined;
-				stage.hidden = find("actions").hidden = form.hidden = find("update").hidden = true;
+				stage.hidden = find("subjects").hidden = find("actions").hidden = form.hidden = find("update").hidden = true;
 				find("status").textContent = text;
 				find("status").hidden = false;
 			}
@@ -481,9 +1088,8 @@ const views = [
 			/** An entry is shown the way it arrives in an inbox. The brand is not a real email, so it has no subject or sender. */
 			function drawWords(answer: Preview) {
 				const brand = Boolean(answer.choices);
-				document.title = `${brand ? "Email appearance" : answer.title} · Broadcasts`;
-				find("title").textContent = brand ? "Email appearance" : "Email preview";
-				find("note").textContent = answer.note;
+				document.title = `${brand ? "Appearance" : answer.title} · Broadcasts`;
+				find("title").textContent = brand ? "Appearance" : "Email preview";
 				find("envelope").hidden = brand;
 				find("subject").textContent = answer.title;
 				find("from").textContent = answer.from ?? "";
@@ -878,10 +1484,9 @@ const views = [
 
 			/** The choices the plugin offers. Picking one loads the email again with that choice in the address. */
 			function drawChoices(choices: NonNullable<Preview["choices"]>) {
-				const list = find("options");
 				form.hidden = choices.length === 0;
-				if (list.childElementCount > 0) {
-					for (const input of list.querySelectorAll("input")) {
+				if (find("options").childElementCount > 0) {
+					for (const input of form.querySelectorAll<HTMLInputElement>(".options input")) {
 						input.checked = choices.some((choice) => choice.name === input.name && choice.value === input.value);
 					}
 					return;
@@ -905,8 +1510,11 @@ const views = [
 						label.append(input, sample(option) ?? "", name);
 						options.append(label);
 					}
-					group.append(legend, options);
-					list.append(group);
+					group.append(legend);
+					if (HELP[choice.name]) group.append(Object.assign(document.createElement("p"), { className: "help", textContent: HELP[choice.name] }));
+					group.append(options);
+					// The form has the fonts of the website, so this one is for emails.
+					find(choice.name === "font" ? "email-options" : "options").append(group);
 					// On a phone each group is one row, and the current choice can be far along it.
 					options.scrollLeft = (options.querySelector<HTMLElement>("label:has(:checked)")?.offsetLeft ?? 0) - 40;
 				}
@@ -925,7 +1533,7 @@ const views = [
 			let saving = false;
 			function hasChanges() {
 				const picked = new FormData(form);
-				return fields().some((field) => picked.get(field.name) !== field.saved);
+				return fields().some((field) => picked.get(field.name) !== field.saved) || hasNewWords() || hasNewForms();
 			}
 
 			/** A button that cannot be used now keeps the keyboard focus, which `disabled` would lose. */
@@ -951,10 +1559,13 @@ const views = [
 				const url = new URL(location.href);
 				for (const field of fields()) url.searchParams.delete(field.name);
 				history.replaceState(null, "", url);
+				isWritten = false;
 			}
 
 			async function save() {
 				if (saving || copying || !hasChanges()) return;
+				const wrong = formProblem();
+				if (wrong) return toast("save-button", "Not saved.", wrong, "problem");
 				// The choices cannot be used while they are saved, which would lose the place of someone who pressed Enter there.
 				find("save-button").focus();
 				find("groups").inert = saving = true;
@@ -965,7 +1576,7 @@ const views = [
 					find("groups").inert = saving = false;
 					return;
 				}
-				const body = JSON.stringify(Object.fromEntries(new FormData(form)));
+				const body = JSON.stringify({ ...Object.fromEntries(new FormData(form)), ...(hasNewWords() ? { words: writtenWords() } : {}), ...(hasNewForms() ? { forms: formsToSave() } : {}) });
 				const problem =
 					(preview.library ? await storeCopies(preview.images ?? []) : undefined) ??
 					(await call<{ problem?: string }>("preview/save", {
@@ -981,7 +1592,7 @@ const views = [
 				find("groups").inert = saving = false;
 				drawSave();
 				if (problem) toast("save-button", "Not saved.", problem, "problem");
-				else toast("save-button", "Latest changes saved.", "New emails use them. Broadcasts that are already scheduled keep the look they had.", "done");
+				else toast("save-button", "Latest changes saved.", "New emails use them, and so does the sign-up form within a minute. Broadcasts that are already scheduled keep the look they had.", "done");
 			}
 
 			let sending = false;
@@ -1008,7 +1619,8 @@ const views = [
 				// The reader's own time, by the 24-hour clock. The time comes first, as it is what finds the email.
 				const when = lastSent ? new Date(lastSent) : undefined;
 				const time = when?.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
-				button.hidden = !address;
+				// The form is not something to email.
+				button.hidden = !address || showsForm();
 				button.title = when ? `${to}. Last sent ${time}, ${when.toLocaleDateString(undefined, { dateStyle: "medium" })}.` : to;
 				// It keeps its width while it says something shorter.
 				button.style.minWidth = sending || wait ? `${button.offsetWidth}px` : "";
@@ -1085,6 +1697,22 @@ const views = [
 				return answer.problem ?? answer;
 			}
 
+			let askedLists = false;
+			/** What the Sign-up tab offers, which the form on the site asks for in the same way. */
+			async function loadLists() {
+				if (askedLists || !siteForm || !preview?.form?.forms) return;
+				askedLists = true;
+				try {
+					const answer = await call<{ lists: List[] }>("sign-up/form", { cache: "no-store" });
+					if (typeof answer === "string") return;
+					offered = answer.lists.map(({ value, label }) => ({ value, label }));
+					drawForms();
+					paint();
+				} catch (error) {
+					console.warn(error);
+				}
+			}
+
 			let loading = Promise.resolve();
 			/** Loads what the address asks for, in place of what was still loading. */
 			const load = () => (loading = loadEmail());
@@ -1100,6 +1728,7 @@ const views = [
 					drawWords(answer);
 					drawPictures(answer.images ?? []);
 					drawChoices(answer.choices ?? []);
+					drawWriting();
 					drawSave();
 					holdSend(answer.test);
 					drawSend(answer.sendTo);
@@ -1107,6 +1736,7 @@ const views = [
 					find("status").hidden = true;
 					stage.hidden = find("actions").hidden = false;
 					draw();
+					void loadLists();
 					void copyMissing(answer);
 					void checkResizer(answer.resizer);
 				} catch (error) {
@@ -1140,7 +1770,7 @@ const views = [
 			iframe.addEventListener("load", () => {
 				const email = iframe.contentDocument;
 				if (!email?.body) return;
-				for (const link of email.links) link.tabIndex = -1;
+				for (const part of email.querySelectorAll<HTMLElement>("a, button, input")) part.tabIndex = -1;
 				// Follows the email as its pictures load.
 				resized.disconnect();
 				resized.observe(stage);
@@ -1170,8 +1800,92 @@ const views = [
 			form.addEventListener("change", (event) => {
 				const { name, value } = event.target as HTMLInputElement;
 				drawSave();
-				pick(name, value);
+				// The words have no name, as they are too long for the address of the page.
+				if (name) pick(name, value);
 			});
+			find("form-name").addEventListener("input", () => {
+				if (!current) return;
+				current.name = find<HTMLInputElement>("form-name").value;
+				changed();
+			});
+			find("form-design").addEventListener("change", () => {
+				setDesign(find<HTMLSelectElement>("form-design").value);
+				showDesign();
+			});
+			find("form-topics").addEventListener("change", () => {
+				if (!current) return;
+				const ticked = [...find("form-topics").querySelectorAll<HTMLInputElement>(":checked")].map(({ value }) => value);
+				// Those that the Sign-up tab no longer offers stay, as an administrator may offer them again.
+				const others = (current.topics ?? []).filter((topic) => !offered.some(({ value }) => value === topic));
+				current.topics = ticked.length + others.length > 0 ? [...ticked, ...others] : null;
+				changed();
+			});
+			find("form-add").addEventListener("click", () => {
+				const added: SignUpForm = { id: "", name: "", layout: current?.layout ?? "inline", topics: offered.map(({ value }) => value) };
+				made.push(added);
+				showForm(added);
+				drawSave();
+				find("form-name").focus();
+			});
+			find("form-delete").addEventListener("click", () => {
+				if (!current || current.id === "default") return;
+				made = made.filter((item) => item !== current);
+				showForm(made[0]);
+				drawSave();
+				find("form-names").querySelector<HTMLElement>("[aria-pressed=true]")?.focus();
+			});
+			for (const { use, design } of cards) use.addEventListener("click", () => setDesign(design));
+			for (const field of writing) {
+				field.addEventListener("input", () => {
+					drawSave();
+					paint();
+				});
+			}
+
+			cardsResized.observe(stage);
+			for (const card of cards) {
+				const { frame, handle, holder, buttons } = card;
+				frame.addEventListener("load", () => {
+					const page = frame.contentDocument;
+					if (!page?.querySelector("broadcasts-sign-up")) return;
+					for (const part of page.querySelectorAll<HTMLElement>("a, button, input")) part.tabIndex = -1;
+					cardsResized.observe(page.body);
+					paint();
+				});
+				const resize = (width: Screen | number) => {
+					// As wide as a desktop, it also stays that wide when the window changes.
+					card.width = typeof width === "number" && width >= widthOf("desktop") ? "desktop" : width;
+					fitCard(card);
+				};
+				for (const button of buttons) button.addEventListener("click", () => resize(button.value as Screen));
+
+				/** The width as it is on this page, which is less than it says when there is no room for a desktop. */
+				const widthNow = () => Math.min(reach().most, Number(handle.getAttribute("aria-valuenow")));
+				let grabbed: { x: number; width: number } | undefined;
+				handle.addEventListener("pointerdown", (event) => {
+					if (event.button !== 0) return;
+					grabbed = { x: event.clientX, width: widthNow() };
+					holder.dataset.dragging = "";
+					// Keeps following the pointer when it is over the frame.
+					handle.setPointerCapture(event.pointerId);
+				});
+				handle.addEventListener("pointermove", (event) => {
+					if (grabbed && event.clientX !== grabbed.x) resize(grabbed.width + event.clientX - grabbed.x);
+				});
+				handle.addEventListener("lostpointercapture", () => {
+					grabbed = undefined;
+					delete holder.dataset.dragging;
+				});
+				handle.addEventListener("keydown", (event) => {
+					const { least, most } = reach();
+					const now = widthNow();
+					const to = { ArrowLeft: now - 10, ArrowDown: now - 10, ArrowRight: now + 10, ArrowUp: now + 10, PageDown: now - 100, PageUp: now + 100, Home: least, End: most }[event.key];
+					if (to === undefined) return;
+					event.preventDefault();
+					// It would otherwise go on past the end, and take as long to come back.
+					resize(Math.max(least, Math.min(most, to)));
+				});
+			}
 			find("toast-close").addEventListener("click", closeToast);
 			// It stays for as long as someone points at it or is on its button.
 			for (const event of ["pointerenter", "focusin"]) find("toast").addEventListener(event, () => clearTimeout(closing));
@@ -1275,11 +1989,11 @@ const views = [
 			#bar {
 				position: sticky;
 				top: 0;
-				z-index: 1;
-				display: flex;
+				z-index: 2;
+				display: grid;
+				grid-template-columns: 1fr auto 1fr;
 				align-items: center;
-				justify-content: space-between;
-				gap: 16px;
+				gap: 8px 16px;
 				min-height: var(--bar);
 				padding: 10px 20px;
 				border-bottom: 1px solid var(--line);
@@ -1318,9 +2032,21 @@ const views = [
 				color: var(--muted);
 				font-size: 13px;
 			}
+			#back {
+				grid-column: 1;
+				justify-self: start;
+			}
+			#subjects {
+				grid-column: 2;
+			}
+			#subjects button {
+				padding: 0 14px;
+				font-weight: 500;
+			}
 			#actions {
 				display: flex;
-				flex: none;
+				grid-column: 3;
+				justify-self: end;
 				gap: 8px;
 			}
 			#send-button {
@@ -1441,6 +2167,9 @@ const views = [
 				background: none;
 				color: var(--muted);
 			}
+			#stage {
+				container-type: inline-size;
+			}
 			.switch button:hover {
 				color: var(--text);
 			}
@@ -1555,15 +2284,147 @@ const views = [
 				text-wrap: balance;
 			}
 			/* Follows the mode chosen for the email, not the one of the page. */
+			#forms {
+				display: grid;
+				grid-template-columns: minmax(0, 1fr);
+				gap: 40px;
+				max-width: 1282px;
+				margin: 0 auto;
+			}
+			.design header {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				margin-bottom: 12px;
+			}
+			.design h2 {
+				flex: 1;
+				min-width: 0;
+				font-size: 14px;
+			}
+			.design {
+				scroll-margin: calc(var(--bar) + 76px) 0 24px;
+			}
+			.use {
+				gap: 0;
+				min-width: 60px;
+				height: 32px;
+				white-space: pre;
+			}
+			.use[aria-pressed="true"] {
+				background: var(--tint);
+				box-shadow: inset var(--ring);
+				cursor: default;
+			}
+			#form-names {
+				display: grid;
+				gap: 2px;
+			}
+			.form-name {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 8px;
+				min-height: 36px;
+				padding: 6px 10px;
+				border-radius: 8px;
+				background: none;
+				color: var(--muted);
+				text-align: start;
+				overflow-wrap: anywhere;
+			}
+			.form-name:hover {
+				color: var(--text);
+			}
+			.form-name[aria-pressed="true"] {
+				background: var(--tint);
+				box-shadow: inset var(--ring);
+				color: var(--text);
+				font-weight: 500;
+			}
+			.form-name small {
+				flex: none;
+				color: var(--muted);
+				font-size: 12px;
+				font-weight: 400;
+			}
+			#form-topics {
+				display: grid;
+				gap: 2px;
+			}
+			#form-topics label {
+				height: auto;
+				min-height: 36px;
+				padding-block: 6px;
+				white-space: normal;
+				overflow-wrap: anywhere;
+			}
+			#form-topics input {
+				flex: none;
+				width: 16px;
+				height: 16px;
+				margin: 0;
+				outline: 0;
+				accent-color: var(--text);
+			}
+			#form-add,
+			#form-delete {
+				justify-self: start;
+			}
+			.width {
+				color: var(--muted);
+				font-size: 13px;
+				font-variant-numeric: tabular-nums;
+				white-space: nowrap;
+			}
+			.holder {
+				position: relative;
+			}
+			#message,
+			.holder {
+				transition: width 0.2s ease-out;
+			}
+			.holder[data-dragging] {
+				transition: none;
+			}
+			/* In the space beside the forms, so that these are as wide as the row above them. */
+			.handle {
+				position: absolute;
+				top: 0;
+				bottom: 0;
+				left: 100%;
+				display: grid;
+				place-items: center;
+				width: 18px;
+				border-radius: 8px;
+				cursor: ew-resize;
+				touch-action: none;
+			}
+			.handle span {
+				width: 5px;
+				height: 40px;
+				border-radius: 3px;
+				background: oklch(60% 0 0);
+			}
+			.handle:hover span,
+			[data-dragging] .handle span {
+				background: var(--text);
+			}
 			#message {
 				margin: 0 auto;
+			}
+			#message,
+			.pane {
 				overflow: hidden;
 				border: 1px solid var(--line);
 				border-radius: 12px;
 				background: var(--surface);
 				box-shadow: var(--small-shadow);
 				color: var(--text);
-				transition: width 0.2s ease-out;
+			}
+			/* Its height is that of the form alone. */
+			.pane {
+				box-sizing: content-box;
 			}
 			#message[data-screen="mobile"] {
 				border-radius: 28px;
@@ -1602,7 +2463,8 @@ const views = [
 				margin-top: 2px;
 				color: var(--muted);
 			}
-			#email {
+			#email,
+			.pane iframe {
 				display: block;
 				border: 0;
 				transform-origin: 0 0;
@@ -1619,11 +2481,20 @@ const views = [
 				background: var(--surface);
 			}
 			#groups,
+			#groups section,
 			#pictures,
 			#options {
 				display: grid;
 				align-content: start;
 				gap: 24px;
+			}
+			#groups section:not([hidden]) ~ section {
+				padding-top: 20px;
+				border-top: 1px solid var(--line);
+			}
+			#groups h2 {
+				color: var(--muted);
+				font-size: 13px;
 			}
 			#groups {
 				flex: 1;
@@ -1695,6 +2566,45 @@ const views = [
 				opacity: 0;
 				pointer-events: none;
 			}
+			.words {
+				display: grid;
+				gap: 12px;
+			}
+			.words .help {
+				margin: 0;
+			}
+			.words label {
+				display: grid;
+				gap: 4px;
+				height: auto;
+				padding: 0;
+				color: var(--text);
+				font-weight: 500;
+				cursor: auto;
+			}
+			.words label:has(:focus-visible) {
+				outline: 0;
+			}
+			/* A select always has a checked option. */
+			.words label:has(:checked) {
+				background: none;
+				box-shadow: none;
+			}
+			.words :is(textarea, input, select) {
+				width: 100%;
+				min-width: 0;
+				padding: 8px 12px;
+				border: 0;
+				border-radius: 8px;
+				background: var(--control);
+				box-shadow: var(--ring);
+				color: inherit;
+				font: inherit;
+				font-weight: 400;
+				white-space: pre-wrap;
+				resize: vertical;
+				field-sizing: content;
+			}
 			/* These colours are the point, and everything else is drawn with lines. */
 			@media (forced-colors: active) {
 				.swatch {
@@ -1706,6 +2616,7 @@ const views = [
 					outline: 2px solid Highlight;
 				}
 			}
+			.words :is(textarea, input, select):focus,
 			#picker-search:focus {
 				outline: 0;
 				box-shadow: 0 0 0 1.5px color-mix(in oklch, var(--text), transparent 35%);
@@ -1848,6 +2759,26 @@ const views = [
 				margin: 14px 0 8px;
 			}
 
+			/* No room for them next to the buttons, so they get a row of their own. */
+			@media (max-width: 1000px) {
+				:root:has(#subjects:not([hidden])) {
+					--bar: 108px;
+				}
+				#bar {
+					grid-template-columns: 1fr auto;
+				}
+				#actions {
+					grid-column: 2;
+				}
+				#subjects {
+					grid-row: 2;
+					grid-column: 1 / -1;
+				}
+				#subjects button {
+					flex: 1;
+					justify-content: center;
+				}
+			}
 			@media (max-width: 1100px) {
 				/* At the top it would cover the switches. */
 				#toast {
@@ -1870,16 +2801,33 @@ const views = [
 					border-width: 0 0 1px;
 				}
 				#groups,
+				#groups section,
 				#pictures,
 				#options {
 					gap: 12px;
+				}
+				#groups h2 {
+					padding: 0 20px;
 				}
 				#groups {
 					padding: 14px 0;
 				}
 				.help,
-				.picture {
+				.picture,
+				.words label {
 					padding: 0 20px;
+				}
+				#form-names,
+				#form-topics {
+					padding: 0 12px;
+				}
+				#form-add,
+				#form-delete {
+					margin-inline: 20px;
+				}
+				/* Phones zoom in on a field with smaller text. */
+				.words :is(textarea, input, select) {
+					font-size: 16px;
 				}
 				legend {
 					margin-bottom: 4px;
@@ -1895,8 +2843,15 @@ const views = [
 				}
 			}
 			@media (max-width: 640px) {
+				/* The space beside the forms is narrower here. */
+				.handle {
+					width: 12px;
+				}
 				#bar {
 					padding: 10px 16px;
+				}
+				.use span {
+					display: none;
 				}
 				/* Room for the time of the last email. */
 				#send-button {
@@ -1942,8 +2897,7 @@ const views = [
 				#actions {
 					gap: 6px;
 				}
-				#back-to,
-				.switch span {
+				#back-to {
 					position: absolute;
 					width: 1px;
 					height: 1px;
@@ -1952,7 +2906,8 @@ const views = [
 				}
 			}
 			@media (prefers-reduced-motion: reduce) {
-				#message {
+				#message,
+				.holder {
 					transition: none;
 				}
 				#toast {
