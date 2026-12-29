@@ -4,6 +4,7 @@
 import type { FaqEntry } from "@data/faq.ts";
 import { marked } from "marked";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
+import { ENQUIRIES_EMAIL } from "@lib/enquiries";
 import { faqAnchor, groupFaqs } from "@lib/faq-topics";
 
 interface Props {
@@ -19,7 +20,7 @@ const topics = groupFaqs(faqs);
     <div class="flex flex-col gap-1">
         <h2 id="faq-title" class="font-heading text-2xl font-bold tracking-tight">Frequently asked questions</h2>
         <p class="text-sm text-muted-foreground">
-            Can't find your answer? <a href="/contact/awards-enquiries" class="font-semibold text-foreground underline underline-offset-4 hover:decoration-primary">Make an Award enquiry</a>
+            Can't find your answer? Email <a href={`mailto:${ENQUIRIES_EMAIL}`} class="font-semibold text-foreground underline underline-offset-4 hover:decoration-primary">{ENQUIRIES_EMAIL}</a>
         </p>
     </div>
     {topics.map((topic) => (

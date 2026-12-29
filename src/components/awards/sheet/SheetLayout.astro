@@ -38,6 +38,12 @@ interface Props {
 const { kind, slug, title, subtitle, tabsLabel, tabs = [], colour } = Astro.props;
 const headingId = `${kind}-title`;
 
+// The tabs in a row share it equally, however long their names are. More than three don't fit side by side in the
+// narrow view, so they go in rows: two and two, three and two (which takes six columns to line up), or threes.
+const five = tabs.length === 5;
+const columns = tabs.length <= 3 ? tabs.length : tabs.length === 4 ? 2 : five ? 6 : 3;
+const spanOf = (index: number) => (five ? `grid-column: span ${index < 3 ? 2 : 3}` : undefined);
+
 // What the criteria, the comparison and the other parts of a sheet are drawn in
 const sheetStyle = `${accentStyle("amber")}; --a-text: var(--accent-text)`;
 ---
@@ -69,7 +75,7 @@ const sheetStyle = `${accentStyle("amber")}; --a-text: var(--accent-text)`;
         <div class="min-w-0 @4xl:pt-23">
             {
                 tabs.length > 0 && (
-                    <div role="tablist" aria-label={tabsLabel} class="mb-7 flex scroll-mt-20 flex-wrap gap-1 rounded-xl bg-muted p-1 @4xl:w-fit">
+                    <div role="tablist" aria-label={tabsLabel} class="mb-7 grid scroll-mt-20 gap-1 rounded-xl bg-muted p-1 @4xl:w-fit" style={`grid-template-columns: repeat(${columns}, minmax(0, 1fr))`}>
                         {tabs.map((tab, index) => (
                             <button
                                 type="button"
@@ -79,7 +85,8 @@ const sheetStyle = `${accentStyle("amber")}; --a-text: var(--accent-text)`;
                                 aria-selected={index === 0 ? "true" : "false"}
                                 tabindex={index === 0 ? undefined : "-1"}
                                 data-tab={tab.id}
-                                class="inline-flex min-h-9 grow cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-transparent px-2 py-1.5 @4xl:px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-selected:border-input aria-selected:bg-input/30 aria-selected:text-foreground"
+                                style={spanOf(index)}
+                                class="inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-transparent px-2 py-1.5 @4xl:px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground aria-selected:border-input aria-selected:bg-input/30 aria-selected:text-foreground"
                             >
                                 {tab.label}
                                 {tab.count !== undefined && (

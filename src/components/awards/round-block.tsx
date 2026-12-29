@@ -19,7 +19,7 @@ import { Terms } from "@/components/glossary/terms"
 import { cn } from "@lib/utils"
 import { RoundApplyButton } from "./round-apply-button"
 import { RoundProgress } from "./round-progress"
-import { SHEET_LINK, openRound } from "./sheet-link"
+import { SHEET_LINK, openRound, preloadRound } from "./sheet-link"
 
 // A round and the awards in it. A round has one pool of places that all its awards share, so the
 // places are shown once, on the round, and not repeated on every award.
@@ -58,7 +58,10 @@ export function RoundBlock({
     >
       {/* What is said about the round opens it, and lights up as an award does. The apply link and the stages
           sit above the button, since neither can be inside one. */}
-      <div className="relative rounded-t-[calc(var(--radius-xl)-1px)] border border-transparent bg-muted/40 transition-colors has-[[data-opens-round]:hover]:border-primary/60 has-[[data-opens-round]:hover]:bg-foreground/10 has-[>button:focus-visible]:border-primary motion-reduce:transition-none">
+      <div
+        onPointerEnter={() => preloadRound(round.slug)}
+        className="relative rounded-t-[calc(var(--radius-xl)-1px)] border border-transparent bg-muted/40 transition-colors has-[[data-opens-round]:hover]:border-primary/60 has-[[data-opens-round]:hover]:bg-foreground/10 has-[>button:focus-visible]:border-primary motion-reduce:transition-none"
+      >
         <button
           type="button"
           data-opens-round
