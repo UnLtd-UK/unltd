@@ -111,7 +111,7 @@ function RoundAnswer({
               you're successful, we match you to the most appropriate one.
             </li>
             <li>You can only apply in one open Round at a time.</li>
-            <li>A Round takes a limited number of applications. Once it's full, it closes early.</li>
+            <li>A Round takes a limited number of applications. If it reaches capacity, its Application Stage finishes early.</li>
           </Terms>
         </ul>
       </div>
