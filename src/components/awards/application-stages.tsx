@@ -37,7 +37,7 @@ export function StageDetails({ step, className }: { step: RoundPhaseStep; classN
             <li key={item.id} className="flex gap-2.5">
               <span
                 aria-hidden="true"
-                className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"
+                className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-highlight"
               >
                 <Icon className="size-4" />
               </span>
@@ -51,7 +51,7 @@ export function StageDetails({ step, className }: { step: RoundPhaseStep; classN
       </ul>
       {step.welcome && (
         <div className="flex gap-2.5 rounded-lg border border-primary/30 bg-secondary/70 px-3 py-2.5">
-          <HandshakeIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+          <HandshakeIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-highlight" />
           <div className="flex flex-col">
             <span className="text-sm font-medium">{step.welcome.title}</span>
             <span className="text-xs text-muted-foreground"><Terms>{step.welcome.text}</Terms></span>

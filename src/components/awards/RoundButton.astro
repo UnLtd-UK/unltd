@@ -48,13 +48,13 @@ const getButtonStyles = () => {
         if (urgency === "critical")
             return "bg-white text-red-700 hover:bg-red-50";
         if (urgency === "warning")
-            return "bg-white text-amber-700 hover:bg-amber-50";
+            return "bg-white text-mauve-950 hover:bg-mauve-100";
         return "bg-white text-emerald-700 hover:bg-emerald-50";
     }
-    if (urgency === "critical") return "bg-red-500 text-white hover:bg-red-400";
+    if (urgency === "critical") return "bg-red-700 text-white hover:bg-red-600";
     if (urgency === "warning")
-        return "bg-amber-500 text-white hover:bg-amber-400";
-    return "bg-emerald-500 text-white hover:bg-emerald-400";
+        return "bg-primary text-primary-foreground hover:bg-primary-hover";
+    return "bg-primary text-primary-foreground hover:bg-primary-hover";
 };
 
 // Countdown text for closing/opening states
@@ -95,11 +95,11 @@ const isRoundFull = state === "closed" && closedReason === "capacity";
 {
     state === "closed" && !isRoundFull && (
         <div>
-            <div class="inline-flex items-center gap-2 px-6 py-3 bg-slate-500/20 text-slate-300 font-semibold rounded-xl text-lg ring-1 ring-slate-500/30 cursor-not-allowed">
+            <div class="inline-flex items-center gap-2 px-6 py-3 bg-foreground/10 text-muted-foreground font-semibold rounded-xl text-lg ring-1 ring-border cursor-not-allowed">
                 <PhosphorIcon name="calendar-x" weight="fill" />
                 <span class="flex flex-col items-start">
                     <span>No Rounds scheduled</span>
-                    <span class="text-xs font-normal text-slate-400">
+                    <span class="text-xs font-normal text-muted-foreground">
                         Check back soon for upcoming application Rounds
                     </span>
                 </span>
@@ -112,15 +112,15 @@ const isRoundFull = state === "closed" && closedReason === "capacity";
 {
     isRoundFull && (
         <div>
-            <div class="inline-flex items-center gap-2 px-6 py-3 bg-red-500/10 text-red-300 font-semibold rounded-xl text-lg ring-1 ring-red-500/30 cursor-not-allowed">
-                <PhosphorIcon name="x-circle" weight="fill" class="text-red-400" />
+            <div class="inline-flex items-center gap-2 px-6 py-3 bg-red-500/10 text-red-700 dark:text-red-300 font-semibold rounded-xl text-lg ring-1 ring-red-500/30 cursor-not-allowed">
+                <PhosphorIcon name="x-circle" weight="fill" class="text-red-700 dark:text-red-400" />
                 <span class="flex flex-col items-start">
                     <span>Round Full</span>
-                    <span class="text-xs font-normal text-red-400">
+                    <span class="text-xs font-normal text-red-700 dark:text-red-400">
                         This Round has reached capacity.{" "}
                         <a
                             href="/awards#how-applying-works"
-                            class="underline hover:text-red-300"
+                            class="underline hover:text-red-700 hover:dark:text-red-300"
                         >
                             Find out about the next Round.
                         </a>
@@ -135,24 +135,24 @@ const isRoundFull = state === "closed" && closedReason === "capacity";
 {
     state === "opening" && displayRound && (
         <div>
-            <div class="inline-flex items-center gap-2 px-6 py-3 bg-indigo-500/20 text-white font-semibold rounded-xl text-lg ring-1 ring-indigo-500/30 cursor-not-allowed">
-                <PhosphorIcon name="clock" weight="fill" class="text-indigo-400" />
+            <div class="inline-flex items-center gap-2 px-6 py-3 bg-foreground/10 text-foreground font-semibold rounded-xl text-lg ring-1 ring-border cursor-not-allowed">
+                <PhosphorIcon name="clock" weight="fill" class="text-highlight" />
                 <span>
                     Applications open{" "}
-                    <span class="text-indigo-300">
+                    <span class="text-accent-text">
                         {displayRound.dates.opens}
                     </span>
                     {opensCountdownLabel && (
-                        <span class="text-xs font-medium text-amber-300 ml-2">
+                        <span class="text-xs font-medium text-accent-text ml-2">
                             &middot; Opens in{" "}
-                            <span class="font-semibold text-white">
+                            <span class="font-semibold text-foreground">
                                 {opensCountdownLabel}
                             </span>
                         </span>
                     )}
                 </span>
             </div>
-            <p class="text-indigo-200/70 text-sm mt-2">
+            <p class="text-muted-foreground text-sm mt-2">
                 Bookmark this page and come back when applications open
             </p>
         </div>
@@ -194,7 +194,7 @@ const isRoundFull = state === "closed" && closedReason === "capacity";
                         hasCapacity={displayRound.hasCapacity}
                         variant="card"
                     />
-                    <p class="text-xs text-amber-300/80 mt-1">
+                    <p class="text-xs text-accent-text mt-1">
                         {capacityWarningText}
                     </p>
                 </div>

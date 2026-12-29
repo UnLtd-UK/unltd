@@ -14,7 +14,7 @@ export default function ListView({ entries, compact = false }: ListViewProps) {
     if (entries.length === 0) {
         return (
             <div className="flex items-center justify-center py-12">
-                <p className="text-violet-400 text-sm">No entries match your filters.</p>
+                <p className="text-muted-foreground text-sm">No entries match your filters.</p>
             </div>
         );
     }

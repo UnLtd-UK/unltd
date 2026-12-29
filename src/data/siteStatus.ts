@@ -148,8 +148,8 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
       };
     });
 
-  // A grant has no colour of its own, so it is violet
-  const violet = accentFor("violet");
+  // A grant has no colour of its own, so it is mauve
+  const mauve = accentFor("mauve");
   const grantItems: ShowcaseItem[] = [];
   for await (const item of client.listAll("grants", { status: "published", limit: 100 })) {
     const grant = toGrant(item.data);
@@ -161,9 +161,9 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
       href: `/awards/grants/${grant.slug}`,
       summary: grant.subtitle,
       amount: grant.maximum ? money(grant.maximum) : "",
-      accent: violet[500],
-      accentLight: violet[300],
-      accentDark: violet[800],
+      accent: mauve[500],
+      accentLight: mauve[300],
+      accentDark: mauve[800],
       partners: [],
       windows: windowsFor((award) => award.grantSlug === grant.slug),
     });

@@ -32,7 +32,7 @@ const filledSegments = Math.min(5, Math.ceil(capacityPercentage / 20));
 // Colour based on capacity percentage
 const getSegmentColour = (pct: number) => {
     if (pct >= 80) return { filled: "bg-red-500", empty: "bg-red-500/20" };
-    if (pct >= 60) return { filled: "bg-amber-500", empty: "bg-amber-500/20" };
+    if (pct >= 60) return { filled: "bg-primary", empty: "bg-primary/20" };
     return { filled: "bg-emerald-500", empty: "bg-emerald-500/20" };
 };
 
@@ -53,10 +53,10 @@ const statusLabel =
 
 const labelColour =
     capacityPercentage >= 80
-        ? "text-red-400"
+        ? "text-red-700 dark:text-red-400"
         : capacityPercentage >= 60
-          ? "text-amber-400"
-          : "text-emerald-400";
+          ? "text-accent-text"
+          : "text-emerald-800 dark:text-emerald-400";
 
 // Size classes per variant
 const sizeClasses = {

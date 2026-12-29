@@ -3,6 +3,7 @@ import React, { useState } from 'react'
 import Logo from "@components/Logo.jsx";
 import PanelComp from './Panel.jsx';
 import DialogComp from './Dialog.jsx';
+import ThemeToggle from './ThemeToggle.jsx';
 import { List } from '@phosphor-icons/react/dist/ssr/List';
 
 export default function HeaderComp({ styles, navigation }) {
@@ -28,12 +29,13 @@ export default function HeaderComp({ styles, navigation }) {
           </button>
         </div>
         <PanelComp navs={navigations} styles={styles} />
-        <div className="hidden lg:flex lg:flex-1 lg:justify-end">
+        <div className="hidden lg:flex lg:flex-1 lg:items-center lg:justify-end lg:gap-x-5">
           {navigation?.code?.header?.enabled && navigation?.code?.header?.action?.enabled && (
             <a href={navigation.code.header.action.link} className={`text-sm font-semibold leading-6 ${styles.text}`}>
               {navigation.code.header.action.name} <span aria-hidden="true" className={styles.text2}>&rarr;</span>
             </a>
           )}
+          <ThemeToggle name="theme-header" />
         </div>
       </nav>
       <DialogComp

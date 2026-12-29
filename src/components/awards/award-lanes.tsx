@@ -130,7 +130,7 @@ export default function AwardsPage({
         <MedalIcon
           weight="fill"
           aria-hidden="true"
-          className="-ml-1.5 size-9 shrink-0 text-primary sm:size-11"
+          className="-ml-1.5 size-9 shrink-0 text-highlight sm:size-11"
         />
         <h1
           id="awards-lane"
@@ -194,7 +194,7 @@ export default function AwardsPage({
 
       <div className="flex max-w-prose flex-col gap-3 text-sm text-muted-foreground">
         <Terms>
-          <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-primary">
+          <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-highlight">
             {COPY.rounds.map((point) => (
               <li key={point}>{point}</li>
             ))}
@@ -295,7 +295,7 @@ type LaneView = "list" | "timeline"
 
 const TONES = {
   open: "bg-emerald-500",
-  soon: "bg-amber-500",
+  soon: "bg-primary",
   full: "bg-muted-foreground/50",
   unavailable: "border-2 border-muted-foreground/40",
   past: "bg-muted-foreground/30",

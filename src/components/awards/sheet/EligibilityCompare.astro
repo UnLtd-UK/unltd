@@ -25,7 +25,7 @@ const { current, columns, what, note, empty } = Astro.props;
     <!-- Folded away until it is wanted, so that the criteria come first -->
     <details data-compare-controls hidden class="group/with mb-6">
         <summary class:list={[CARD_LINK, "flex cursor-pointer list-none items-center gap-2.5 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden"]}>
-            <PhosphorIcon name="columns" weight="fill" class="shrink-0 text-lg text-primary" />
+            <PhosphorIcon name="columns" weight="fill" class="shrink-0 text-lg text-highlight" />
             <span id="compare-label" class="flex-1">Compare with {what}</span>
             <PhosphorIcon name="caret-down" weight="bold" class="shrink-0 text-muted-foreground transition-transform group-open/with:rotate-180 motion-reduce:transition-none" />
         </summary>

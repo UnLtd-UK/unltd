@@ -52,9 +52,9 @@ const rowsDiffering = groups.reduce((total, group) => total + group.rows.filter(
 const rowsTotal = groups.reduce((total, group) => total + group.rows.length, 0);
 
 const button =
-    "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-violet-200 transition-colors hover:bg-white/10 hover:text-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200";
+    "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-foreground/5 px-3 py-1.5 text-xs font-medium text-body transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 // The first column stays put when the table scrolls sideways, so it needs a background of its own
-const stick = "sticky left-0 z-10 bg-violet-975";
+const stick = "sticky left-0 z-10 bg-background";
 ---
 
 <awards-compare>
@@ -62,14 +62,14 @@ const stick = "sticky left-0 z-10 bg-violet-975";
         data-compare
         data-landed={open ? "" : undefined}
         aria-labelledby="compare-title"
-        class="fixed inset-0 m-auto max-h-[calc(100dvh-1.5rem)] w-[min(76rem,calc(100vw-1.5rem))] max-w-none flex-col overflow-clip open:flex rounded-4xl border border-white/10 bg-violet-975 p-0 text-violet-50 shadow-2xl shadow-black/50 sm:max-h-[calc(100dvh-3rem)]"
+        class="fixed inset-0 m-auto max-h-[calc(100dvh-1.5rem)] w-[min(76rem,calc(100vw-1.5rem))] max-w-none flex-col overflow-clip open:flex rounded-4xl border border-border bg-background p-0 text-foreground shadow-2xl shadow-black/50 sm:max-h-[calc(100dvh-3rem)]"
     >
         <p role="status" class="sr-only" data-status></p>
 
-        <header class="border-b border-white/10 px-6 pt-6 pb-5 sm:px-8">
+        <header class="border-b border-border px-6 pt-6 pb-5 sm:px-8">
             <!-- The buttons stay on the title's row at any width: on a phone they are just their icons -->
             <div class="flex items-start justify-between gap-4">
-                <h2 id="compare-title" class="min-w-0 text-2xl font-extrabold tracking-tight text-violet-50 sm:text-3xl">Compare eligibility criteria</h2>
+                <h2 id="compare-title" class="min-w-0 text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">Compare eligibility criteria</h2>
                 <div class="flex shrink-0 items-center gap-2">
                     <button type="button" data-action="copy" class={button}>
                         <PhosphorIcon name="link" weight="bold" />
@@ -81,23 +81,23 @@ const stick = "sticky left-0 z-10 bg-violet-975";
                     </button>
                 </div>
             </div>
-            <p class="mt-2 max-w-2xl text-base/7 text-violet-300">
+            <p class="mt-2 max-w-2xl text-base/7 text-muted-foreground">
                 Every Award side by side, as an applicant would meet it.
                 {rowsDiffering > 0 && ` ${rowsDiffering} of the ${rowsTotal} criteria differ between them.`}
             </p>
         </header>
 
-        <div class="flex items-center justify-between gap-4 border-b border-white/10 px-6 py-3 sm:px-8">
-            <p id="compare-switch-label" class="text-sm font-semibold text-violet-100">Only show where they differ</p>
+        <div class="flex items-center justify-between gap-4 border-b border-border px-6 py-3 sm:px-8">
+            <p id="compare-switch-label" class="text-sm font-semibold text-foreground">Only show where they differ</p>
             <button
                 type="button"
                 role="switch"
                 aria-checked="false"
                 aria-labelledby="compare-switch-label"
                 data-action="differences"
-                class="group/switch relative h-6 w-11 shrink-0 cursor-pointer rounded-full border border-white/15 bg-white/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 aria-checked:border-transparent aria-checked:bg-violet-300"
+                class="group/switch relative h-6 w-11 shrink-0 cursor-pointer rounded-full border border-border bg-foreground/10 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-checked:border-transparent aria-checked:bg-primary"
             >
-                <span class="absolute top-0.5 left-0.5 size-4.5 rounded-full bg-violet-100 shadow transition-transform group-aria-checked/switch:translate-x-5 group-aria-checked/switch:bg-violet-950"></span>
+                <span class="absolute top-0.5 left-0.5 size-4.5 rounded-full bg-background shadow ring-1 ring-border transition-transform group-aria-checked/switch:translate-x-5 group-aria-checked/switch:bg-card"></span>
             </button>
         </div>
 
@@ -114,16 +114,16 @@ const stick = "sticky left-0 z-10 bg-violet-975";
                 </colgroup>
                 <thead>
                     <tr>
-                        <th scope="col" class={`${stick} top-0 z-20 px-4 py-4 align-bottom text-sm font-bold text-violet-300 sm:px-8`}>Criteria</th>
+                        <th scope="col" class={`${stick} top-0 z-20 px-4 py-4 align-bottom text-sm font-bold text-muted-foreground sm:px-8`}>Criteria</th>
                         {
                             columns.map((column) => (
-                                <th scope="col" class="sticky top-0 z-10 border-l border-white/10 bg-violet-975 px-5 py-4 align-bottom">
-                                    <span class="block text-base/5 font-extrabold text-violet-50">{column.grant}</span>
-                                    <span class="mt-1.5 flex items-center gap-2 text-sm/5 font-semibold text-violet-200">
+                                <th scope="col" class="sticky top-0 z-10 border-l border-border bg-background px-5 py-4 align-bottom">
+                                    <span class="block text-base/5 font-extrabold text-foreground">{column.grant}</span>
+                                    <span class="mt-1.5 flex items-center gap-2 text-sm/5 font-semibold text-body">
                                         <span aria-hidden="true" class="size-2.5 shrink-0 rounded-full" style={`background: ${column.dot}`} />
                                         {column.programme}
                                     </span>
-                                    {column.amount && <span class="mt-1 block text-xs/5 font-medium text-violet-300">Up to {column.amount}</span>}
+                                    {column.amount && <span class="mt-1 block text-xs/5 font-medium text-muted-foreground">Up to {column.amount}</span>}
                                 </th>
                             ))
                         }
@@ -133,10 +133,10 @@ const stick = "sticky left-0 z-10 bg-violet-975";
                     groups.map((group) => (
                         <tbody data-group>
                             <tr data-group-row>
-                                <th scope="colgroup" colspan={columns.length + 1} class="sticky top-(--head,0px) z-15 border-y border-white/10 bg-violet-950 p-0 text-left">
+                                <th scope="colgroup" colspan={columns.length + 1} class="sticky top-(--head,0px) z-15 border-y border-border bg-card p-0 text-left">
                                     <!-- The cell spans every column, so the heading itself is what sticks to the left edge while scrolling -->
-                                    <span class="sticky left-0 flex w-max max-w-[min(76rem,calc(100vw-1.5rem))] items-center gap-2.5 px-4 py-3 text-sm font-bold text-violet-100 sm:px-8">
-                                        <PhosphorIcon name={group.icon} weight="fill" class="text-violet-300" />
+                                    <span class="sticky left-0 flex w-max max-w-[min(76rem,calc(100vw-1.5rem))] items-center gap-2.5 px-4 py-3 text-sm font-bold text-foreground sm:px-8">
+                                        <PhosphorIcon name={group.icon} weight="fill" class="text-muted-foreground" />
                                         {group.heading}
                                     </span>
                                 </th>
@@ -147,9 +147,9 @@ const stick = "sticky left-0 z-10 bg-violet-975";
                                         scope="row"
                                         class:list={[
                                             stick,
-                                            "relative border-b border-white/10 px-4 py-3.5 text-left align-top text-sm/6 font-normal text-violet-100 sm:px-8",
+                                            "relative border-b border-border px-4 py-3.5 text-left align-top text-sm/6 font-normal text-foreground sm:px-8",
                                             row.differs &&
-                                                "before:absolute before:inset-y-3 before:left-1 before:w-1 before:rounded-full before:bg-violet-300 sm:before:left-4",
+                                                "before:absolute before:inset-y-3 before:left-1 before:w-1 before:rounded-full before:bg-input sm:before:left-4",
                                         ]}
                                     >
                                         {row.name}
@@ -157,7 +157,7 @@ const stick = "sticky left-0 z-10 bg-violet-975";
                                             <a
                                                 href={row.learnMoreUrl}
                                                 data-learn-more
-                                                class="ml-1 inline-flex align-middle text-violet-300 transition-colors hover:text-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+                                                class="ml-1 inline-flex align-middle text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                                                 title="Learn more"
                                             >
                                                 <PhosphorIcon name="question" weight="bold" />
@@ -166,26 +166,26 @@ const stick = "sticky left-0 z-10 bg-violet-975";
                                         )}
                                     </th>
                                     {row.values.map((value, index) => (
-                                        <td class="border-b border-l border-white/10 px-5 py-3.5 align-top text-sm/6">
+                                        <td class="border-b border-l border-border px-5 py-3.5 align-top text-sm/6">
                                             {text(value) === "yes" && (
-                                                <span class:list={["inline-flex items-center gap-1.5 font-bold", row.differs ? "text-violet-300" : "text-violet-200"]}>
+                                                <span class:list={["inline-flex items-center gap-1.5 font-bold", row.differs ? "text-muted-foreground" : "text-body"]}>
                                                     <PhosphorIcon name="check" weight="bold" />
                                                     Yes
                                                 </span>
                                             )}
                                             {text(value) === "no" && (
-                                                <span class:list={["inline-flex items-center gap-1.5 font-bold", row.differs ? "text-violet-50" : "text-violet-200"]}>
+                                                <span class:list={["inline-flex items-center gap-1.5 font-bold", row.differs ? "text-foreground" : "text-body"]}>
                                                     <PhosphorIcon name="x" weight="bold" />
                                                     No
                                                 </span>
                                             )}
                                             {text(value) === "none" && (
-                                                <span class="text-violet-400">
+                                                <span class="text-muted-foreground">
                                                     N/A
                                                     <span class="sr-only"> for {columns[index]?.programme}</span>
                                                 </span>
                                             )}
-                                            {text(value) === "text" && <span class:list={["font-semibold", row.differs ? "text-violet-300" : "text-violet-200"]}>{value}</span>}
+                                            {text(value) === "text" && <span class:list={["font-semibold", row.differs ? "text-muted-foreground" : "text-body"]}>{value}</span>}
                                         </td>
                                     ))}
                                 </tr>
@@ -226,7 +226,7 @@ const stick = "sticky left-0 z-10 bg-violet-975";
     }
     awards-compare dialog[data-compare]::backdrop {
         opacity: 0;
-        background: rgb(46 16 101 / 0.6);
+        background: var(--overlay);
         backdrop-filter: blur(2px);
         transition: opacity 0.3s ease-out;
     }

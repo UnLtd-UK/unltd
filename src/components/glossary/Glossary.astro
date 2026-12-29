@@ -46,14 +46,14 @@ import { GLOSSARY, definitionId } from "@lib/glossary";
         inset: auto;
         margin: 0;
         max-width: min(18rem, calc(100vw - 1rem));
-        border: 1px solid rgb(255 255 255 / 0.15);
+        border: 1px solid var(--border);
         border-radius: 0.75rem;
-        background: var(--color-violet-950);
+        background: var(--popover);
         padding: 0.625rem 0.75rem;
-        color: var(--color-violet-50);
+        color: var(--foreground);
         font: 400 0.8125rem / 1.45 var(--font-nunito), sans-serif;
         text-align: left;
-        box-shadow: 0 10px 25px rgb(0 0 0 / 0.35);
+        box-shadow: 0 10px 25px rgb(0 0 0 / 0.2);
     }
     .glossary-tip strong {
         display: block;
@@ -64,9 +64,10 @@ import { GLOSSARY, definitionId } from "@lib/glossary";
         width: fit-content;
         margin-top: 0.375rem;
         border-radius: 0.2em;
-        color: var(--color-amber-400);
+        color: var(--accent-text);
         font-weight: 700;
         text-decoration: underline;
+        text-decoration-color: var(--highlight);
         text-underline-offset: 0.25em;
     }
     .glossary-tip a[hidden] {
@@ -76,7 +77,7 @@ import { GLOSSARY, definitionId } from "@lib/glossary";
         content: " →" / "";
     }
     .glossary-tip a:hover {
-        color: var(--color-amber-300);
+        text-decoration-thickness: 2px;
     }
     .glossary-tip a:focus-visible {
         outline: 2px solid currentColor;

@@ -52,14 +52,14 @@ function ProgrammeList({
               href={`/awards/programmes/${programme.slug}`}
               data-programme-sheet={programme.slug}
               onClick={onOpen}
-              className="flex items-center gap-3 rounded-xl border border-l-4 bg-white/5 px-4 py-3 transition-colors hover:border-primary/60 hover:bg-white/10"
+              className="flex items-center gap-3 rounded-xl border border-l-4 bg-foreground/5 px-4 py-3 transition-colors hover:border-primary/60 hover:bg-foreground/10"
               style={{ borderLeftColor: programme.colour }}
             >
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="flex flex-wrap items-baseline gap-x-2">
                   <span className="text-base font-semibold">{programmeName(programme.title)}</span>
                   {programme.starts && (
-                    <span className="text-xs font-medium text-primary">
+                    <span className="text-xs font-medium text-accent-text">
                       Starts {programme.starts}
                     </span>
                   )}
@@ -71,7 +71,7 @@ function ProgrammeList({
                   </span>
                 )}
               </span>
-              <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 text-primary" />
+              <ArrowRightIcon aria-hidden="true" weight="bold" className="size-4 shrink-0 text-highlight" />
             </a>
           </li>
         ))}
@@ -100,7 +100,7 @@ function RoundAnswer({
             every application and make our decisions.
           </Terms>
         </p>
-        <ul className="flex list-disc flex-col gap-2 pl-5 text-muted-foreground marker:text-primary">
+        <ul className="flex list-disc flex-col gap-2 pl-5 text-muted-foreground marker:text-highlight">
           <Terms>
             <li>Each Round has its own dates and its own Awards.</li>
             <li>
@@ -183,8 +183,8 @@ function Waiting({ failed, what }: { failed: boolean; what: string }) {
   return (
     <div role="status" className="flex animate-pulse flex-col gap-2 motion-reduce:animate-none">
       <span className="sr-only">Loading {what}</span>
-      <span className="h-11 rounded-xl bg-white/10" />
-      <span className="h-11 rounded-xl bg-white/10" />
+      <span className="h-11 rounded-xl bg-foreground/10" />
+      <span className="h-11 rounded-xl bg-foreground/10" />
     </div>
   )
 }
@@ -256,17 +256,17 @@ export default function TermCard({
       className={cn(
         "fixed inset-0 m-0 size-full max-h-none max-w-none place-items-center overflow-y-auto overscroll-contain bg-transparent p-3 text-foreground outline-none open:grid sm:p-6",
         "opacity-0 transition-[opacity,display,overlay] transition-discrete duration-200 open:opacity-100 starting:open:opacity-0",
-        "backdrop:bg-violet-990/70 backdrop:opacity-0 backdrop:backdrop-blur-sm backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:backdrop:opacity-100 starting:open:backdrop:opacity-0",
+        "backdrop:bg-card backdrop:opacity-0 backdrop:backdrop-blur-sm backdrop:transition-[opacity,display,overlay] backdrop:transition-discrete backdrop:duration-200 open:backdrop:opacity-100 starting:open:backdrop:opacity-0",
         // Its stages are of different lengths, and what a round is stays where it is as you move between them
         card === "round" && "items-start sm:pt-[8vh]",
       )}
     >
-      <div className="relative flex w-full max-w-md flex-col gap-5 rounded-3xl border border-white/10 bg-background p-6 shadow-2xl shadow-black/50">
+      <div className="relative flex w-full max-w-md flex-col gap-5 rounded-3xl border border-border bg-background p-6 shadow-2xl shadow-black/50">
         <button
           type="button"
           aria-label="Close"
           onClick={close}
-          className="absolute top-4 right-4 flex size-9 items-center justify-center rounded-full bg-white/10 text-foreground outline-none transition-colors hover:bg-white/20 focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="absolute top-4 right-4 flex size-9 items-center justify-center rounded-full bg-foreground/10 text-foreground outline-none transition-colors hover:bg-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <XIcon aria-hidden="true" weight="bold" className="size-4" />
         </button>
@@ -276,7 +276,7 @@ export default function TermCard({
           tabIndex={-1}
           className="flex items-start gap-2.5 pr-12 font-heading text-2xl font-bold tracking-tight outline-none"
         >
-          <TermIcon aria-hidden="true" weight="fill" className="mt-1 size-6 shrink-0 text-primary" />
+          <TermIcon aria-hidden="true" weight="fill" className="mt-1 size-6 shrink-0 text-highlight" />
           {question}
         </h2>
 
@@ -334,12 +334,12 @@ export default function TermCard({
               <CalendarBlankIcon
                 aria-hidden="true"
                 weight="bold"
-                className="mt-0.5 size-4 shrink-0 text-primary"
+                className="mt-0.5 size-4 shrink-0 text-highlight"
               />
               You must spend it within 12 months of approval.
             </p>
             <a
-              className="flex items-center justify-between gap-3 rounded-xl border bg-white/5 px-4 py-3 transition-colors hover:border-primary/60 hover:bg-white/10"
+              className="flex items-center justify-between gap-3 rounded-xl border bg-foreground/5 px-4 py-3 transition-colors hover:border-primary/60 hover:bg-foreground/10"
               href="/resources/prepare-your-budget/your-application-budget"
             >
               <span className="flex flex-col">
@@ -351,7 +351,7 @@ export default function TermCard({
               <ArrowRightIcon
                 aria-hidden="true"
                 weight="bold"
-                className="size-4 shrink-0 text-primary"
+                className="size-4 shrink-0 text-highlight"
               />
             </a>
           </TabsContent>
@@ -433,7 +433,7 @@ export default function TermCard({
             <Pair parts={WHO} joiner={ArrowRightIcon} current="Social Venture" />
             <div className="flex flex-col gap-2">
               <p><Terms>To get an Award, your venture needs to:</Terms></p>
-              <ul className="flex list-disc flex-col gap-1 pl-5 font-semibold marker:text-primary">
+              <ul className="flex list-disc flex-col gap-1 pl-5 font-semibold marker:text-highlight">
                 <li>be clearly driven by a social purpose</li>
                 <li>do more than raise awareness of a social issue</li>
                 <li>have the potential to be financially sustainable with our support</li>

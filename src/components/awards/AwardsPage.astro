@@ -85,26 +85,26 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
                 <div slot="fallback" class="flex min-h-screen flex-col gap-10 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-x-12">
                     <div class="flex flex-col gap-3">
                         <div class="flex items-center gap-3.5">
-                            <PhosphorIcon name="medal" weight="fill" class="-ml-1.5 size-9 shrink-0 text-primary sm:size-11" />
+                            <PhosphorIcon name="medal" weight="fill" class="-ml-1.5 size-9 shrink-0 text-highlight sm:size-11" />
                             <h1 class="font-heading text-4xl leading-none font-bold tracking-tight sm:text-5xl">Awards</h1>
                         </div>
                         <AwardIntro subtitle={subtitle} />
                         <div aria-hidden="true" class="mt-2 flex animate-pulse flex-col gap-2.5 motion-reduce:animate-none">
-                            <div class="h-3.5 w-1/2 rounded bg-white/10"></div>
-                            <div class="h-3.5 w-1/2 rounded bg-white/10"></div>
-                            <div class="h-3.5 w-3/5 rounded bg-white/10"></div>
-                            <div class="mt-3 h-3.5 w-3/4 rounded bg-white/10"></div>
-                            <div class="h-3.5 w-2/3 rounded bg-white/10"></div>
-                            <div class="mt-3 h-20 w-full rounded-lg bg-white/10"></div>
-                            <div class="h-14 w-full rounded-lg bg-white/10"></div>
+                            <div class="h-3.5 w-1/2 rounded bg-foreground/10"></div>
+                            <div class="h-3.5 w-1/2 rounded bg-foreground/10"></div>
+                            <div class="h-3.5 w-3/5 rounded bg-foreground/10"></div>
+                            <div class="mt-3 h-3.5 w-3/4 rounded bg-foreground/10"></div>
+                            <div class="h-3.5 w-2/3 rounded bg-foreground/10"></div>
+                            <div class="mt-3 h-20 w-full rounded-lg bg-foreground/10"></div>
+                            <div class="h-14 w-full rounded-lg bg-foreground/10"></div>
                         </div>
                     </div>
                     <div aria-hidden="true" class="flex animate-pulse flex-col gap-6 motion-reduce:animate-none">
                         <div class="flex gap-2">
-                            <div class="h-9 w-40 rounded-lg bg-white/10"></div>
-                            <div class="h-9 w-32 rounded-lg bg-white/10"></div>
+                            <div class="h-9 w-40 rounded-lg bg-foreground/10"></div>
+                            <div class="h-9 w-32 rounded-lg bg-foreground/10"></div>
                         </div>
-                        <div class="h-80 rounded-xl bg-white/[0.06]"></div>
+                        <div class="h-80 rounded-xl bg-foreground/[0.06]"></div>
                     </div>
                     <noscript>
                         <ul class="space-y-3 lg:col-span-2">
@@ -139,13 +139,13 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
             </AwardsLane>
         </div>
     </div>
-    <Container id="faq" class="bg-violet-900 py-12">
+    <Container id="faq" class="bg-muted py-12">
         <div class="mx-auto max-w-4xl">
-            <h2 class="text-2xl font-bold text-violet-100">Frequently asked questions</h2>
-            <dl class="my-8 divide-y divide-white/10">
+            <h2 class="text-2xl font-bold text-foreground">Frequently asked questions</h2>
+            <dl class="my-8 divide-y divide-border">
                 {faqs.map((item, i) => <Faq question={item.question} answer={item.answer} i={i} />)}
             </dl>
-            <a href="/contact/awards-enquiries" class="text-violet-100 underline underline-offset-4">Make an Award enquiry</a>
+            <a href="/contact/awards-enquiries" class="text-foreground underline underline-offset-4">Make an Award enquiry</a>
         </div>
     </Container>
     <div class="awards-theme">

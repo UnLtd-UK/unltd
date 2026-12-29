@@ -79,12 +79,12 @@ function Capacity({
   const left = applicationsLeft(round)
   const tone = full
     ? "bg-muted-foreground/60"
-    : { plenty: "bg-emerald-500", some: "bg-amber-500", low: "bg-destructive" }[capacityTier(round)]
+    : { plenty: "bg-emerald-500", some: "bg-primary", low: "bg-destructive" }[capacityTier(round)]
   return (
     <span className="flex items-center gap-2">
       <span
         aria-hidden="true"
-        className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-white/15"
+        className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-foreground/15"
       >
         <span
           className={cn("block h-full rounded-full", tone)}
@@ -94,7 +94,7 @@ function Capacity({
       <span
         className={cn(
           "text-xs tabular-nums",
-          nearlyFull ? "font-semibold text-red-300" : "text-muted-foreground",
+          nearlyFull ? "font-semibold text-red-700 dark:text-red-300" : "text-muted-foreground",
         )}
       >
         {full
@@ -120,8 +120,8 @@ function AwardsCount({ awards, onPick }: { awards: Award[]; onPick?: () => void 
           onPick && "cursor-pointer",
         )}
       >
-        <MedalIcon aria-hidden="true" weight="fill" className="size-3 shrink-0 text-primary" />
-        <span className="underline decoration-white/40 decoration-dotted underline-offset-4 transition-colors group-hover/count:text-foreground group-hover/count:decoration-foreground">
+        <MedalIcon aria-hidden="true" weight="fill" className="size-3 shrink-0 text-highlight" />
+        <span className="underline decoration-highlight decoration-dotted underline-offset-4 transition-colors group-hover/count:text-foreground group-hover/count:decoration-foreground">
           {plural(awards.length, "Award")}
         </span>
       </TooltipTrigger>
@@ -132,7 +132,7 @@ function AwardsCount({ awards, onPick }: { awards: Award[]; onPick?: () => void 
             <li key={award.id} className="flex flex-col">
               <span>{award.name}</span>
               {award.maximum > 0 && (
-                <span className="text-violet-300">Up to {formatMoney(award.maximum)}</span>
+                <span className="text-muted-foreground">Up to {formatMoney(award.maximum)}</span>
               )}
             </li>
           ))}
@@ -185,7 +185,7 @@ function RoundsWidget({
 
   if (shown.length === 0) {
     return (
-      <p className="rounded-2xl border border-white/10 bg-violet-990 px-5 py-6 text-sm text-muted-foreground">
+      <p className="rounded-2xl border border-border bg-card px-5 py-6 text-sm text-muted-foreground">
         <Terms>No Rounds are open or planned right now.</Terms>
       </p>
     )
@@ -257,7 +257,7 @@ function RoundsWidget({
   return (
     <TooltipProvider delay={150}>
       <div className="flex flex-col gap-3">
-        <div className="rounded-2xl border border-white/10 bg-violet-990 px-1 py-1">
+        <div className="rounded-2xl border border-border bg-card px-1 py-1">
           {/* The months, over the same column as the bars */}
           <div className={cn("grid px-3 pt-2 sm:gap-x-5", columns)} aria-hidden="true">
             <span className="max-sm:hidden" />
@@ -265,7 +265,7 @@ function RoundsWidget({
               {months.map(({ day, label }) => (
                 <span
                   key={day}
-                  className="absolute top-0 border-l border-white/15 pl-1.5 leading-5 whitespace-nowrap"
+                  className="absolute top-0 border-l border-border pl-1.5 leading-5 whitespace-nowrap"
                   style={{ left: `${at(day)}%` }}
                 >
                   {label}
@@ -294,7 +294,7 @@ function RoundsWidget({
               return (
                 <li
                   key={round.roundId}
-                  className="relative rounded-xl border border-transparent transition-colors has-[[data-opens-round]:hover]:border-primary/60 has-[[data-opens-round]:hover]:bg-white/[0.05] has-[>button:focus-visible]:border-primary has-[>button:focus-visible]:bg-white/[0.05] motion-reduce:transition-none"
+                  className="relative rounded-xl border border-transparent transition-colors has-[[data-opens-round]:hover]:border-primary/60 has-[[data-opens-round]:hover]:bg-foreground/[0.05] has-[>button:focus-visible]:border-primary has-[>button:focus-visible]:bg-foreground/[0.05] motion-reduce:transition-none"
                 >
                   {/* The whole row selects the round, as a card does on the full timeline. */}
                   {onSelect && (
@@ -330,16 +330,16 @@ function RoundsWidget({
                             aria-hidden="true"
                             className={cn(
                               "site-status-pulse relative size-1.5 shrink-0 rounded-full",
-                              urgency === "urgent" ? "bg-red-400" : "bg-amber-400",
+                              urgency === "urgent" ? "bg-red-400" : "bg-primary",
                             )}
                           />
                         )}
                         <span>
                           <span
                             className={cn(
-                              status.state === "open" && "font-semibold text-primary",
-                              urgency === "urgent" && "text-red-300",
-                              status.state === "upcoming" && "text-primary/90",
+                              status.state === "open" && "font-semibold text-accent-text",
+                              urgency === "urgent" && "text-red-700 dark:text-red-300",
+                              status.state === "upcoming" && "text-accent-text",
                             )}
                           >
                             {statusText(round)}
@@ -363,7 +363,7 @@ function RoundsWidget({
                         stages[i + 1].from - stage.to > 0.4 ? (
                           <span
                             key={stage.id}
-                            className="absolute top-1/2 h-px bg-white/30"
+                            className="absolute top-1/2 h-px bg-foreground/30"
                             style={{
                               left: `${stage.to}%`,
                               width: `${stages[i + 1].from - stage.to}%`,
@@ -453,7 +453,7 @@ function RoundsWidget({
                 })
               }, 400)
             }}
-            className="group/full inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] py-1 pr-2.5 pl-3 text-xs font-medium outline-none transition-colors hover:border-primary/60 hover:bg-white/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="group/full inline-flex items-center gap-1.5 rounded-full border border-border bg-foreground/[0.04] py-1 pr-2.5 pl-3 text-xs font-medium outline-none transition-colors hover:border-primary/60 hover:bg-foreground/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             {timelineHere ? "See the full timeline" : "Go to Awards page"}
             {/* Down on the awards page, where the timeline is further down the page */}

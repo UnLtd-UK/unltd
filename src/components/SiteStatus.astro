@@ -13,13 +13,13 @@
 // are promoted in the panel by ticking "Show in site notice" on them in EmDash.
 //
 // It is built from the same pieces as the programme, grant and award sheets on the awards page (see
-// sheet/SheetLayout.astro and programme/DateTile.astro): the violet surface with its softly glowing
+// sheet/SheetLayout.astro and programme/DateTile.astro): the mauve surface with its softly glowing
 // colour, accent-coloured eyebrows, bold section headings, divided lists, the calendar tile, the
 // "Up to" figure, pill buttons and bordered cards. The colours come from the same --a-* variables;
-// the bar itself is violet, as a grant is, and each promoted programme or award brings its own.
+// the bar itself is mauve, as a grant is, and each promoted programme or award brings its own.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import RoundsWidget from "@components/awards/rounds-widget-with-sheet";
-import { accentFor } from "@lib/accent";
+import { accentStyle } from "@lib/accent";
 import { groupRounds, upcomingGroups } from "@lib/awards";
 import type { SiteStatus } from "@lib/site-status";
 
@@ -42,20 +42,16 @@ const roundCount = upcomingGroups(groupRounds(timeline).groups).length;
 // Escaped so that nothing in the data can end the script tag it sits in
 const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
 
-const accentStyle = Object.entries(accentFor("violet"))
-    .map(([shade, color]) => `--a-${shade}: ${color}`)
-    .join("; ");
-
 // The sheet's own pill button
 const pill =
-    "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-violet-200 transition-colors hover:bg-white/10 hover:text-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200";
+    "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-foreground/5 px-3 py-1.5 text-xs font-medium text-body transition-colors hover:bg-foreground/10 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 ---
 
 <site-status
     data-showcase={showcase ? "" : undefined}
     data-rounds-count={roundCount}
-    style={accentStyle}
-    class="site-status group/status pointer-events-none relative isolate z-40 mx-auto block w-full max-w-7xl px-2 pt-3 text-violet-50 lg:px-4"
+    style={accentStyle("mauve")}
+    class="site-status group/status pointer-events-none relative isolate z-40 mx-auto block w-full max-w-7xl px-2 pt-3 text-foreground lg:px-4"
 >
     <script is:inline type="application/json" data-status set:html={data} />
 
@@ -63,7 +59,7 @@ const pill =
     <div
         data-scrim
         aria-hidden="true"
-        class="pointer-events-none fixed inset-0 bg-violet-990/60 opacity-0 backdrop-blur-sm transition-opacity duration-300 group-data-open/status:pointer-events-auto group-data-open/status:opacity-100 motion-reduce:transition-none"
+        class="pointer-events-none fixed inset-0 bg-card opacity-0 backdrop-blur-sm transition-opacity duration-300 group-data-open/status:pointer-events-auto group-data-open/status:opacity-100 motion-reduce:transition-none"
     >
     </div>
 
@@ -72,12 +68,12 @@ const pill =
     <template data-calendar><PhosphorIcon name="calendar-blank" weight="bold" /></template>
 
     <!-- The pill. Its corners are a little more than half its height when closed, so its ends are fully round. It has its own background, above the scrim, so that only the page is dimmed. -->
-    <section aria-label="Applications and news" class="pointer-events-auto relative isolate overflow-hidden rounded-4xl border border-white/15 bg-violet-975">
+    <section aria-label="Applications and news" class="pointer-events-auto relative isolate overflow-hidden rounded-4xl border border-border bg-background">
         <!-- The sheet's glow: the colour at the top right, a deeper shade at the bottom left, fading out downwards -->
         <div
             aria-hidden="true"
             class="absolute inset-0 -z-10"
-            style="background: radial-gradient(40rem 22rem at 100% -10%, color-mix(in oklab, var(--a-500) 30%, transparent), transparent 70%), radial-gradient(30rem 16rem at -5% 100%, color-mix(in oklab, var(--a-800) 45%, transparent), transparent 70%); mask-image: linear-gradient(to bottom, #000 60%, transparent)"
+            style="background: radial-gradient(40rem 22rem at 100% -10%, light-dark(color-mix(in oklab, var(--a-500) 14%, transparent), color-mix(in oklab, var(--a-500) 30%, transparent)), transparent 70%), radial-gradient(30rem 16rem at -5% 100%, light-dark(color-mix(in oklab, var(--a-300) 35%, transparent), color-mix(in oklab, var(--a-800) 45%, transparent)), transparent 70%); mask-image: linear-gradient(to bottom, #000 60%, transparent)"
         >
         </div>
 
@@ -85,7 +81,7 @@ const pill =
         <div class="flex min-h-14.5 items-center gap-x-4 px-[calc(1rem-1px)] py-2">
             <!-- Applications: filled in by the script; before then it says what the bar is for -->
             <div data-lead class="flex min-w-0 flex-1 items-center gap-3 text-sm">
-                <span class="font-semibold text-violet-50">Award applications</span>
+                <span class="font-semibold text-foreground">Award applications</span>
             </div>
 
             <!-- What is new: the promoted thing that opens soonest. Filled in by the script -->
@@ -116,7 +112,7 @@ const pill =
                 <div class="px-[calc(1rem-1px)]">
                     <div data-grid class="grid gap-x-12 gap-y-12 pt-8 pb-10">
                         <div data-rounds hidden>
-                            <h2 data-rounds-heading class="text-2xl font-bold text-violet-50">Coming up</h2>
+                            <h2 data-rounds-heading class="text-2xl font-bold text-foreground">Coming up</h2>
                             <!-- Hydrates when the browser is idle, so it is ready by the time the panel is opened -->
                             <div class="mt-5"><RoundsWidget client:idle catalogue={timeline} /></div>
                         </div>
@@ -201,6 +197,7 @@ const pill =
         type SiteStatus,
         type Urgency,
     } from "../lib/site-status";
+    import { accentText } from "../lib/accent-text";
     import { watchScrollFade } from "../lib/scroll-fade";
 
     const escapeHtml = (text: string) =>
@@ -208,15 +205,15 @@ const pill =
 
     const DOT: Record<Urgency, string> = {
         urgent: "bg-red-400",
-        soon: "bg-amber-400",
+        soon: "bg-primary",
         normal: "bg-emerald-400",
     };
     const WHEN: Record<Urgency, string> = {
-        urgent: "text-red-300",
-        soon: "text-amber-300",
-        normal: "text-violet-200",
+        urgent: "text-red-700 dark:text-red-300",
+        soon: "text-accent-text",
+        normal: "text-body",
     };
-    const SECTION_HEADING = "text-2xl font-bold text-violet-50";
+    const SECTION_HEADING = "text-2xl font-bold text-foreground";
 
     // The card's eyebrow, like "Award Grant" above a drawer's title: it says what is new, and the name below says which
     const KIND_LABEL: Record<ShowcaseItem["kind"], string> = {
@@ -320,9 +317,9 @@ const pill =
 
         // A small calendar tile: a band on top that says what, and below it the day
         #tile(bandClass: string, band: string, body: string) {
-            return `<span aria-hidden="true" class="flex w-8 shrink-0 flex-col overflow-hidden rounded-md bg-white/5 text-center ring-1 ring-white/15">
-                <span class="${bandClass} text-[0.625rem]/3.5 font-bold text-violet-950">${escapeHtml(band)}</span>
-                <span class="flex flex-1 items-center justify-center text-sm/5 font-extrabold text-violet-50">${body}</span>
+            return `<span aria-hidden="true" class="flex w-8 shrink-0 flex-col overflow-hidden rounded-md bg-foreground/5 text-center ring-1 ring-border">
+                <span class="${bandClass} text-[0.625rem]/3.5 font-bold text-mauve-950">${escapeHtml(band)}</span>
+                <span class="flex flex-1 items-center justify-center text-sm/5 font-extrabold text-foreground">${body}</span>
             </span>`;
         }
 
@@ -335,7 +332,7 @@ const pill =
                 const places = first.urgency !== "normal" && first.left !== null ? `, ${first.left.toLocaleString("en-GB")} places left` : "";
                 this.#lead.innerHTML = `${this.#tile(first.state === "upcoming" ? "bg-(--a-400)" : DOT[first.urgency], date.month, escapeHtml(date.day))}
                     <span class="min-w-0">
-                        <span class="block text-xs/4 text-violet-300">${first.state === "open" ? "Applications open" : "Applications opening"}</span>
+                        <span class="block text-xs/4 text-muted-foreground">${first.state === "open" ? "Applications open" : "Applications opening"}</span>
                         <span class="block truncate text-sm/5">
                             <span><strong class="font-semibold">${escapeHtml(first.title)}</strong> <span class="${WHEN[first.urgency]} ${urgent ? "font-semibold" : ""}">${escapeHtml(first.relative)}${escapeHtml(places)}</span></span>
                         </span>
@@ -343,9 +340,9 @@ const pill =
             } else {
                 // Say so, rather than leaving the bar to look as though it has not loaded
                 const calendar = this.querySelector<HTMLTemplateElement>("template[data-calendar]")!.innerHTML;
-                this.#lead.innerHTML = `<span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-md bg-white/5 text-base text-violet-300 ring-1 ring-white/15">${calendar}</span>
+                this.#lead.innerHTML = `<span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-md bg-foreground/5 text-base text-muted-foreground ring-1 ring-border">${calendar}</span>
                     <span class="min-w-0">
-                        <span class="block text-xs/4 text-violet-300">Award applications</span>
+                        <span class="block text-xs/4 text-muted-foreground">Award applications</span>
                         <span class="block truncate text-sm/5 font-semibold">${hasRounds ? "No Round is open right now" : "No Rounds are open or planned right now"}</span>
                     </span>`;
             }
@@ -353,14 +350,14 @@ const pill =
             if (!news) return;
             const arrow = this.querySelector<HTMLTemplateElement>("template[data-arrow]")!.innerHTML;
             const when = applyStatus(news.windows, now).short;
-            this.#bar.style.setProperty("--a-300", news.accentLight);
+            this.#bar.style.setProperty("--a-text", accentText(news.accentDark, news.accentLight));
             this.#bar.style.setProperty("--a-400", news.accent);
-            this.#bar.innerHTML = `<a href="${escapeHtml(news.href)}" ${SHEET_ATTRIBUTE[news.kind]}="${escapeHtml(news.id)}" class="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-(--a-300)">
+            this.#bar.innerHTML = `<a href="${escapeHtml(news.href)}" ${SHEET_ATTRIBUTE[news.kind]}="${escapeHtml(news.id)}" class="group -mx-2 flex items-center gap-3 rounded-lg px-2 py-1 transition-colors hover:bg-foreground/5 focus-visible:outline-2 focus-visible:outline-ring">
                     <span class="min-w-0 flex-1">
-                        <span class="flex items-baseline gap-2 text-xs/4"><span class="shrink-0 font-semibold text-(--a-300)">${escapeHtml(KIND_LABEL[news.kind])}</span>${when ? `<span class="truncate text-violet-300">${escapeHtml(when)}</span>` : ""}</span>
-                        <span class="block truncate text-sm/5 font-semibold text-violet-50">${escapeHtml(news.name)}</span>
+                        <span class="flex items-baseline gap-2 text-xs/4"><span class="shrink-0 font-semibold text-(--a-text)">${escapeHtml(KIND_LABEL[news.kind])}</span>${when ? `<span class="truncate text-muted-foreground">${escapeHtml(when)}</span>` : ""}</span>
+                        <span class="block truncate text-sm/5 font-semibold text-foreground">${escapeHtml(news.name)}</span>
                     </span>
-                    <span aria-hidden="true" class="shrink-0 text-base text-(--a-300) transition-transform group-hover:translate-x-0.5">${arrow}</span>
+                    <span aria-hidden="true" class="shrink-0 text-base text-(--a-text) transition-transform group-hover:translate-x-0.5">${arrow}</span>
                 </a>`;
         }
 
@@ -381,24 +378,25 @@ const pill =
 
             // Each is the sheet's criteria card: a bar of its colour on top, the eyebrow and name, then what it gives
             const cards = this.#showcase.map((item) => {
+                // The logos are white artwork, so on a light card they are drawn black
                 const partners = item.partners
                     .filter((partner) => partner.logo)
                     .slice(0, 3)
-                    .map((partner) => `<img src="${escapeHtml(partner.logo!.src)}" alt="${escapeHtml(partner.name)}" loading="lazy" class="h-5 w-auto max-w-28 object-contain opacity-90" />`)
+                    .map((partner) => `<img src="${escapeHtml(partner.logo!.src)}" alt="${escapeHtml(partner.name)}" loading="lazy" class="h-5 w-auto max-w-28 object-contain opacity-90 brightness-0 dark:brightness-100" />`)
                     .join("");
                 // New is not the same as open: say when it can be applied for, unless it can be now
                 const when = availability(item.windows, now);
-                return `<li class="relative isolate overflow-hidden rounded-xl bg-violet-900/30 ring-1 ring-white/10" style="--a-300:${item.accentLight};--a-400:${item.accent};--a-500:${item.accent};--a-800:${item.accentDark}">
-                    <span aria-hidden="true" class="absolute inset-0 -z-10" style="background: radial-gradient(16rem 8rem at 100% 0%, color-mix(in oklab, var(--a-500) 24%, transparent), transparent 70%), radial-gradient(12rem 6rem at 0% 100%, color-mix(in oklab, var(--a-800) 40%, transparent), transparent 70%)"></span>
-                    <a href="${escapeHtml(item.href)}" ${SHEET_ATTRIBUTE[item.kind]}="${escapeHtml(item.id)}" class="group block border-t-2 border-t-(--a-400) px-4 py-3 transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--a-300)">
+                return `<li class="relative isolate overflow-hidden rounded-xl bg-card ring-1 ring-border" style="--a-300:${item.accentLight};--a-400:${item.accent};--a-500:${item.accent};--a-800:${item.accentDark};--a-text:${accentText(item.accentDark, item.accentLight)}">
+                    <span aria-hidden="true" class="absolute inset-0 -z-10" style="background: radial-gradient(16rem 8rem at 100% 0%, light-dark(color-mix(in oklab, var(--a-500) 14%, transparent), color-mix(in oklab, var(--a-500) 24%, transparent)), transparent 70%), radial-gradient(12rem 6rem at 0% 100%, light-dark(color-mix(in oklab, var(--a-300) 25%, transparent), color-mix(in oklab, var(--a-800) 40%, transparent)), transparent 70%)"></span>
+                    <a href="${escapeHtml(item.href)}" ${SHEET_ATTRIBUTE[item.kind]}="${escapeHtml(item.id)}" class="group block border-t-2 border-t-(--a-400) px-4 py-3 transition-colors hover:bg-foreground/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
                         <span class="flex items-start justify-between gap-3">
-                            <span class="block text-xs/5 font-semibold text-(--a-300)">${escapeHtml(KIND_LABEL[item.kind])}</span>
-                            <span aria-hidden="true" class="text-base text-(--a-300) transition-transform group-hover:translate-x-0.5">${arrow}</span>
+                            <span class="block text-xs/5 font-semibold text-(--a-text)">${escapeHtml(KIND_LABEL[item.kind])}</span>
+                            <span aria-hidden="true" class="text-base text-(--a-text) transition-transform group-hover:translate-x-0.5">${arrow}</span>
                         </span>
-                        <span class="block text-base/6 font-bold text-balance text-violet-50">${escapeHtml(item.name)}</span>
-                        ${item.summary ? `<span class="mt-1 line-clamp-2 block text-sm/5 text-violet-200">${escapeHtml(item.summary)}</span>` : ""}
-                        ${when ? `<span class="mt-2 flex items-center gap-1.5 text-xs/5 font-semibold text-(--a-300)"><span aria-hidden="true" class="text-sm">${calendar}</span>${escapeHtml(when)}</span>` : ""}
-                        ${item.amount ? `<span class="mt-2 flex items-baseline gap-1.5"><span class="text-xs text-violet-300">Up to</span><span class="text-lg/6 font-extrabold text-(--a-300)">${escapeHtml(item.amount)}</span></span>` : ""}
+                        <span class="block text-base/6 font-bold text-balance text-foreground">${escapeHtml(item.name)}</span>
+                        ${item.summary ? `<span class="mt-1 line-clamp-2 block text-sm/5 text-body">${escapeHtml(item.summary)}</span>` : ""}
+                        ${when ? `<span class="mt-2 flex items-center gap-1.5 text-xs/5 font-semibold text-(--a-text)"><span aria-hidden="true" class="text-sm">${calendar}</span>${escapeHtml(when)}</span>` : ""}
+                        ${item.amount ? `<span class="mt-2 flex items-baseline gap-1.5"><span class="text-xs text-muted-foreground">Up to</span><span class="text-lg/6 font-extrabold text-(--a-text)">${escapeHtml(item.amount)}</span></span>` : ""}
                         ${partners ? `<span class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">${partners}</span>` : ""}
                     </a>
                 </li>`;

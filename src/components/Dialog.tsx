@@ -48,7 +48,7 @@ export default function DialogComponent({ title, description, content, primaryBu
 
   const renderContent = () => {
     if (description) {
-      return <div className="mt-2 text-sm text-violet-700" dangerouslySetInnerHTML={{ __html: description }} />
+      return <div className="mt-2 text-sm text-muted-foreground" dangerouslySetInnerHTML={{ __html: description }} />
     }
 
     if (!content || content.length === 0) return null
@@ -64,15 +64,15 @@ export default function DialogComponent({ title, description, content, primaryBu
           return (
             <div key={sectionIndex} className={wrapperClasses}>
               {section.title && (
-                <p className={`font-semibold text-left mb-3 flex items-center gap-2 ${isWarning ? 'text-red-700' : 'text-violet-900'}`}>
+                <p className={`font-semibold text-left mb-3 flex items-center gap-2 ${isWarning ? 'text-red-700' : 'text-foreground'}`}>
                   {section.titleIcon && <PhosphorIcon name={section.titleIcon} aria-hidden="true" />}
                   {section.title}
                 </p>
               )}
-              <ul className={`text-left space-y-3 ${isWarning ? 'text-red-600' : 'text-violet-700'}`}>
+              <ul className={`text-left space-y-3 ${isWarning ? 'text-red-600' : 'text-muted-foreground'}`}>
                 {section.items.map((item, itemIndex) => (
                   <li key={itemIndex} className="flex items-start gap-3 text-sm">
-                    <PhosphorIcon name={item.icon} aria-hidden="true" className={`mt-0.5 ${item.iconColor || (isWarning ? 'text-red-600' : 'text-violet-600')}`} />
+                    <PhosphorIcon name={item.icon} aria-hidden="true" className={`mt-0.5 ${item.iconColor || (isWarning ? 'text-red-600' : 'text-muted-foreground')}`} />
                     <span>{item.text}</span>
                   </li>
                 ))}
@@ -87,8 +87,8 @@ export default function DialogComponent({ title, description, content, primaryBu
   const renderButton = (button: DialogButton, variant: 'primary' | 'secondary', extraClasses = '') => {
     const baseClasses =
       variant === 'primary'
-        ? 'inline-flex w-full justify-center rounded-md bg-violet-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 items-center gap-1'
-        : 'cursor-pointer inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-violet-900 shadow-xs ring-1 ring-violet-200 ring-inset hover:bg-violet-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600'
+        ? 'inline-flex w-full justify-center rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring items-center gap-1'
+        : 'cursor-pointer inline-flex w-full justify-center rounded-md bg-background px-3 py-2 text-sm font-semibold text-foreground shadow-xs ring-1 ring-border ring-inset hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
     const className = `${baseClasses}${extraClasses ? ` ${extraClasses}` : ''}`
 
@@ -148,7 +148,7 @@ export default function DialogComponent({ title, description, content, primaryBu
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="inline-flex w-full justify-center rounded-md bg-violet-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600"
+            className="inline-flex w-full justify-center rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow-xs hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             Close
           </button>
@@ -170,21 +170,21 @@ export default function DialogComponent({ title, description, content, primaryBu
     <Dialog open={open} onClose={() => setOpen(false)} initialFocus={initialFocusRef} className="relative z-10">
       <DialogBackdrop
         transition
-        className="fixed inset-0 bg-gray-500/75 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in backdrop-blur-xs "
+        className="fixed inset-0 bg-overlay transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in backdrop-blur-xs "
       />
 
       <div className="fixed inset-0 z-10 w-screen overflow-y-auto">
         <div className="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
           <DialogPanel
             transition
-            className="relative transform overflow-hidden rounded-lg bg-violet-50 px-4 pt-5 pb-4 text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:my-8 sm:w-full sm:max-w-lg sm:p-6 data-closed:sm:translate-y-0 data-closed:sm:scale-95"
+            className="relative transform overflow-hidden rounded-lg bg-popover px-4 pt-5 pb-4 text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:my-8 sm:w-full sm:max-w-lg sm:p-6 data-closed:sm:translate-y-0 data-closed:sm:scale-95"
           >
             <div>
-              <div className="flex size-12 items-center justify-center rounded-full bg-violet-100">
-                <PhosphorIcon name={icon} weight="fill" className="text-lg text-violet-600" aria-hidden="true" />
+              <div className="flex size-12 items-center justify-center rounded-full bg-muted">
+                <PhosphorIcon name={icon} weight="fill" className="text-lg text-muted-foreground" aria-hidden="true" />
               </div>
               <div className="mt-3 sm:mt-5">
-                <DialogTitle as="h3" className="text-base font-semibold text-violet-900" dangerouslySetInnerHTML={{ __html: title }} />
+                <DialogTitle as="h3" className="text-base font-semibold text-foreground" dangerouslySetInnerHTML={{ __html: title }} />
                 {renderContent()}
               </div>
             </div>

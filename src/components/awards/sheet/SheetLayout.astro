@@ -11,7 +11,7 @@
 // Slots:
 //   header   what sits under the title: the facts, and how to start applying
 //   default  the details: a SheetPanel for each tab, or with no tabs, sections one under another
-import { accentFor } from "@lib/accent";
+import { accentStyle } from "@lib/accent";
 
 interface Tab {
     id: string;
@@ -39,9 +39,7 @@ const { kind, slug, title, subtitle, tabsLabel, tabs = [], colour } = Astro.prop
 const headingId = `${kind}-title`;
 
 // What the criteria, the comparison and the other parts of a sheet are drawn in
-const accentStyle = Object.entries(accentFor("amber"))
-    .map(([shade, color]) => `--a-${shade}: ${color}`)
-    .join("; ");
+const sheetStyle = `${accentStyle("amber")}; --a-text: var(--accent-text)`;
 ---
 
 <article
@@ -50,7 +48,7 @@ const accentStyle = Object.entries(accentFor("amber"))
     data-slug={slug}
     data-title={title}
     aria-labelledby={headingId}
-    style={accentStyle}
+    style={sheetStyle}
     class="px-5 pb-12 sm:px-7 @4xl:px-10"
 >
     <div class="grid grid-cols-1 @4xl:grid-cols-[23rem_minmax(0,1fr)] @4xl:items-start @4xl:gap-x-12">
@@ -85,7 +83,7 @@ const accentStyle = Object.entries(accentFor("amber"))
                             >
                                 {tab.label}
                                 {tab.count !== undefined && (
-                                    <span class="inline-flex min-w-5 items-center justify-center rounded-full bg-white/10 px-1.5 text-xs/5 font-semibold tabular-nums">
+                                    <span class="inline-flex min-w-5 items-center justify-center rounded-full bg-foreground/10 px-1.5 text-xs/5 font-semibold tabular-nums">
                                         {tab.count}
                                         {tab.countLabel && <span class="sr-only"> {tab.countLabel}</span>}
                                     </span>

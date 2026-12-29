@@ -112,8 +112,8 @@ function Legend({ bars }: { bars: ReturnType<typeof stageBars> }) {
 // How a round's status is marked: a dot and plain words, so it can't be taken for a button. The
 // dots are the ones the list view's sections use.
 const STATUS_STYLES = {
-  open: { dot: "bg-emerald-500", text: "text-emerald-300" },
-  upcoming: { dot: "bg-amber-500", text: "text-muted-foreground" },
+  open: { dot: "bg-emerald-500", text: "text-emerald-700 dark:text-emerald-300" },
+  upcoming: { dot: "bg-primary", text: "text-muted-foreground" },
   closed: { dot: "bg-muted-foreground/50", text: "text-muted-foreground" },
 } as const
 
@@ -133,7 +133,7 @@ function Applications({ round }: { round: AwardRound }) {
           : `${round.applicationsReceived} of ${limit} applications received`
   const tone = full
     ? "bg-muted-foreground/60"
-    : { plenty: "bg-emerald-500", some: "bg-amber-500", low: "bg-destructive" }[capacityTier(round)]
+    : { plenty: "bg-emerald-500", some: "bg-primary", low: "bg-destructive" }[capacityTier(round)]
   const share = Math.min(100, (round.applicationsReceived / limit) * 100)
   return (
     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -174,7 +174,7 @@ function RoundAwards({ round, awards }: { round: AwardRound; awards: Award[] }) 
             data-award-sheet={award.id}
             className={cn(CARD_LINK, "pointer-events-auto flex w-full items-start gap-2 px-3 py-2 text-left")}
           >
-            <MedalIcon aria-hidden="true" weight="fill" className="mt-px size-3.5 shrink-0 text-primary" />
+            <MedalIcon aria-hidden="true" weight="fill" className="mt-px size-3.5 shrink-0 text-highlight" />
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-xs leading-snug font-semibold text-balance">{award.name}</span>
               <span className="text-[11px] text-muted-foreground tabular-nums">
@@ -243,7 +243,7 @@ function TimelineRow({
     <li
       inert={folded}
       className={cn(
-        "grid border-b border-white/10 transition-[grid-template-rows,opacity] duration-500 ease-out last:border-b-0 motion-reduce:transition-none",
+        "grid border-b border-border transition-[grid-template-rows,opacity] duration-500 ease-out last:border-b-0 motion-reduce:transition-none",
         open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
       )}
     >
@@ -384,7 +384,7 @@ export function AwardsTimeline({
         <span
           key={day}
           aria-hidden="true"
-          className="absolute inset-y-0 border-l border-dashed border-white/10"
+          className="absolute inset-y-0 border-l border-dashed border-border"
           style={{ left: x(day) }}
         />
       ))}
@@ -403,7 +403,7 @@ export function AwardsTimeline({
   const infoEdge =
     wide &&
     scrolls &&
-    "border-r border-white/10 before:absolute before:inset-y-0 before:-left-px before:w-px before:bg-inherit"
+    "border-r border-border before:absolute before:inset-y-0 before:-left-px before:w-px before:bg-inherit"
 
   const renderRound = ({ round, awardList }: TimelineRound) => {
     const status = getRoundStatus(round)
@@ -421,7 +421,7 @@ export function AwardsTimeline({
       <div
         className={cn(
           // The row lights up as an award does, only while the pointer is on something that opens the round
-          "group/round relative flex bg-violet-990 text-left text-foreground transition-colors has-[[data-opens-round]:hover]:bg-[oklch(0.2_0.1_291)] has-[>button:focus-visible]:bg-[oklch(0.2_0.1_291)] motion-reduce:transition-none",
+          "group/round relative flex bg-card text-left text-foreground transition-colors has-[[data-opens-round]:hover]:bg-muted has-[>button:focus-visible]:bg-muted motion-reduce:transition-none",
           !wide && "flex-col",
         )}
       >
@@ -472,7 +472,7 @@ export function AwardsTimeline({
           </span>
           <Applications round={round} />
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <SealCheckIcon aria-hidden="true" className="size-3.5 shrink-0 text-primary" />
+            <SealCheckIcon aria-hidden="true" className="size-3.5 shrink-0 text-highlight" />
             Every applicant hears back by {formatShortDate(round.stages.result.closes)}
           </span>
           <RoundAwards round={round} awards={awardList} />
@@ -503,7 +503,7 @@ export function AwardsTimeline({
                   {next && gapDays > 0 && (
                     <span
                       aria-hidden="true"
-                      className="absolute top-9 h-px bg-white/30"
+                      className="absolute top-9 h-px bg-foreground/30"
                       style={{ left: from, width: next.left - from }}
                     />
                   )}
@@ -536,7 +536,7 @@ export function AwardsTimeline({
                   >
                     <span
                       // The line for today passes behind the words, which keep clear of it
-                      className="sticky flex h-full w-fit max-w-full flex-col justify-between [text-shadow:0_0_2px_var(--color-violet-990),0_0_3px_var(--color-violet-990),0_0_4px_var(--color-violet-990)]"
+                      className="sticky flex h-full w-fit max-w-full flex-col justify-between [text-shadow:0_0_2px_var(--card),0_0_3px_var(--card),0_0_4px_var(--card)]"
                       style={{ left: infoWidth + 12 }}
                     >
                       <span className="font-semibold">{STAGES[stage.id].label}</span>
@@ -580,11 +580,11 @@ export function AwardsTimeline({
           ref={scroller}
           // Something that scrolls has to be reachable with the keyboard, to be scrolled with its arrow keys
           {...(scrolls && { tabIndex: 0, role: "region", "aria-label": "Timeline of Rounds" })}
-          className="overflow-x-auto rounded-2xl border border-white/10 bg-violet-990 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="overflow-x-auto rounded-2xl border border-border bg-card outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <div className="min-w-full" style={{ width: infoWidth + axis.width }}>
             {/* The months, over the same column as the bars, and today beneath them */}
-            <div aria-hidden="true" className="flex border-b border-white/10 bg-violet-990">
+            <div aria-hidden="true" className="flex border-b border-border bg-card">
               {wide && (
                 <span
                   style={infoStyle}
@@ -599,7 +599,7 @@ export function AwardsTimeline({
                 {axis.months.map(({ day, label, year }, i) => (
                   <span
                     key={day}
-                    className="absolute inset-y-0 border-l border-white/15 pt-1.5 leading-4 whitespace-nowrap"
+                    className="absolute inset-y-0 border-l border-border pt-1.5 leading-4 whitespace-nowrap"
                     style={{
                       left: x(day),
                       width: (i + 1 < axis.months.length ? x(axis.months[i + 1].day) : axis.width) - x(day),

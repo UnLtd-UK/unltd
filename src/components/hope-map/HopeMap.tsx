@@ -24,13 +24,13 @@ export default function HopeMap({ entries, compact = false, onExpand }: HopeMapP
             {/* Toolbar */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 {/* View Toggle */}
-                <div className="inline-flex rounded-xl bg-violet-900/50 p-1 ring-1 ring-violet-700/50">
+                <div className="inline-flex rounded-xl bg-card p-1 ring-1 ring-border">
                     <button
                         type="button"
                         onClick={() => setView('list')}
                         className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 ${view === 'list'
-                            ? 'bg-violet-600/80 text-white ring-1 ring-violet-500/50 shadow-lg shadow-violet-500/20'
-                            : 'text-violet-400 hover:text-violet-300 hover:bg-violet-800/30'
+                            ? 'bg-primary text-primary-foreground shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                             }`}
                     >
                         <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 512 512" aria-hidden="true">
@@ -42,8 +42,8 @@ export default function HopeMap({ entries, compact = false, onExpand }: HopeMapP
                         type="button"
                         onClick={() => setView('map')}
                         className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 ${view === 'map'
-                            ? 'bg-violet-600/80 text-white ring-1 ring-violet-500/50 shadow-lg shadow-violet-500/20'
-                            : 'text-violet-400 hover:text-violet-300 hover:bg-violet-800/30'
+                            ? 'bg-primary text-primary-foreground shadow-sm'
+                            : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                             }`}
                     >
                         <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 576 512" aria-hidden="true">
@@ -59,7 +59,7 @@ export default function HopeMap({ entries, compact = false, onExpand }: HopeMapP
                         <button
                             type="button"
                             onClick={onExpand}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-violet-800/50 px-3 py-2 text-sm font-medium text-violet-300 ring-1 ring-violet-700/50 hover:bg-violet-700/50 hover:text-violet-200 transition-colors"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-muted px-3 py-2 text-sm font-medium text-muted-foreground ring-1 ring-border hover:bg-border hover:text-body transition-colors"
                             aria-label="Expand Hope Map to fullscreen"
                         >
                             <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 448 512" aria-hidden="true">
@@ -79,7 +79,7 @@ export default function HopeMap({ entries, compact = false, onExpand }: HopeMapP
             )}
 
             {/* Entry count */}
-            <p className="text-xs text-violet-300">
+            <p className="text-xs text-muted-foreground">
                 {entries.length} {entries.length === 1 ? 'person' : 'people'}
             </p>
         </div>

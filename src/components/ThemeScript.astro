@@ -1,0 +1,59 @@
+---
+// Sets the theme before anything is drawn, so a page never flashes the wrong one: it has to be inline, in the
+// <head>. The choice ("light", "dark" or "system") is kept in localStorage under "theme"; with none, or
+// "system", the visitor's system decides, and the page follows it when it changes.
+//
+// The rest of the site changes the theme with window.unltdTheme.set(), and hears of a change from the
+// "themechange" event on window (the toggle in ui/ThemeToggle.jsx, and the Hope Map).
+---
+
+<script is:inline>
+    (function () {
+        var KEY = "theme";
+        var root = document.documentElement;
+        var system = window.matchMedia("(prefers-color-scheme: dark)");
+        var choice = "system";
+
+        function read() {
+            try {
+                var saved = localStorage.getItem(KEY);
+                return saved === "light" || saved === "dark" ? saved : "system";
+            } catch (e) {
+                return "system";
+            }
+        }
+
+        function apply() {
+            var dark = choice === "dark" || (choice === "system" && system.matches);
+            root.classList.toggle("dark", dark);
+            // The colour of the browser's own bar: mauve 900 and mauve 100
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute("content", dark ? "#1d161e" : "#f3f1f3");
+            window.dispatchEvent(new CustomEvent("themechange", { detail: { choice: choice, dark: dark } }));
+        }
+
+        window.unltdTheme = {
+            get: function () {
+                return choice;
+            },
+            set: function (next) {
+                choice = next === "light" || next === "dark" ? next : "system";
+                try {
+                    if (choice === "system") localStorage.removeItem(KEY);
+                    else localStorage.setItem(KEY, choice);
+                } catch (e) {}
+                apply();
+            },
+        };
+
+        choice = read();
+        apply();
+        system.addEventListener("change", apply);
+        // Chosen in another tab
+        window.addEventListener("storage", function (event) {
+            if (event.key !== KEY && event.key !== null) return;
+            choice = read();
+            apply();
+        });
+    })();
+</script>

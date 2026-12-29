@@ -19,25 +19,25 @@ export default function HopeMapDialog({ open, onClose, entries }: HopeMapDialogP
         <Dialog open={open} onClose={onClose} className="relative z-50">
             <DialogBackdrop
                 transition
-                className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"
+                className="fixed inset-0 bg-overlay backdrop-blur-sm transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"
             />
 
             <div className="fixed inset-0 z-50 overflow-y-auto">
                 <div className="flex min-h-full items-center justify-center p-4">
                     <DialogPanel
                         transition
-                        className="w-full max-w-6xl transform rounded-2xl bg-violet-975 p-6 shadow-2xl ring-1 ring-violet-700/50 transition-all data-closed:scale-95 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"
+                        className="w-full max-w-6xl transform rounded-2xl bg-background p-6 shadow-2xl ring-1 ring-border transition-all data-closed:scale-95 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"
                     >
                         {/* Header */}
                         <div className="mb-4 flex items-center justify-between">
                             <div>
-                                <h2 className="text-xl font-bold text-violet-100">Hope Map</h2>
-                                <p className="text-sm text-violet-400"><Terms>Social Entrepreneurs making a difference across the UK</Terms></p>
+                                <h2 className="text-xl font-bold text-foreground">Hope Map</h2>
+                                <p className="text-sm text-muted-foreground"><Terms>Social Entrepreneurs making a difference across the UK</Terms></p>
                             </div>
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="rounded-lg p-2 text-violet-400 hover:bg-violet-800/50 hover:text-violet-200 transition-colors"
+                                className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-body transition-colors"
                                 aria-label="Close Hope Map"
                             >
                                 <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 384 512" aria-hidden="true">

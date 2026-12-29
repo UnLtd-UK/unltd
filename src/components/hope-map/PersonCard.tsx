@@ -12,30 +12,30 @@ interface PersonCardProps {
 
 export default function PersonCard({ person, compact = false }: PersonCardProps) {
     return (
-        <div className={`rounded-xl border border-violet-700/30 bg-violet-975/60 ${compact ? 'p-4' : 'p-5'} transition-all hover:border-violet-600/50 hover:shadow-lg hover:shadow-violet-500/10`}>
+        <div className={`rounded-xl border border-border bg-card ${compact ? 'p-4' : 'p-5'} transition-all hover:border-input hover:shadow-lg hover:shadow-black/10`}>
             {/* Header */}
             <div className="mb-3 flex items-start gap-3">
                 {person.imageUrl ? (
                     <img
                         src={person.imageUrl}
                         alt={person.name}
-                        className={`shrink-0 rounded-full object-cover ring-2 ring-violet-600/40 ${compact ? 'h-12 w-12' : 'h-16 w-16'}`}
+                        className={`shrink-0 rounded-full object-cover ring-2 ring-border ${compact ? 'h-12 w-12' : 'h-16 w-16'}`}
                     />
                 ) : (
-                    <div className={`shrink-0 rounded-full bg-violet-800/50 ring-2 ring-violet-600/40 flex items-center justify-center ${compact ? 'h-12 w-12' : 'h-16 w-16'}`}>
-                        <svg className={`text-violet-400 ${compact ? 'h-6 w-6' : 'h-8 w-8'}`} fill="currentColor" viewBox="0 0 448 512" aria-hidden="true">
+                    <div className={`shrink-0 rounded-full bg-muted ring-2 ring-border flex items-center justify-center ${compact ? 'h-12 w-12' : 'h-16 w-16'}`}>
+                        <svg className={`text-muted-foreground ${compact ? 'h-6 w-6' : 'h-8 w-8'}`} fill="currentColor" viewBox="0 0 448 512" aria-hidden="true">
                             <path d="M224 256A128 128 0 1 0 224 0a128 128 0 1 0 0 256zm-45.7 48C79.8 304 0 383.8 0 482.3C0 498.7 13.3 512 29.7 512H418.3c16.4 0 29.7-13.3 29.7-29.7C448 383.8 368.2 304 269.7 304H178.3z" />
                         </svg>
                     </div>
                 )}
                 <div className="min-w-0">
-                    <h3 className={`font-semibold text-violet-100 ${compact ? 'text-base' : 'text-lg'}`}>
+                    <h3 className={`font-semibold text-foreground ${compact ? 'text-base' : 'text-lg'}`}>
                         {person.name}
                     </h3>
-                    <p className={`font-medium text-violet-300 ${compact ? 'text-sm' : 'text-base'}`}>
+                    <p className={`font-medium text-muted-foreground ${compact ? 'text-sm' : 'text-base'}`}>
                         {person.organisation}
                     </p>
-                    <p className={`italic text-violet-300 ${compact ? 'text-xs' : 'text-sm'}`}>
+                    <p className={`italic text-muted-foreground ${compact ? 'text-xs' : 'text-sm'}`}>
                         {person.tagline}
                     </p>
                 </div>
@@ -43,15 +43,15 @@ export default function PersonCard({ person, compact = false }: PersonCardProps)
 
             {/* Location */}
             <div className="mb-3 flex items-center gap-1.5">
-                <svg className="h-3.5 w-3.5 text-violet-400" fill="currentColor" viewBox="0 0 384 512" aria-hidden="true">
+                <svg className="h-3.5 w-3.5 text-muted-foreground" fill="currentColor" viewBox="0 0 384 512" aria-hidden="true">
                     <path d="M215.7 499.2C267 435 384 279.4 384 192C384 86 298 0 192 0S0 86 0 192c0 87.4 117 243 168.3 307.2c12.3 15.3 35.1 15.3 47.4 0zM192 128a64 64 0 1 1 0 128 64 64 0 1 1 0-128z" />
                 </svg>
-                <span className="text-sm text-violet-400">{person.location}</span>
+                <span className="text-sm text-muted-foreground">{person.location}</span>
             </div>
 
             {/* Quote */}
-            <blockquote className="mb-4 border-l-2 border-amber-500/60 pl-3">
-                <p className="text-sm italic text-amber-200/90">
+            <blockquote className="mb-4 border-l-2 border-highlight/60 pl-3">
+                <p className="text-sm italic text-body">
                     &ldquo;{person.quote}&rdquo;
                 </p>
             </blockquote>
@@ -61,7 +61,7 @@ export default function PersonCard({ person, compact = false }: PersonCardProps)
                 href={person.websiteUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-amber-400 hover:text-amber-300 transition-colors"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-accent-text hover:underline decoration-highlight underline-offset-4 transition-colors"
             >
                 Visit website
                 <svg className="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 512 512" aria-hidden="true">

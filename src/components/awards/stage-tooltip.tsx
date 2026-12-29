@@ -42,14 +42,14 @@ export function StageTooltipContent({
           className={cn("size-2 rounded-full border", STAGES[stage].solid)}
         />
         {STAGES[stage].label}
-        <span className="font-normal text-violet-300">
+        <span className="font-normal text-muted-foreground">
           · {PROGRESS_TEXT[progress].toLowerCase()}
         </span>
       </p>
       <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 tabular-nums">
-        <dt className="text-violet-300">Opens</dt>
+        <dt className="text-muted-foreground">Opens</dt>
         <dd>{moment.format(new Date(opens))}</dd>
-        <dt className="text-violet-300">Closes</dt>
+        <dt className="text-muted-foreground">Closes</dt>
         <dd>{moment.format(new Date(closes))}</dd>
       </dl>
     </TooltipContent>

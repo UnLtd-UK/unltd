@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./theme.css";
 @import "./awards.css";
 
 @source not "../../handoff";
@@ -10,24 +11,14 @@
     --font-ha: var(--font-caveat);
     --font-mfc: var(--font-outfit);
     --font-ate: var(--font-inter);
-    /* The site is always dark, so the deep end of the violet scale is shifted
-       one step darker to match the UnLtd Portal: 975 is the page background,
-       and 900/800 are the surfaces layered on top of it. */
-    --color-violet-975: oklch(21.5% 0.105 291);
-    --color-violet-990: oklch(17% 0.085 291);
-    --color-violet-900: oklch(32% 0.135 291);
-    --color-violet-800: oklch(38% 0.135 291);
-}
-
-/* EmDash's image, video, embed and gallery captions default to #666, which is
-   unreadable on the site's dark background. */
-:root {
-    --emdash-caption-color: var(--color-violet-200);
 }
 
 /* Phosphor icons (components/PhosphorIcon.astro) are 1em by default, so they
    follow the text size; a size class such as h-4 w-4 overrides this. */
 @layer base {
+    :focus-visible {
+        outline-color: var(--ring);
+    }
     svg[data-ph] {
         height: 1em;
         width: 1em;
@@ -50,8 +41,6 @@
 
 @plugin "@tailwindcss/typography";
 
-@custom-variant dark (&:where(.dark, .dark *));
-
 /* ─── Hope Map popup ───────────────────────────────────────────────────────── */
 
 @keyframes hope-map-popup-in {
@@ -63,7 +52,9 @@
     padding: 0 !important;
     border-radius: 12px !important;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.10) !important;
-    border: 1px solid rgba(139, 92, 246, 0.18) !important;
+    border: 1px solid var(--border) !important;
+    background: var(--popover) !important;
+    color: var(--foreground) !important;
     overflow: hidden !important;
     animation: hope-map-popup-in 0.18s ease-out both;
 }
@@ -75,7 +66,7 @@
     height: 24px !important;
     font-size: 18px !important;
     line-height: 24px !important;
-    color: #7c3aed !important;
+    color: var(--muted-foreground) !important;
     border-radius: 6px !important;
     display: flex !important;
     align-items: center !important;
@@ -83,13 +74,30 @@
 }
 
 .maplibregl-popup-close-button:hover {
-    background: rgba(139, 92, 246, 0.1) !important;
-    color: #4c1d95 !important;
+    background: var(--muted) !important;
+    color: var(--foreground) !important;
 }
 
+/* The tip points down, or up when the popup opens below its pin */
 .maplibregl-popup-tip {
-    border-top-color: white !important;
+    border-top-color: var(--popover) !important;
 }
+.maplibregl-popup-anchor-top .maplibregl-popup-tip {
+    border-top-color: transparent !important;
+    border-bottom-color: var(--popover) !important;
+}
+
+/* The zoom buttons are white with black icons, whatever the theme */
+.dark .maplibregl-ctrl-group {
+    background: var(--popover);
+}
+.dark .maplibregl-ctrl-group button + button {
+    border-top-color: var(--border);
+}
+.dark .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+    filter: invert(1);
+}
+
 /* Hides what Alpine will show or hide until it has started, so nothing flashes */
 [x-cloak] {
     display: none !important;

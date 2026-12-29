@@ -78,7 +78,7 @@ export function HowApplyingWorks({ className }: { className?: string }) {
         id="how-applying-works"
         className={cn(
           buttonVariants({ variant: "outline", size: "lg" }),
-          "h-auto w-full cursor-pointer justify-between gap-3 bg-white/5 px-5 py-4 text-left whitespace-normal hover:border-primary/60 hover:bg-white/10 dark:bg-white/5 dark:hover:border-primary/60 dark:hover:bg-white/10",
+          "h-auto w-full cursor-pointer justify-between gap-3 px-5 py-4 text-left whitespace-normal hover:border-primary/60 bg-foreground/5 dark:hover:border-primary/60 hover:bg-foreground/10",
           className,
         )}
       >
@@ -88,18 +88,18 @@ export function HowApplyingWorks({ className }: { className?: string }) {
             New here? Start with these five steps
           </span>
         </span>
-        <PathIcon aria-hidden="true" weight="bold" className="size-5 text-primary" />
+        <PathIcon aria-hidden="true" weight="bold" className="size-5 text-highlight" />
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-violet-990/70 backdrop-blur-sm transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-card backdrop-blur-sm transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
         <Dialog.Viewport className="fixed inset-0 z-50 grid place-items-center overflow-y-auto p-3 sm:p-6">
           <Dialog.Popup
             data-slot="dialog-content"
-            className="relative flex w-full max-w-lg flex-col gap-6 rounded-3xl border border-white/10 bg-background p-6 text-foreground shadow-2xl shadow-black/50 outline-none transition duration-200 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 sm:p-8"
+            className="relative flex w-full max-w-lg flex-col gap-6 rounded-3xl border border-border bg-background p-6 text-foreground shadow-2xl shadow-black/50 outline-none transition duration-200 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 sm:p-8"
           >
             <Dialog.Close
               aria-label="Close"
-              className="absolute top-4 right-4 flex size-9 items-center justify-center rounded-full bg-white/10 text-foreground outline-none transition-colors hover:bg-white/20 focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="absolute top-4 right-4 flex size-9 items-center justify-center rounded-full bg-foreground/10 text-foreground outline-none transition-colors hover:bg-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               <XIcon aria-hidden="true" weight="bold" className="size-4" />
             </Dialog.Close>
@@ -120,14 +120,14 @@ export function HowApplyingWorks({ className }: { className?: string }) {
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "flex size-9 shrink-0 items-center justify-center rounded-full font-heading text-base font-bold text-violet-975",
+                        "flex size-9 shrink-0 items-center justify-center rounded-full font-heading text-base font-bold text-foreground",
                         STAGES[stage].solid,
                       )}
                     >
                       {i + 1}
                     </span>
                     {i < STEPS.length - 1 && (
-                      <span aria-hidden="true" className="my-1 w-0.5 flex-1 rounded-full bg-white/15" />
+                      <span aria-hidden="true" className="my-1 w-0.5 flex-1 rounded-full bg-foreground/15" />
                     )}
                   </span>
                   <div className={cn("flex min-w-0 flex-col gap-1", i < STEPS.length - 1 && "pb-6")}>
@@ -141,7 +141,7 @@ export function HowApplyingWorks({ className }: { className?: string }) {
               ))}
             </ol>
 
-            <div className="flex flex-col items-start gap-3 border-t border-white/10 pt-5">
+            <div className="flex flex-col items-start gap-3 border-t border-border pt-5">
               <p className="text-sm text-muted-foreground">
                 <Terms>
                   The colours match the Round Stages on the timeline, where you can see the dates.

@@ -13,7 +13,7 @@ const headings = Astro.props.headings.filter((heading) => heading.level <= 3);
 {
   headings.length > 0 && (
     <nav aria-labelledby="on-this-page-title" data-resource-toc>
-      <h2 id="on-this-page-title" class="text-sm font-medium text-violet-100">
+      <h2 id="on-this-page-title" class="text-sm font-medium text-foreground">
         On this page
       </h2>
       <ol class="mt-4 space-y-3 text-sm">
@@ -22,7 +22,7 @@ const headings = Astro.props.headings.filter((heading) => heading.level <= 3);
             <a
               href={`#${heading.id}`}
               data-toc-link
-              class="text-violet-400 transition-colors hover:text-violet-100 aria-[current=location]:text-amber-400"
+              class="text-muted-foreground transition-colors hover:text-foreground aria-[current=location]:text-accent-text"
             >
               {heading.text}
             </a>

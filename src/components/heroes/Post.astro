@@ -11,7 +11,7 @@ const authors = formatAuthors(post.authors);
 ---
 
 <section
-    class="flex flex-col md:flex-row gap-10 items-center my-10 rounded-2xl bg-linear-to-r from-violet-975 to-violet-900 p-4"
+    class="flex flex-col md:flex-row gap-10 items-center my-10 rounded-2xl bg-linear-to-r from-background to-muted p-4"
 >
     <div class="basis-1/2">
         {
@@ -31,7 +31,7 @@ const authors = formatAuthors(post.authors);
                         class="w-full rounded-2xl"
                     />
                     {post.image.caption && (
-                        <figcaption class="text-sm text-violet-200">
+                        <figcaption class="text-sm text-body">
                             {post.image.caption}
                         </figcaption>
                     )}
@@ -44,7 +44,7 @@ const authors = formatAuthors(post.authors);
         <div class="flex items-center">
             {
                 post.tag && (
-                    <span class="rounded-full text-xs bg-violet-100 dark:bg-violet-800 px-3 py-1.5 font-medium text-violet-600 dark:text-violet-300 border border-violet-600">
+                    <span class="rounded-full text-xs bg-muted px-3 py-1.5 font-medium text-muted-foreground border border-border">
                         {post.tag.label}
                     </span>
                 )
@@ -52,7 +52,7 @@ const authors = formatAuthors(post.authors);
         </div>
         <div class="group">
             <h3
-                class="text-4xl font-semibold text-violet-700 dark:text-violet-100"
+                class="text-4xl font-semibold text-foreground"
                 {...edit?.title}
             >
                 <span class=""></span>
@@ -61,7 +61,7 @@ const authors = formatAuthors(post.authors);
             {
                 post.subtitle && (
                     <p
-                        class="text-2xl leading-8 text-violet-600 dark:text-violet-300"
+                        class="text-2xl leading-8 text-muted-foreground"
                         {...edit?.subtitle}
                     >
                         {post.subtitle}
@@ -72,16 +72,16 @@ const authors = formatAuthors(post.authors);
         <div>
             {
                 authors && (
-                    <p class="text-xs text-violet-600 dark:text-violet-400">
-                        By <span class="text-violet-700 dark:text-violet-300">{authors}</span>
+                    <p class="text-xs text-muted-foreground">
+                        By <span class=" text-muted-foreground">{authors}</span>
                     </p>
                 )
             }
             <time
                 datetime={post.date}
-                class="text-violet-600 dark:text-violet-400 text-xs"
+                class=" text-muted-foreground text-xs"
             >
-                Published <span class="text-violet-700 dark:text-violet-300"
+                Published <span class=" text-muted-foreground"
                     >{formatPostDate(post.date)}</span
                 >
             </time>
@@ -91,6 +91,6 @@ const authors = formatAuthors(post.authors);
 
 <div class="relative">
     <div class="absolute inset-0 flex items-center" aria-hidden="true">
-        <div class="w-full border-t border-violet-900"></div>
+        <div class="w-full border-t border-border"></div>
     </div>
 </div>

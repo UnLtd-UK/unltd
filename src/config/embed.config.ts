@@ -103,28 +103,28 @@ export const FORCE_CONSENT_CHECK = true;
 export const EMBED_STYLES = {
     /** Loading state container */
     loading: {
-        container: 'relative w-full h-full flex items-center justify-center bg-violet-975 rounded-md',
-        text: 'animate-pulse text-violet-400 text-sm',
+        container: 'relative w-full h-full flex items-center justify-center bg-background rounded-md',
+        text: 'animate-pulse text-muted-foreground text-sm',
     },
     /** Iframe when consent is granted */
     iframe: 'rounded-md',
     /** Consent placeholder (when user hasn't consented yet) */
     consent: {
-        container: 'absolute inset-0 flex flex-col items-center justify-center gap-4 bg-gradient-to-br from-violet-975 to-violet-900 rounded-md p-6 text-center border border-violet-800',
-        buttonPrimary: 'px-4 py-2 text-sm font-semibold text-amber-950 bg-amber-500 hover:bg-amber-400 rounded-md transition-colors cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-amber-400/50',
-        buttonSecondary: 'px-4 py-2 text-sm font-medium text-violet-300 border border-violet-700 hover:bg-violet-800/50 hover:border-violet-600 rounded-md transition-colors focus:outline-hidden focus:ring-2 focus:ring-violet-400/50',
-        disclaimer: 'text-xs text-violet-400 max-w-xs leading-relaxed',
-        link: 'underline underline-offset-2 hover:text-violet-300 transition-colors',
+        container: 'absolute inset-0 flex flex-col items-center justify-center gap-4 bg-gradient-to-br from-background to-muted rounded-md p-6 text-center border border-border',
+        buttonPrimary: 'px-4 py-2 text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary-hover rounded-md transition-colors cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-highlight/50',
+        buttonSecondary: 'px-4 py-2 text-sm font-medium text-muted-foreground border border-border hover:bg-muted hover:border-input rounded-md transition-colors focus:outline-hidden focus:ring-2 focus:ring-ring',
+        disclaimer: 'text-xs text-muted-foreground max-w-xs leading-relaxed',
+        link: 'underline underline-offset-2 hover:text-muted-foreground transition-colors',
     },
     /** Error state for unrecognized platforms */
     error: {
-        container: 'relative w-full h-full flex items-center justify-center bg-violet-975 border border-red-800/50 rounded-md p-6',
-        text: 'text-red-400 text-sm text-center',
+        container: 'relative w-full h-full flex items-center justify-center bg-background border border-red-800/50 rounded-md p-6',
+        text: 'text-red-700 dark:text-red-400 text-sm text-center',
     },
     /** Fallback when the embed iframe fails to load in time */
     fallback: {
-        container: 'absolute inset-0 flex flex-col items-center justify-center gap-4 bg-gradient-to-br from-violet-975 to-violet-900 rounded-md p-6 text-center',
-        text: 'text-sm text-violet-300 max-w-xs leading-relaxed',
-        button: 'inline-flex items-center px-4 py-2 text-sm font-semibold text-amber-950 bg-amber-500 hover:bg-amber-400 rounded-md transition-colors focus:outline-hidden focus:ring-2 focus:ring-amber-400/50',
+        container: 'absolute inset-0 flex flex-col items-center justify-center gap-4 bg-gradient-to-br from-background to-muted rounded-md p-6 text-center',
+        text: 'text-sm text-muted-foreground max-w-xs leading-relaxed',
+        button: 'inline-flex items-center px-4 py-2 text-sm font-semibold text-primary-foreground bg-primary hover:bg-primary-hover rounded-md transition-colors focus:outline-hidden focus:ring-2 focus:ring-highlight/50',
     },
 } as const;

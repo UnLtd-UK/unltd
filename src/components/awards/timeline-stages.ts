@@ -51,9 +51,9 @@ export const STAGES: Record<
 > = {
   applications: {
     ...named("application-stage"),
-    solid: "border-amber-400 bg-amber-400",
-    underWay: "border-amber-600",
-    coming: "border-amber-400 bg-amber-400/25",
+    solid: "border-highlight bg-primary",
+    underWay: "border-highlight",
+    coming: "border-highlight bg-primary/25",
   },
   review: {
     ...named("review-stage"),
@@ -90,7 +90,7 @@ export const STATE_KEY: { progress: Progress; label: string; swatch: string }[] 
   {
     progress: "current",
     label: "Under way",
-    swatch: "border-2 border-[oklch(0.55_0.06_291)] bg-muted-foreground",
+    swatch: "border-2 border-foreground bg-muted-foreground",
   },
   {
     progress: "done",

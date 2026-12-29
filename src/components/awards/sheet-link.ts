@@ -10,4 +10,4 @@ export function openRound(slug: string) {
 // A card that opens something, wherever it is: the timeline's awards and the ones in the sheet. An amber outline and a
 // lighter background say that it can be pressed, so a box that can't be never has them.
 export const CARD_LINK =
-  "rounded-xl border border-white/10 bg-white/[0.06] outline-none transition-colors hover:border-primary/60 hover:bg-white/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+  "rounded-xl border border-border bg-foreground/[0.06] outline-none transition-colors hover:border-primary/60 hover:bg-foreground/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"

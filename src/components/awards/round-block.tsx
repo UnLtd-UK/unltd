@@ -58,7 +58,7 @@ export function RoundBlock({
     >
       {/* What is said about the round opens it, and lights up as an award does. The apply link and the stages
           sit above the button, since neither can be inside one. */}
-      <div className="relative rounded-t-[calc(var(--radius-xl)-1px)] border border-transparent bg-muted/40 transition-colors has-[[data-opens-round]:hover]:border-primary/60 has-[[data-opens-round]:hover]:bg-white/10 has-[>button:focus-visible]:border-primary motion-reduce:transition-none">
+      <div className="relative rounded-t-[calc(var(--radius-xl)-1px)] border border-transparent bg-muted/40 transition-colors has-[[data-opens-round]:hover]:border-primary/60 has-[[data-opens-round]:hover]:bg-foreground/10 has-[>button:focus-visible]:border-primary motion-reduce:transition-none">
         <button
           type="button"
           data-opens-round
@@ -138,7 +138,7 @@ export function AwardRow({ award }: { award: Award }) {
         <a
           href={href}
           data-award-sheet={award.id}
-          className="group/row -mx-2 flex min-w-0 items-center gap-2 rounded-lg border border-transparent px-[7px] py-1.5 text-left outline-none transition-colors hover:border-primary/60 hover:bg-white/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="group/row -mx-2 flex min-w-0 items-center gap-2 rounded-lg border border-transparent px-[7px] py-1.5 text-left outline-none transition-colors hover:border-primary/60 hover:bg-foreground/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <CaretRightIcon
             aria-hidden="true"
@@ -184,7 +184,7 @@ export function AwardRow({ award }: { award: Award }) {
 
 // The colour of each dash, by which third of the round's applications it stands for.
 const dashColour = (index: number, total: number) =>
-  index < total / 3 ? "bg-emerald-500" : index < (total * 2) / 3 ? "bg-amber-500" : "bg-destructive"
+  index < total / 3 ? "bg-emerald-500" : index < (total * 2) / 3 ? "bg-primary" : "bg-destructive"
 
 // Rounds that take more applications than this share dashes, so each one stands for several.
 const MAX_DASHES = 200

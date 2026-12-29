@@ -25,7 +25,7 @@ export function OneToOneButton() {
       href={ONE_TO_ONE_URL}
       variant="outline"
       size="lg"
-      className="h-auto w-full justify-between gap-3 bg-white/5 px-5 py-4 text-left whitespace-normal hover:border-primary/60 hover:bg-white/10 dark:bg-white/5 dark:hover:border-primary/60 dark:hover:bg-white/10"
+      className="h-auto w-full justify-between gap-3 px-5 py-4 text-left whitespace-normal hover:border-primary/60 bg-foreground/5 dark:hover:border-primary/60 hover:bg-foreground/10"
     >
       <span className="flex flex-col gap-1">
         <span className="text-base/snug font-semibold text-balance">
@@ -35,7 +35,7 @@ export function OneToOneButton() {
           Only if you have additional support needs or face barriers to applying
         </span>
       </span>
-      <ChatsTeardropIcon aria-hidden="true" weight="bold" className="size-5 text-primary" />
+      <ChatsTeardropIcon aria-hidden="true" weight="bold" className="size-5 text-highlight" />
     </LinkButton>
   )
 }
@@ -118,7 +118,7 @@ function SessionCard({ session }: { session: InfoSession }) {
   })
   return (
     <article className="flex flex-col gap-2 rounded-xl border bg-card px-4 py-3">
-      <p className="text-xs font-medium text-primary">
+      <p className="text-xs font-medium text-accent-text">
         <span className="sr-only">{long}. </span>
         <span aria-hidden="true">
           {weekday} {day} {month}

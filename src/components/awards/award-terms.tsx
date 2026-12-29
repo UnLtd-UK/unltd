@@ -116,7 +116,7 @@ export function AwardQuestions({ cards }: { cards: TermCardData }) {
                 onClick={() => explainTerm(id)}
                 className="flex cursor-pointer items-center gap-2 py-1 text-sm font-semibold underline decoration-foreground/40 underline-offset-4 hover:decoration-primary"
               >
-                <TermIcon aria-hidden="true" weight="fill" className="size-4.5 shrink-0 text-primary" />
+                <TermIcon aria-hidden="true" weight="fill" className="size-4.5 shrink-0 text-highlight" />
                 {question}
               </button>
             </li>
