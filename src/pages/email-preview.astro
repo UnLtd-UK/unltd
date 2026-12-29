@@ -6,13 +6,66 @@
 // Guide: https://github.com/tjsheppard/broadcasts/blob/main/examples/email-preview.md
 
 // The version of the plugin that this copy is from.
-const PAGE_VERSION = "0.27.0";
+const PAGE_VERSION = "0.29.0";
 
 // The plugin cannot see this page, so its settings ask for it as a picture. The browser is then sent on to the plugin with
 // the version above, and nobody has to open the page for EmDash to know that it has been replaced.
-const { plugin, check } = Object.fromEntries(Astro.url.searchParams);
+const { plugin, check, draw, ...drawing } = Object.fromEntries(Astro.url.searchParams);
 if (plugin && check) {
 	return Astro.redirect(`/_emdash/api/plugins/${encodeURIComponent(plugin)}/page-check?${new URLSearchParams({ check, page: PAGE_VERSION })}`);
+}
+
+/**
+ * The pictures of your design in the Appearance tab, which a plugin cannot draw itself. EmDash shows a picture as large as its
+ * file, unless it is wider than its column, so each one is small on a wide, see-through canvas. The address decides what is in
+ * them, and anyone can open it, so nothing from it is used that is not exactly what it should be.
+ */
+function picture(what: string, { light = "", dark = "", radius = "", font = "", role = "" }: Record<string, string>): string | undefined {
+	/** A grey that reads in EmDash's light and dark mode, as a picture cannot follow which one is on. */
+	const grey = "#7b7b84";
+	const svg = (width: number, height: number, content: string) =>
+		`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${content}</svg>`;
+	const line = (path: string, width: number, more = "") => `<path d="${path}" fill="none" stroke="${grey}" stroke-width="${width}" ${more}/>`;
+	const isColor = (value: string) => /^#[0-9a-f]{6}$/i.test(value);
+
+	// Light mode on the left and dark mode on the right.
+	if (what === "color" && isColor(light) && isColor(dark)) {
+		return svg(540, 72, `<path d="M36 4a32 32 0 0 0 0 64z" fill="${light}"/><path d="M36 4a32 32 0 0 1 0 64z" fill="${dark}"/>`);
+	}
+	// The top and left edge of a square, as large as the corner of one can be.
+	if (what === "corner" && /^\d{1,3}$/.test(radius)) {
+		const curve = Math.max(Math.min(Number(radius) * (64 / 18), 64) - 3, 0);
+		return svg(540, 72, line(`M7 68V${7 + curve}a${curve} ${curve} 0 0 1 ${curve} ${-curve}H68`, 6));
+	}
+	if (what === "font" && (font === "sans" || font === "serif")) {
+		const family = font === "serif" ? "Georgia, Times New Roman, serif" : "Arial, Helvetica, sans-serif";
+		return svg(540, 72, `<text x="4" y="50" fill="${grey}" font-family="${family}" font-size="40" font-weight="bold">Aa</text>`);
+	}
+	// Where the logo or icon would be: a dashed frame with the outline of a picture in it.
+	if (what === "empty" && (role === "logo" || role === "icon")) {
+		const width = role === "logo" ? 200 : 64;
+		const middle = width / 2;
+		return svg(
+			340,
+			64,
+			line(`M1.5 1.5H${width - 1.5}V62.5H1.5z`, 3, 'stroke-dasharray="12 6"') +
+				line(`M${middle - 16} 44l11 -13l7 7l5 -5l9 11`, 3.6, 'stroke-linecap="round" stroke-linejoin="round"') +
+				`<circle cx="${middle + 8}" cy="23" r="4" fill="${grey}"/>`,
+		);
+	}
+}
+if (draw) {
+	const svg = picture(draw, drawing);
+	return new Response(svg ?? "Not found", {
+		status: svg ? 200 : 404,
+		headers: {
+			"Content-Type": svg ? "image/svg+xml" : "text/plain",
+			"Content-Security-Policy": "default-src 'none'",
+			"X-Content-Type-Options": "nosniff",
+			"X-Robots-Tag": "noindex",
+			"Cache-Control": svg ? "public, max-age=86400" : "no-store",
+		},
+	});
 }
 
 // Keeps the page out of search engines and caches. It holds nothing private itself: emails need an EmDash login.
@@ -34,6 +87,12 @@ const icons = {
 	close: "M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z",
 	folder: "M216,72H131.31L104,44.69A15.86,15.86,0,0,0,92.69,40H40A16,16,0,0,0,24,56V200.62A15.4,15.4,0,0,0,39.38,216H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72ZM40,56H92.69l16,16H40ZM216,200H40V88H216Z",
 };
+/** The plugin's own icon, for the browser tab. */
+const broadcast =
+	"M168,128a40,40,0,1,1-40-40A40,40,0,0,1,168,128Zm40,0a79.74,79.74,0,0,0-20.37-53.33,8,8,0,1,0-11.92,10.67,64,64,0,0,1,0,85.33,8,8,0,0,0,11.92,10.67A79.79,79.79,0,0,0,208,128ZM80.29,85.34A8,8,0,1,0,68.37,74.67a79.94,79.94,0,0,0,0,106.67,8,8,0,0,0,11.92-10.67,63.95,63.95,0,0,1,0-85.33Zm158.28-4A119.48,119.48,0,0,0,213.71,44a8,8,0,1,0-11.42,11.2,103.9,103.9,0,0,1,0,145.56A8,8,0,1,0,213.71,212,120.12,120.12,0,0,0,238.57,81.29ZM32.17,168.48A103.9,103.9,0,0,1,53.71,55.22,8,8,0,1,0,42.29,44a119.87,119.87,0,0,0,0,168,8,8,0,1,0,11.42-11.2A103.61,103.61,0,0,1,32.17,168.48Z";
+const favicon = `data:image/svg+xml,${encodeURIComponent(
+	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="#9ae600"/><path fill="#192e03" transform="translate(38.4 38.4) scale(.7)" d="${broadcast}"/></svg>`,
+)}`;
 const views = [
 	{ label: "Screen", name: "screen", options: [{ label: "Desktop", value: "desktop", icon: icons.desktop }, { label: "Mobile", value: "mobile", icon: icons.mobile }] },
 	{ label: "Mode", name: "mode", options: [{ label: "Light", value: "light", icon: icons.light }, { label: "Dark", value: "dark", icon: icons.dark }] },
@@ -47,6 +106,7 @@ const views = [
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="robots" content="noindex, nofollow, noarchive" />
 		<title>Email preview</title>
+		<link rel="icon" href={favicon} />
 	</head>
 	<body data-version={PAGE_VERSION}>
 		<header id="bar">
@@ -188,6 +248,78 @@ const views = [
 			<button type="button" id="picker-more" class="plain" hidden>Show more</button>
 		</dialog>
 
+		<!--
+			The sample email: one of everything the editor offers, so a single preview shows how each part looks in an inbox. It opens
+			like a real newsletter with whatever the design changes, so that each choice shows on the first screen.
+		-->
+		<script type="application/json" id="sample" is:inline>
+			[
+				{"_type": "block", "style": "h2", "children": [{"_type": "span", "text": "Your next email starts here"}]},
+				{"_type": "block", "style": "normal", "markDefs": [{"_key": "link", "_type": "link", "href": "https://example.com"}], "children": [{"_type": "span", "text": "This is how your subscribers will see your colours, font and corners. Links look like "}, {"_type": "span", "text": "this one", "marks": ["link"]}, {"_type": "span", "text": ", and buttons come in two styles."}]},
+				{"_type": "buttons", "buttons": [{"text": "Main button", "url": "https://example.com"}, {"text": "Outlined button", "url": "https://example.com", "style": "outline"}]},
+				{"_type": "file", "url": "https://example.com/programme.pdf", "filename": "programme.pdf"},
+				{"_type": "image", "asset": {"url": "https://placehold.co/1200x400/94a3b8/ffffff/png?text=Full%20width"}, "alt": "Full width", "width": 1200, "height": 400, "caption": "A full-width image with a caption"},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "The rest of this email has one of everything you can add to an entry."}]},
+				{"_type": "break", "style": "lineBreak"},
+				{"_type": "block", "style": "normal", "markDefs": [{"_key": "link", "_type": "link", "href": "https://example.com"}], "children": [{"_type": "span", "text": "Text can be "}, {"_type": "span", "text": "bold", "marks": ["strong"]}, {"_type": "span", "text": ", "}, {"_type": "span", "text": "italic", "marks": ["em"]}, {"_type": "span", "text": ", "}, {"_type": "span", "text": "underlined", "marks": ["underline"]}, {"_type": "span", "text": ", "}, {"_type": "span", "text": "struck through", "marks": ["strike-through"]}, {"_type": "span", "text": ", "}, {"_type": "span", "text": "code", "marks": ["code"]}, {"_type": "span", "text": " or "}, {"_type": "span", "text": "a link", "marks": ["link"]}, {"_type": "span", "text": ", with subscript as in H"}, {"_type": "span", "text": "2", "marks": ["subscript"]}, {"_type": "span", "text": "O and superscript as in m"}, {"_type": "span", "text": "2", "marks": ["superscript"]}, {"_type": "span", "text": "."}]},
+				{"_type": "block", "style": "h1", "children": [{"_type": "span", "text": "The largest heading"}]},
+				{"_type": "block", "style": "h2", "children": [{"_type": "span", "text": "Headings and text"}]},
+				{"_type": "block", "style": "h3", "children": [{"_type": "span", "text": "A smaller heading"}]},
+				{"_type": "block", "style": "h4", "children": [{"_type": "span", "text": "Heading four"}]},
+				{"_type": "block", "style": "h5", "children": [{"_type": "span", "text": "Heading five"}]},
+				{"_type": "block", "style": "h6", "children": [{"_type": "span", "text": "Heading six, the smallest"}]},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "Body copy uses your base colour for text, and your accent colour for buttons and the lines under links."}]},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "This paragraph is centred."}], "textAlign": "center"},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "This paragraph is aligned right."}], "textAlign": "right"},
+				{"_type": "block", "style": "h2", "children": [{"_type": "span", "text": "Lists"}]},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "First point"}], "listItem": "bullet", "level": 1},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "Second point, with more beneath it"}], "listItem": "bullet", "level": 1},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "An indented point"}], "listItem": "bullet", "level": 2},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "Indented once more"}], "listItem": "bullet", "level": 3},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "Third point"}], "listItem": "bullet", "level": 1},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "Step one"}], "listItem": "number", "level": 1, "listStart": 1, "listId": "n1-1"},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "Step two"}], "listItem": "number", "level": 1, "listStart": 1, "listId": "n1-1"},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "An indented step"}], "listItem": "number", "level": 2, "listStart": 1, "listId": "n2-1"},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "This list starts at five:"}]},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "Step five"}], "listItem": "number", "level": 1, "listStart": 5, "listId": "n1-5"},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "Step six"}], "listItem": "number", "level": 1, "listStart": 5, "listId": "n1-5"},
+				{"_type": "block", "style": "h2", "children": [{"_type": "span", "text": "Quotes"}]},
+				{"_type": "block", "style": "blockquote", "children": [{"_type": "span", "text": "A quote looks like this."}]},
+				{"_type": "block", "style": "blockquote", "children": [{"_type": "span", "text": "It can run to a second paragraph."}]},
+				{"_type": "pullquote", "text": "A pull quote stands out from the text around it.", "citation": "Someone worth quoting"},
+				{"_type": "block", "style": "h2", "children": [{"_type": "span", "text": "Images"}]},
+				{"_type": "image", "asset": {"url": "https://placehold.co/480x360/94a3b8/ffffff/png?text=Left"}, "alt": "Left", "width": 480, "height": 360, "alignment": "left", "displayWidth": 160},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "This text sits beside the image on a computer and below it on most phones. It is long enough to run past the bottom of the picture, so you can check that the lines carry on underneath it at the full width of the email, with a clear gap between the words and the image all the way round. If the lines never return to the full width, or run into the picture, the email app is not handling it well."}]},
+				{"_type": "image", "asset": {"url": "https://placehold.co/480x360/94a3b8/ffffff/png?text=Right"}, "alt": "Right", "width": 480, "height": 360, "alignment": "right", "displayWidth": 160},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "This text sits beside the image on a computer and below it on most phones. It is long enough to run past the bottom of the picture, so you can check that the lines carry on underneath it at the full width of the email, with a clear gap between the words and the image all the way round. If the lines never return to the full width, or run into the picture, the email app is not handling it well."}]},
+				{"_type": "image", "asset": {"url": "https://placehold.co/600x300/94a3b8/ffffff/png?text=Centred%2C%20with%20a%20link"}, "alt": "Centred, with a link", "width": 600, "height": 300, "alignment": "center", "displayWidth": 300, "link": {"href": "https://example.com"}},
+				{"_type": "image", "asset": {"url": "https://placehold.co/1200x300/94a3b8/ffffff/png?text=Light%20mode"}, "alt": "Light mode", "width": 1200, "height": 300, "caption": "Reads “Dark mode” in apps that switch images in dark mode", "darkVariant": {"asset": {"url": "https://placehold.co/1200x300/94a3b8/ffffff/png?text=Dark%20mode"}, "alt": "Dark mode", "width": 1200, "height": 300}},
+				{"_type": "gallery", "images": [{"asset": {"url": "https://placehold.co/600x400/94a3b8/ffffff/png?text=Gallery%201"}, "alt": "Gallery 1", "width": 600, "height": 400}, {"asset": {"url": "https://placehold.co/600x400/94a3b8/ffffff/png?text=Gallery%202"}, "alt": "Gallery 2", "width": 600, "height": 400}, {"asset": {"url": "https://placehold.co/600x400/94a3b8/ffffff/png?text=Gallery%203"}, "alt": "Gallery 3", "width": 600, "height": 400}]},
+				{"_type": "block", "style": "h2", "children": [{"_type": "span", "text": "Dividers"}]},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "A line, then dots, then a space:"}]},
+				{"_type": "break", "style": "lineBreak"},
+				{"_type": "break", "style": "dots"},
+				{"_type": "break", "style": "space"},
+				{"_type": "block", "style": "h2", "children": [{"_type": "span", "text": "Table"}]},
+				{"_type": "table", "rows": [{"_type": "tableRow", "cells": [{"_type": "tableCell", "content": [{"_type": "span", "text": "Event"}], "isHeader": true}, {"_type": "tableCell", "content": [{"_type": "span", "text": "Date"}], "isHeader": true}, {"_type": "tableCell", "content": [{"_type": "span", "text": "Price"}], "isHeader": true}]}, {"_type": "tableRow", "cells": [{"_type": "tableCell", "content": [{"_type": "span", "text": "Workshop"}], "rowspan": 2}, {"_type": "tableCell", "content": [{"_type": "span", "text": "3 March"}]}, {"_type": "tableCell", "content": [{"_type": "span", "text": "£20"}], "textAlign": "right"}]}, {"_type": "tableRow", "cells": [{"_type": "tableCell", "content": [{"_type": "span", "text": "10 March"}]}, {"_type": "tableCell", "content": [{"_type": "span", "text": "£25"}], "textAlign": "right"}]}, {"_type": "tableRow", "cells": [{"_type": "tableCell", "content": [{"_type": "span", "text": "One cell across all three columns"}], "colspan": 3, "textAlign": "center"}]}]},
+				{"_type": "block", "style": "h2", "children": [{"_type": "span", "text": "Code"}]},
+				{"_type": "code", "filename": "hello.js", "code": "function hello(name) {\n    return \"Hello, \" + name;\n}"},
+				{"_type": "block", "style": "h2", "children": [{"_type": "span", "text": "Button"}]},
+				{"_type": "button", "text": "A button on its own", "url": "https://example.com"},
+				{"_type": "block", "style": "h2", "children": [{"_type": "span", "text": "HTML"}]},
+				{"_type": "htmlBlock", "html": "<p>This came from an <b>HTML block</b> with <a href=\"https://example.com\">a link</a>, and uses the email's own styles.</p><ul><li>Lists</li><li>Tables, images and the rest work too</li></ul>"},
+				{"_type": "block", "style": "h2", "children": [{"_type": "span", "text": "Videos and embeds"}]},
+				{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "Email cannot play these, so each one becomes a link."}]},
+				{"_type": "video", "asset": {"url": "https://example.com/video.mp4"}, "caption": "A video"},
+				{"_type": "embed", "url": "https://vimeo.com/76979871", "caption": "An embedded video"},
+				{"_type": "iframe", "src": "https://example.com/map", "title": "An embedded page"},
+				{"_type": "tweet", "id": "https://x.com/example/status/1"},
+				{"_type": "block", "style": "h2", "children": [{"_type": "span", "text": "Columns and covers"}]},
+				{"_type": "columns", "columns": [{"content": [{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "The first column comes first."}]}]}, {"content": [{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "The second column sits beneath it."}]}]}]},
+				{"_type": "cover", "backgroundImage": "https://placehold.co/1200x400/94a3b8/ffffff/png?text=Cover%20image", "content": [{"_type": "block", "style": "normal", "children": [{"_type": "span", "text": "Text placed over a cover image appears below it."}]}]}
+			]
+		</script>
+
 		<script>
 			/** The plugin version that last changed this file. The plugin says so when it comes with a newer one. */
 			const PAGE_VERSION = document.body.dataset.version!;
@@ -202,9 +334,7 @@ const views = [
 			}
 			/** A picture from the media library. `value` and `saved` are its address, or empty. */
 			interface Picture {
-				name: string;
-				label: string;
-				help: string;
+				name: "logo" | "icon";
 				value: string;
 				saved: string;
 				/** The address of the plugin's small copy, or null when there is none yet. */
@@ -228,7 +358,7 @@ const views = [
 				from?: string;
 				/** The logo of a sender whose domain is set up to show one in inboxes. */
 				senderLogo?: string;
-				html: { light: string; dark: string };
+				html: string;
 				/** `value` is what the email shows, and `saved` is what real emails use. */
 				choices?: { name: string; label: string; value: string; saved: string; options: Option[] }[];
 				images?: Picture[];
@@ -241,10 +371,12 @@ const views = [
 				/** Whether this site makes smaller versions of pictures. Null when nobody has checked, and only administrators get it. */
 				resizer?: boolean | null;
 				update?: { title: string; text: string; prompt: string; guide: string };
-				/** What the plugin is called, and its icon for the browser tab. */
-				about: { name: string; logo: string };
 			}
 
+			const PICTURES = {
+				logo: { label: "Logo", help: "At the top left of your emails. Without one, your icon is shown, or your site name if you have neither." },
+				icon: { label: "Icon", help: "In the footer of your emails, as a small sign-off. Without a logo, it is at the top instead. A square picture works best." },
+			};
 			const WIDTHS = { desktop: 720, mobile: 390 };
 			const find = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 			const stage = find("stage");
@@ -276,6 +408,17 @@ const views = [
 				frame.style.height = `${height * scale}px`;
 			}
 
+			/** An email follows the reader's device. Here it has to be in one mode, whatever device it is opened on. */
+			function inMode(html: string, mode: "light" | "dark"): string {
+				const headEnd = Math.max(html.indexOf("</head>"), 0);
+				const head = html
+					.slice(0, headEnd)
+					.replace("(prefers-color-scheme:dark)", mode === "dark" ? "all" : "not all")
+					.replace(/(color-schemes?(?::|" content="))light dark/g, `$1${mode}`);
+				// The frame may not open windows, so this stops every link from going anywhere.
+				return `${head}<base target="_blank">${html.slice(headEnd)}`;
+			}
+
 			function draw() {
 				for (const button of switches) {
 					const name = button.parentElement?.dataset.switch as "screen" | "mode";
@@ -284,7 +427,8 @@ const views = [
 				message.dataset.screen = view.screen;
 				message.style.colorScheme = view.mode;
 				if (!preview) return;
-				if (iframe.srcdoc !== preview.html[view.mode]) iframe.srcdoc = preview.html[view.mode];
+				const html = inMode(preview.html, view.mode);
+				if (iframe.srcdoc !== html) iframe.srcdoc = html;
 				fit();
 			}
 
@@ -337,7 +481,7 @@ const views = [
 			/** An entry is shown the way it arrives in an inbox. The brand is not a real email, so it has no subject or sender. */
 			function drawWords(answer: Preview) {
 				const brand = Boolean(answer.choices);
-				document.title = `${brand ? "Email appearance" : answer.title} · ${product}`;
+				document.title = `${brand ? "Email appearance" : answer.title} · Broadcasts`;
 				find("title").textContent = brand ? "Email appearance" : "Email preview";
 				find("note").textContent = answer.note;
 				find("envelope").hidden = brand;
@@ -464,8 +608,9 @@ const views = [
 			 * sees who is about to delete one. Answers what is wrong, if anything.
 			 */
 			async function storeCopies(pictures: Picture[]): Promise<string | undefined> {
-				for (const { label, value, copy, file } of pictures) {
+				for (const { name: picture, value, copy, file } of pictures) {
 					if (!value || !copy || file) continue;
+					const { label } = PICTURES[picture];
 					const name = label.toLowerCase();
 					try {
 						const loaded = await fetch(copy);
@@ -479,7 +624,7 @@ const views = [
 						body.set("width", String(width));
 						body.set("height", String(height));
 						body.set("alt", label);
-						body.set("caption", `A small copy of your ${name}, made by ${product}. Emails you have sent load it each time they are opened.`);
+						body.set("caption", `A small copy of your ${name}, made by Broadcasts. Emails you have sent load it each time they are opened.`);
 						// EmDash answers with the file that is there when it has the same picture already.
 						body.set("deduplicate", "true");
 						body.set("ensureUniqueFilename", "true");
@@ -495,7 +640,7 @@ const views = [
 						if (problem) return problem;
 					} catch (error) {
 						console.error(error);
-						return `The small copy of your ${name} could not be added to your media library. Try again, or choose This plugin in the Advanced tab of ${product}.`;
+						return `The small copy of your ${name} could not be added to your media library. Try again, or choose This plugin in the Advanced tab of Broadcasts.`;
 					}
 				}
 			}
@@ -574,9 +719,10 @@ const views = [
 					const help = document.createElement("p");
 					const row = document.createElement("div");
 					const input = document.createElement("input");
-					legend.textContent = picture.label;
+					const { label, help: about } = PICTURES[picture.name];
+					legend.textContent = label;
 					help.className = "help";
-					help.textContent = picture.help;
+					help.textContent = about;
 					row.className = "picture";
 					input.type = "hidden";
 					input.name = picture.name;
@@ -594,18 +740,18 @@ const views = [
 						image.addEventListener("load", check);
 						image.addEventListener("error", check);
 						image.src = (isStored ? picture.file : picture.copy) ?? picture.value;
-						image.alt = `Your ${picture.label.toLowerCase()}`;
+						image.alt = `Your ${picture.name}`;
 						row.append(image);
 					}
 					const busy = copying === picture.name;
 					const change = textButton(busy ? "Resizing…" : picture.value ? "Change" : "Choose from media library", "secondary", () => copying || openPicker(picture));
 					change.setAttribute("aria-disabled", String(copying !== ""));
 					// Holds the words on the button, as people who use their voice say those.
-					change.setAttribute("aria-label", `${picture.label}: ${change.textContent}`);
+					change.setAttribute("aria-label", `${label}: ${change.textContent}`);
 					row.append(change);
 					if (picture.value && !busy) {
 						const remove = textButton("Remove", "plain", () => pick(picture.name, ""));
-						remove.setAttribute("aria-label", `${picture.label}: ${remove.textContent}`);
+						remove.setAttribute("aria-label", `${label}: ${remove.textContent}`);
 						row.append(remove);
 					}
 					group.append(legend, help, row, problem, input);
@@ -628,7 +774,7 @@ const views = [
 			function openPicker(picture: Picture) {
 				picking = picture;
 				folder = undefined;
-				find("picker-title").textContent = `Choose your ${picture.label.toLowerCase()}`;
+				find("picker-title").textContent = `Choose your ${picture.name}`;
 				find<HTMLInputElement>("picker-search").value = "";
 				picker.showModal();
 				void listFiles();
@@ -877,18 +1023,23 @@ const views = [
 				if (wait) ticking = setTimeout(() => drawSend(address), 250);
 			}
 
+			/** What the plugin has to make: an entry, or the sample above with the design that is being tried out. */
+			function shownNow() {
+				const { plugin, ...shown } = Object.fromEntries(new URLSearchParams(location.search));
+				return shown.collection ? shown : { ...shown, sample: JSON.parse(find("sample").textContent ?? "[]") };
+			}
+
 			/** Emails what is shown to the reader, with choices that are not saved yet. */
 			async function send() {
 				if (sending || secondsLeft()) return;
-				const { plugin, ...shown } = Object.fromEntries(new URLSearchParams(location.search));
 				const address = preview?.sendTo;
 				sending = true;
 				drawSend(address);
 				const answer = await call<Sent & { problem?: string }>("preview/send", {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
-					body: JSON.stringify(shown),
-				}).then(
+					body: JSON.stringify(shownNow()),
+				}).then<Sent & { problem?: string }, Sent & { problem?: string }>(
 					(answer) => (typeof answer === "string" ? { problem: answer } : answer),
 					(error) => (console.error(error), { problem: "Something went wrong. Check your inbox before you try again." }),
 				);
@@ -908,16 +1059,6 @@ const views = [
 				find<HTMLAnchorElement>("update-guide").href = update.guide;
 			}
 
-			let product = "Broadcasts";
-
-			/** The plugin says what it is called and brings its own icon, so neither needs a newer page. */
-			function drawAbout(about: Preview["about"]) {
-				product = about.name;
-				if (about.logo && !document.querySelector('link[rel="icon"]')) {
-					document.head.append(Object.assign(document.createElement("link"), { rel: "icon", href: about.logo }));
-				}
-			}
-
 			/** What the plugin answers, or what is wrong. */
 			async function call<T>(route: string, init: RequestInit): Promise<T | string> {
 				const plugin = new URLSearchParams(location.search).get("plugin");
@@ -934,12 +1075,13 @@ const views = [
 			}
 
 			async function ask(signal: AbortSignal): Promise<Preview | string> {
-				const query = new URLSearchParams(location.search);
-				query.delete("plugin");
-				query.set("page", PAGE_VERSION);
-				const answer = await call<Preview>(`preview?${query}`, { signal });
+				const answer = await call<Preview>("preview", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ ...shownNow(), page: PAGE_VERSION }),
+					signal,
+				});
 				if (typeof answer === "string") return answer;
-				drawAbout(answer.about);
 				return answer.problem ?? answer;
 			}
 
