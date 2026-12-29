@@ -9,8 +9,8 @@
 // any of these in your CSS: --broadcasts-heading-font, --broadcasts-button, --broadcasts-button-text, --broadcasts-radius,
 // --broadcasts-card, --broadcasts-card-text.
 
-// The plugin as the registry installs it. It is the part after /plugins/ in the address of the Broadcasts page.
-export const PLUGIN = "r_sdkyw4qnairw5doc";
+// The plugin as the registry installs it. It is the part after /plugins/ in the address of the Broadcasts page. sign-up.ts has it too.
+const PLUGIN = "r_sdkyw4qnairw5doc";
 
 /** Every word of the form, so that it can be translated here. */
 const words = {
@@ -102,7 +102,8 @@ const id = `broadcasts-${crypto.randomUUID().slice(0, 8)}`;
 				<div data-part="turnstile"></div>
 				<p data-part="note">
 					{words.note}{" "}
-					<a data-part="privacy" hidden>{words.privacy}</a>
+					{/* Hidden until its own address is there. */}
+					<a data-part="privacy" href="/" hidden>{words.privacy}</a>
 				</p>
 			</form>
 			<div data-part="confirm" hidden>
@@ -114,10 +115,11 @@ const id = `broadcasts-${crypto.randomUUID().slice(0, 8)}`;
 			<p id={`${id}-status`} role="status" tabindex="-1" data-part="status"></p>
 		</div>
 		{/* Only the design with details shows these. Which design it is can change without a deploy, so they are always here. */}
-		<ul data-part="points" role="list">
+		{/* Safari does not read out an unstyled <ul> as a list, and does with these roles. */}
+		<div data-part="points" role="list">
 			{
 				[1, 2].map((number) => (
-					<li>
+					<div role="listitem">
 						<svg viewBox="0 0 24 24" aria-hidden="true">
 							<path d="M5 12.5 10 17.5 19 7" />
 						</svg>
@@ -125,10 +127,10 @@ const id = `broadcasts-${crypto.randomUUID().slice(0, 8)}`;
 							<p data-word={`point${number}`}>{words[`point${number}` as "point1" | "point2"]}</p>
 							<p data-word={`about${number}`}>{words[`about${number}` as "about1" | "about2"]}</p>
 						</div>
-					</li>
+					</div>
 				))
 			}
-		</ul>
+		</div>
 	</div>
 </broadcasts-sign-up>
 
@@ -289,7 +291,7 @@ const id = `broadcasts-${crypto.randomUUID().slice(0, 8)}`;
 				part.textContent = String(words[name] || (name === "button" ? usual.button : ""));
 				part.hidden = !part.textContent;
 			}
-			for (const group of this.querySelectorAll<HTMLElement>('li, [data-part="points"], [data-part="intro"]')) {
+			for (const group of this.querySelectorAll<HTMLElement>('[role="listitem"], [data-part="points"], [data-part="intro"]')) {
 				group.hidden = !group.querySelector("[data-word]:not([hidden])");
 			}
 		}
@@ -625,11 +627,9 @@ const id = `broadcasts-${crypto.randomUUID().slice(0, 8)}`;
 		display: none !important;
 	}
 
-	/* Sites often space out the headings, paragraphs and lists of an article, which would leave gaps in here. */
+	/* Sites often space out the headings and paragraphs of an article, which would leave gaps in here. */
 	h2,
-	p,
-	ul,
-	li {
+	p {
 		margin: 0 !important;
 	}
 	[data-part="intro"],
@@ -669,27 +669,20 @@ const id = `broadcasts-${crypto.randomUUID().slice(0, 8)}`;
 		text-wrap: pretty;
 	}
 
-	ul {
+	[data-part="points"] {
 		display: grid;
 		gap: 1.5rem;
-		padding: 0 !important;
-		list-style: none !important;
 	}
-	li {
+	[role="listitem"] {
 		display: flex;
 		gap: 0.875rem;
-		padding: 0 !important;
 	}
-	li::before,
-	li::marker {
-		content: none !important;
-	}
-	li > div {
+	[role="listitem"] > div {
 		display: grid;
 		gap: 0.25em;
 		min-width: 0;
 	}
-	li svg {
+	[role="listitem"] svg {
 		flex: none;
 		box-sizing: border-box;
 		width: 2.25rem;
@@ -703,10 +696,10 @@ const id = `broadcasts-${crypto.randomUUID().slice(0, 8)}`;
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
-	li p:first-child {
+	[role="listitem"] p:first-child {
 		font-weight: 600;
 	}
-	li p:last-child:not(:first-child) {
+	[role="listitem"] p:last-child:not(:first-child) {
 		font-size: 0.9375em;
 	}
 
