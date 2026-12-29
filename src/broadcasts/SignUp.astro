@@ -1,0 +1,561 @@
+---
+// Sign-up form for the Broadcasts plugin for EmDash.
+// Copy this file and sign-up.ts into src/broadcasts/ as they are. What people can sign up for is set in Broadcasts, in the
+// Sign-up tab, and the form stays hidden until that is done.
+// Guide: https://github.com/tjsheppard/broadcasts/blob/main/examples/sign-up/README.md
+//
+// In a page of your own: <SignUp layout="card" heading="Get our newsletter" text="About once a month." />
+// It takes the font and colours of the page. To change its own, set any of these in your CSS:
+// --broadcasts-button, --broadcasts-button-text, --broadcasts-radius, --broadcasts-card.
+
+// The plugin as the registry installs it. It is the part after /plugins/ in the address of the Broadcasts page.
+const PLUGIN = "r_sdkyw4qnairw5doc";
+
+/** Every word of the form that is not in the block, so that it can be translated here. */
+const words = {
+	email: "Email address",
+	lists: "What would you like to get?",
+	note: "We will email you a link to confirm. You can unsubscribe at any time.",
+	privacy: "Privacy notice",
+	signUp: "Sign up",
+	busy: "One moment…",
+	check: "Check your inbox. We have sent a link to {email}. Open it to confirm, and you are on the list. It can take a minute, and it may be in your spam folder.",
+	confirmTitle: "One last step",
+	confirmText: "Press the button to get our emails at {email}.",
+	confirm: "Confirm subscription",
+	done: "You are on the list. Thank you for signing up.",
+	problems: {
+		email: "Enter your email address, such as name@example.com.",
+		lists: "Choose at least one.",
+		robot: "We could not check that you are a person. Reload the page and try again. An ad blocker can get in the way.",
+		busy: "There have been a lot of sign-ups from your network. Try again in an hour.",
+		sent: "We have already sent a few links to this address today. Look in your spam folder, or try again tomorrow.",
+		closed: "You cannot sign up at the moment. Try again later.",
+		expired: "This link no longer works. Sign up again to get a new one.",
+		failed: "Something went wrong. Try again in a moment.",
+	},
+};
+
+interface Look {
+	/** `inline` sits in the text, and `card` is a box as wide as what it is in. */
+	layout?: string;
+	heading?: string;
+	text?: string;
+	button?: string;
+}
+interface Props extends Look {
+	/** The block as an editor filled it in. */
+	node?: Look;
+}
+const { node, ...given } = Astro.props;
+const { layout, heading, text, button } = { ...node, ...given };
+const id = `broadcasts-${crypto.randomUUID().slice(0, 8)}`;
+---
+
+<broadcasts-sign-up data-layout={layout === "card" ? "card" : "inline"} data-plugin={PLUGIN} data-words={JSON.stringify(words)} data-state="loading">
+	<div data-part="box">
+		{
+			(heading || text) && (
+				<div data-part="intro">
+					{heading && <h2>{heading}</h2>}
+					{text && <p>{text}</p>}
+				</div>
+			)
+		}
+		<div data-part="main">
+			<form novalidate data-part="form">
+				<fieldset data-part="lists" hidden>
+					<legend>{words.lists}</legend>
+				</fieldset>
+				<label for={id}>{words.email}</label>
+				<div data-part="row">
+					<input type="email" id={id} name="email" autocomplete="email" maxlength="254" required aria-describedby={`${id}-status`} />
+					<button type="submit" data-part="submit">{button || words.signUp}</button>
+				</div>
+				{/* Out of sight, for bots that fill in everything. */}
+				<div data-part="trap" aria-hidden="true">
+					<input type="text" name="website" tabindex="-1" autocomplete="off" />
+				</div>
+				<div data-part="turnstile"></div>
+				<p data-part="note">
+					{words.note}{" "}
+					<a data-part="privacy" hidden>{words.privacy}</a>
+				</p>
+			</form>
+			<div data-part="confirm" hidden>
+				<h2 tabindex="-1" data-part="confirm-title">{words.confirmTitle}</h2>
+				<p data-part="confirm-text"></p>
+				<button type="button" data-part="confirm-button">{words.confirm}</button>
+			</div>
+			<p id={`${id}-status`} role="status" tabindex="-1" data-part="status"></p>
+		</div>
+	</div>
+</broadcasts-sign-up>
+
+<script>
+	interface Form {
+		lists: Array<{ value: string; label: string }>;
+		siteKey: string;
+		privacyUrl: string;
+		/** The background and the text of the button, on a light and on a dark page. */
+		light: [string, string];
+		dark: [string, string];
+		radius: string;
+	}
+	interface Turnstile {
+		render(element: HTMLElement, options: Record<string, unknown>): string;
+		reset(id: string): void;
+		remove(id: string): void;
+	}
+	type Answer = { problem?: string };
+
+	/** Every form on the page asks once. */
+	const forms = new Map<string, Promise<Form>>();
+	const PREFIX = "#broadcasts=";
+
+	async function call<T>(plugin: string, route: string, body?: unknown): Promise<T> {
+		const response = await fetch(`/_emdash/api/plugins/${encodeURIComponent(plugin)}/${route}`, {
+			...(body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {}),
+		});
+		if (!response.ok) throw new Error(`Broadcasts answered ${response.status}`);
+		return ((await response.json()) as { data: T }).data;
+	}
+
+	let script: Promise<Turnstile> | undefined;
+	/** Cloudflare's script, which only loads once someone starts to use a form. */
+	const turnstile = () =>
+		(script ??= new Promise((resolve, reject) => {
+			const tag = document.createElement("script");
+			tag.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+			tag.onload = () => resolve((window as unknown as { turnstile: Turnstile }).turnstile);
+			tag.onerror = () => {
+				script = undefined;
+				tag.remove();
+				reject(new Error("Turnstile did not load"));
+			};
+			document.head.append(tag);
+		}));
+
+	/** Whether a colour is closer to white than to black, however it is written. */
+	function isBright(color: string): boolean {
+		const canvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+		if (!canvas) return false;
+		canvas.fillStyle = color;
+		canvas.fillRect(0, 0, 1, 1);
+		const [red, green, blue] = canvas.getImageData(0, 0, 1, 1).data;
+		return red * 0.299 + green * 0.587 + blue * 0.114 > 140;
+	}
+
+	/** The address in a link from an email. The plugin checks the link itself, so this is only to show it. */
+	function addressIn(token: string): string {
+		try {
+			const bytes = Uint8Array.from(atob(token.split(".")[0].replace(/-/g, "+").replace(/_/g, "/")), (char) => char.charCodeAt(0));
+			return String((JSON.parse(new TextDecoder().decode(bytes)) as { email: unknown }).email);
+		} catch {
+			return "";
+		}
+	}
+
+	class SignUp extends HTMLElement {
+		#started = false;
+		#setup?: Form;
+		#widget?: Promise<string>;
+		#token?: Promise<string>;
+		#stop = new AbortController();
+
+		connectedCallback() {
+			// Moving the element, or going back to the page, starts it only once.
+			if (this.#started) return;
+			this.#started = true;
+			void this.#start();
+		}
+		disconnectedCallback() {
+			this.#stop.abort();
+		}
+
+		get #words() {
+			return JSON.parse(this.dataset.words!) as Record<string, string> & { problems: Record<string, string> };
+		}
+		#part = <T extends HTMLElement = HTMLElement>(name: string) => this.querySelector<T>(`[data-part="${name}"]`)!;
+
+		async #start() {
+			const plugin = this.dataset.plugin!;
+			const { signal } = this.#stop;
+			this.#part("form").addEventListener("submit", (event) => {
+				event.preventDefault();
+				void this.#send();
+			});
+			this.#part("form").addEventListener("focusin", () => void this.#prepare().catch(() => undefined));
+			this.#part("confirm-button").addEventListener("click", () => void this.#confirm());
+			window.addEventListener("hashchange", () => this.#readLink(), { signal });
+			this.#readLink();
+			try {
+				if (!forms.has(plugin)) forms.set(plugin, call<Form>(plugin, "sign-up/form"));
+				this.#setup = await forms.get(plugin);
+			} catch (error) {
+				console.error(error);
+			}
+			if (!this.#setup?.lists.length) {
+				// Someone with a link still gets to see what became of it.
+				if (this.dataset.state === "loading") {
+					this.dataset.state = "closed";
+					console.info("The Broadcasts sign-up form is hidden. The Sign-up tab of Broadcasts says what is missing.");
+				}
+				return;
+			}
+			this.#draw(this.#setup);
+			this.dataset.state = "open";
+			const redraw = () => this.#color();
+			new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
+			matchMedia("(prefers-color-scheme: dark)").addEventListener("change", redraw, { signal });
+		}
+
+		#draw({ lists, privacyUrl, radius }: Form) {
+			const group = this.#part("lists");
+			group.hidden = lists.length < 2;
+			if (lists.length > 1) {
+				group.append(
+					...lists.map(({ value, label }) => {
+						const row = document.createElement("label");
+						const box = Object.assign(document.createElement("input"), { type: "checkbox", name: "lists", value });
+						row.append(box, label);
+						return row;
+					}),
+				);
+			}
+			const privacy = this.#part<HTMLAnchorElement>("privacy");
+			privacy.hidden = !privacyUrl;
+			if (privacyUrl) privacy.href = privacyUrl;
+			this.style.setProperty("--radius", radius);
+			this.#color();
+		}
+
+		/** The page decides whether it is light or dark, not the reader's device, so this looks at the colour of its text. */
+		get #isDark() {
+			return isBright(getComputedStyle(this).color);
+		}
+		#color() {
+			if (!this.#setup) return;
+			const [background, text] = this.#isDark ? this.#setup.dark : this.#setup.light;
+			this.style.setProperty("--button", background);
+			this.style.setProperty("--button-text", text);
+		}
+
+		/** Has Turnstile look at the visitor. Most people see nothing of it. */
+		#prepare(): Promise<string> {
+			this.#widget ??= turnstile().then((api) => {
+				let settle: { resolve(token: string): void; reject(error: Error): void };
+				const wait = () => {
+					this.#token = new Promise((resolve, reject) => (settle = { resolve, reject }));
+					this.#token.catch(() => undefined);
+				};
+				wait();
+				return api.render(this.#part("turnstile"), {
+					sitekey: this.#setup!.siteKey,
+					action: "sign-up",
+					theme: this.#isDark ? "dark" : "light",
+					size: "flexible",
+					appearance: "interaction-only",
+					callback: (token: string) => settle.resolve(token),
+					"error-callback": () => settle.reject(new Error("Turnstile failed")),
+					"expired-callback": wait,
+				});
+			});
+			// The next try starts over when the script did not load.
+			this.#widget.catch(() => (this.#widget = undefined));
+			return this.#widget;
+		}
+
+		/** A token works once, so another try needs a new one. */
+		async #again() {
+			try {
+				const widget = await this.#widget;
+				if (widget === undefined) return;
+				(await turnstile()).remove(widget);
+			} finally {
+				this.#widget = this.#token = undefined;
+			}
+		}
+
+		#say(text: string, isProblem = false) {
+			const status = this.#part("status");
+			status.textContent = text;
+			status.toggleAttribute("data-problem", isProblem);
+		}
+		#problem(name: string) {
+			this.#say(this.#words.problems[name] ?? this.#words.problems.failed, true);
+		}
+
+		async #send() {
+			const form = this.#part<HTMLFormElement>("form");
+			const submit = this.#part<HTMLButtonElement>("submit");
+			if (submit.ariaDisabled === "true" || !this.#setup) return;
+			const input = form.elements.namedItem("email") as HTMLInputElement;
+			const data = new FormData(form);
+			const lists = data.getAll("lists").map(String);
+			const email = String(data.get("email")).trim();
+			input.ariaInvalid = String(!input.validity.valid);
+			if (!input.validity.valid) {
+				this.#problem("email");
+				return input.focus();
+			}
+			if (this.#setup.lists.length > 1 && lists.length === 0) {
+				this.#problem("lists");
+				return this.#part("lists").querySelector("input")?.focus();
+			}
+			submit.ariaDisabled = "true";
+			this.#say(this.#words.busy);
+			let problem: string | undefined;
+			try {
+				const token = await this.#prepare()
+					.then(() => this.#token!)
+					.catch(() => "");
+				problem = token
+					? (await call<Answer>(this.dataset.plugin!, "sign-up", { email, lists, token, page: location.pathname + location.search, website: data.get("website") })).problem
+					: "robot";
+			} catch (error) {
+				console.error(error);
+				problem = "failed";
+			}
+			submit.ariaDisabled = "false";
+			if (problem) {
+				this.#problem(problem);
+				await this.#again().catch(() => undefined);
+				return;
+			}
+			form.hidden = true;
+			this.#say(this.#words.check.replace("{email}", email));
+			this.#part("status").focus();
+		}
+
+		/** Someone came from the link in their email. The first form of the page takes it. */
+		#readLink() {
+			if (!location.hash.startsWith(PREFIX) || document.querySelector("broadcasts-sign-up") !== this) return;
+			const email = addressIn(location.hash.slice(PREFIX.length));
+			this.dataset.state = "confirm";
+			this.#say("");
+			const intro = this.querySelector<HTMLElement>('[data-part="intro"]');
+			if (intro) intro.hidden = true;
+			this.#part("form").hidden = true;
+			this.#part("confirm").hidden = false;
+			this.#part("confirm-text").textContent = this.#words.confirmText.replace("{email}", email || "…");
+			this.#part("confirm-title").focus({ preventScroll: true });
+			this.scrollIntoView({ block: "center" });
+		}
+
+		async #confirm() {
+			const button = this.#part<HTMLButtonElement>("confirm-button");
+			if (button.ariaDisabled === "true") return;
+			button.ariaDisabled = "true";
+			this.#say(this.#words.busy);
+			let problem: string | undefined;
+			try {
+				problem = (await call<Answer>(this.dataset.plugin!, "sign-up/confirm", { token: location.hash.slice(PREFIX.length) })).problem;
+			} catch (error) {
+				console.error(error);
+				problem = "failed";
+			}
+			button.ariaDisabled = "false";
+			// They can press it again.
+			if (problem === "failed") return this.#problem(problem);
+			history.replaceState(history.state, "", location.pathname + location.search);
+			this.#part("confirm").hidden = true;
+			if (problem) {
+				this.#part("form").hidden = !this.#setup?.lists.length;
+				this.#problem(problem);
+			} else {
+				this.#say(this.#words.done);
+			}
+			this.#part("status").focus();
+		}
+	}
+	if (!customElements.get("broadcasts-sign-up")) customElements.define("broadcasts-sign-up", SignUp);
+</script>
+
+<style>
+	/* No classes, as those could be in the CSS of the site too. */
+	broadcasts-sign-up {
+		display: block;
+		container-type: inline-size;
+		margin-block: 1.5em;
+		color: inherit;
+		font: inherit;
+		scroll-margin-block: 6rem;
+	}
+	/* Keeps its place while it loads, so that the page does not jump. */
+	broadcasts-sign-up[data-state="loading"] {
+		visibility: hidden;
+	}
+	broadcasts-sign-up[data-state="closed"] {
+		display: none;
+	}
+	broadcasts-sign-up [hidden] {
+		display: none !important;
+	}
+	[data-layout="card"] [data-part="box"] {
+		display: grid;
+		gap: 1.25rem 3rem;
+		box-sizing: border-box;
+		padding: clamp(1.25rem, 5cqi, 2.5rem);
+		border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+		border-radius: min(var(--broadcasts-radius, var(--radius, 8px)) * 2, 1.25rem);
+		background: var(--broadcasts-card, color-mix(in srgb, currentColor 5%, transparent));
+	}
+	@container (min-width: 44rem) {
+		[data-layout="card"] [data-part="box"]:has([data-part="intro"]:not([hidden])) {
+			grid-template-columns: 1fr 1fr;
+			align-items: center;
+		}
+	}
+	/* Sites often space out the headings and paragraphs of an article, which would leave gaps in here. */
+	h2,
+	p {
+		margin: 0 !important;
+	}
+	[data-part="intro"],
+	[data-part="main"],
+	[data-part="confirm"] {
+		display: grid;
+		gap: 0.5em;
+	}
+	[data-part="main"] {
+		gap: 0.75em;
+	}
+	h2 {
+		color: inherit;
+		font-size: 1.375em;
+		font-weight: 700;
+		line-height: 1.25;
+		text-wrap: balance;
+	}
+	h2:focus,
+	[data-part="status"]:focus {
+		outline: none;
+	}
+	[data-part="intro"] p,
+	[data-part="confirm-text"] {
+		white-space: pre-line;
+		overflow-wrap: anywhere;
+	}
+	[data-layout="inline"] [data-part="intro"] {
+		margin-bottom: 1em;
+	}
+	fieldset {
+		min-width: 0;
+		margin: 0 0 1em;
+		padding: 0;
+		border: 0;
+	}
+	legend,
+	form > label {
+		display: block;
+		margin: 0 0 0.375em;
+		padding: 0;
+		font-size: 0.9375em;
+		font-weight: 600;
+	}
+	/* The script makes these, so Astro does not know them. */
+	fieldset :global(label) {
+		display: flex;
+		gap: 0.625em;
+		align-items: center;
+		padding-block: 0.25em;
+	}
+	fieldset :global(input) {
+		flex: none;
+		width: 1.125em;
+		height: 1.125em;
+		margin: 0;
+		accent-color: var(--broadcasts-button, var(--button));
+	}
+	[data-part="row"] {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.625rem;
+	}
+	input[type="email"],
+	button {
+		box-sizing: border-box;
+		min-height: 2.75rem;
+		margin: 0;
+		border-radius: var(--broadcasts-radius, var(--radius, 6px));
+		font: inherit;
+		line-height: 1.25;
+	}
+	input[type="email"] {
+		flex: 1 1 14rem;
+		min-width: 0;
+		padding: 0.5rem 0.875rem;
+		border: 1px solid color-mix(in srgb, currentColor 55%, transparent);
+		background: transparent;
+		color: inherit;
+		/* Phones zoom in on a field with smaller text. */
+		font-size: max(1em, 16px);
+	}
+	input[type="email"][aria-invalid="true"] {
+		border-width: 2px;
+		border-color: currentColor;
+	}
+	button {
+		flex: 0 0 auto;
+		padding: 0.5rem 1.25rem;
+		border: 0;
+		background: var(--broadcasts-button, var(--button, currentColor));
+		color: var(--broadcasts-button-text, var(--button-text, Canvas));
+		font-weight: 600;
+		cursor: pointer;
+	}
+	button:hover {
+		filter: brightness(1.08);
+	}
+	button[aria-disabled="true"] {
+		cursor: progress;
+		opacity: 0.65;
+	}
+	[data-part="confirm-button"] {
+		justify-self: start;
+		margin-top: 0.5em;
+	}
+	fieldset :global(input:focus-visible),
+	:is(input, button, a):focus-visible {
+		outline: 2px solid currentColor;
+		outline-offset: 2px;
+	}
+	button:focus-visible {
+		outline-color: var(--broadcasts-button, var(--button));
+	}
+	@container (max-width: 24rem) {
+		[data-part="row"] button {
+			flex: 1 1 100%;
+		}
+	}
+	[data-part="trap"] {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	[data-part="turnstile"]:not(:empty) {
+		margin-top: 0.75rem;
+	}
+	[data-part="note"] {
+		padding-top: 0.75em;
+		font-size: 0.875em;
+		opacity: 0.8;
+	}
+	[data-part="note"] a {
+		color: inherit;
+		text-decoration: underline;
+	}
+	[data-part="status"] {
+		overflow-wrap: anywhere;
+	}
+	/* Still there for screen readers, which only say what changes in something they know of. */
+	[data-part="status"]:empty {
+		position: absolute;
+	}
+	[data-part="status"][data-problem] {
+		font-weight: 600;
+	}
+</style>

@@ -6,6 +6,7 @@ import sitemap from "@astrojs/sitemap";
 import cloudflare from "@astrojs/cloudflare";
 import { cacheCloudflare } from "@astrojs/cloudflare/cache";
 import fs from "node:fs";
+import { fileURLToPath } from "node:url";
 
 import emdash from "emdash/astro";
 import { d1, r2, sandbox } from "@emdash-cms/cloudflare";
@@ -31,6 +32,9 @@ function readEmdashHost() {
   }
 }
 const emdashHost = readEmdashHost();
+
+// The "Newsletter sign-up" block of the Broadcasts plugin (src/broadcasts).
+const signUp = fileURLToPath(new URL("./src/broadcasts/sign-up.ts", import.meta.url));
 
 // Prerendered pages render in Node (prerenderEnvironment: "node" below), where
 // the `cloudflare:workers` module EmDash's middleware imports doesn't exist.
@@ -103,7 +107,8 @@ export default defineConfig({
       }),
       formsPlugin({
         optional: { defaultSpamProtection: "turnstile" }
-      })
+      }),
+      { id: "broadcasts-sign-up", version: "1.0.0", format: "native", entrypoint: signUp, componentsEntry: signUp },
     ],
     admin: {
       hiddenNavItems: ["comments", "widgets"],
