@@ -1,12 +1,12 @@
 ---
-// Email preview page for the Resend Broadcasts plugin for EmDash.
+// Email preview page for the Broadcasts plugin for EmDash.
 // Copy this file into src/pages/ as it is. There is nothing to edit. The plugin decides what it shows, so changes to
 // your emails appear here without copying it again. When an update does need a new copy, it tells administrators.
 // PAGE_VERSION below is only how the plugin recognises this copy. It is not a version to keep up to date yourself.
-// Guide: https://github.com/tjsheppard/resend-broadcasts/blob/main/examples/email-preview.md
+// Guide: https://github.com/tjsheppard/broadcasts/blob/main/examples/email-preview.md
 
 // The version of the plugin that this copy is from.
-const PAGE_VERSION = "0.26.0";
+const PAGE_VERSION = "0.27.0";
 
 // The plugin cannot see this page, so its settings ask for it as a picture. The browser is then sent on to the plugin with
 // the version above, and nobody has to open the page for EmDash to know that it has been replaced.
@@ -162,7 +162,7 @@ const views = [
 				<button type="button" id="leave-go" class="secondary">Leave without saving</button>
 			</div>
 		</dialog>
-		<dialog id="picker" aria-labelledby="picker-title" closedby="any">
+		<dialog id="picker" aria-labelledby="picker-title" aria-describedby="picker-hint" closedby="any">
 			<div id="picker-bar">
 				<h2 id="picker-title"></h2>
 				<button type="button" id="picker-close" class="plain">Close</button>
@@ -207,10 +207,10 @@ const views = [
 				help: string;
 				value: string;
 				saved: string;
-				/** The address of the plugin's small copy, or null when there is none yet. An older plugin has no copies. */
-				copy?: string | null;
+				/** The address of the plugin's small copy, or null when there is none yet. */
+				copy: string | null;
 				/** The address of that copy in the media library, or null when it is not there. */
-				file?: string | null;
+				file: string | null;
 			}
 			interface Sent {
 				sentAt?: string | null;
@@ -230,19 +230,19 @@ const views = [
 				senderLogo?: string;
 				html: { light: string; dark: string };
 				/** `value` is what the email shows, and `saved` is what real emails use. */
-				choices?: { name: string; label: string; value: string; saved?: string; options: Option[] }[];
+				choices?: { name: string; label: string; value: string; saved: string; options: Option[] }[];
 				images?: Picture[];
 				/** Whether the copies of the logo and icon go in the media library. Only administrators get it. */
 				library?: boolean;
 				/** The address of the reader's EmDash account. The plugin sends to no other. */
 				sendTo?: string;
-				/** The reader's last test email, and the seconds until they can send the next. An older plugin does not say. */
+				/** The reader's last test email, and the seconds until they can send the next. */
 				test?: Sent;
 				/** Whether this site makes smaller versions of pictures. Null when nobody has checked, and only administrators get it. */
 				resizer?: boolean | null;
 				update?: { title: string; text: string; prompt: string; guide: string };
 				/** What the plugin is called, and its icon for the browser tab. */
-				about?: { name: string; logo?: string };
+				about: { name: string; logo: string };
 			}
 
 			const WIDTHS = { desktop: 720, mobile: 390 };
@@ -399,10 +399,16 @@ const views = [
 
 			/** Makes the small copies of a picture and gives them to the plugin. Answers what is wrong, if anything. */
 			async function copyPicture(url: string): Promise<string | undefined> {
+				let files: Record<string, string>;
 				try {
 					const image = Object.assign(new Image(), { src: url });
 					await image.decode();
-					const files = Object.fromEntries(COPIES.map(([width, height]) => [height, shrink(image, width, height)]));
+					files = Object.fromEntries(COPIES.map(([width, height]) => [height, shrink(image, width, height)]));
+				} catch (error) {
+					console.error(error);
+					return "This picture could not be read. Choose another one.";
+				}
+				try {
 					const answer = await call<{ problem?: string }>("preview/picture", {
 						method: "POST",
 						headers: { "Content-Type": "application/json" },
@@ -411,7 +417,7 @@ const views = [
 					return typeof answer === "string" ? answer : answer.problem;
 				} catch (error) {
 					console.error(error);
-					return "This picture could not be read. Choose another one.";
+					return "The picture could not be saved. Try again.";
 				}
 			}
 
@@ -420,13 +426,14 @@ const views = [
 
 			/** Uses a picture once its copies are made. Choosing the same one again makes new copies, as its file can be replaced. */
 			async function choose(picture: Picture, url: string) {
-				if (picture.copy === undefined) return pick(picture.name, url);
 				copying = picture.name;
 				stored = false;
 				drawPictures(preview?.images ?? []);
+				drawSave();
 				const problem = await copyPicture(url);
 				copying = "";
 				drawPictures(preview?.images ?? []);
+				drawSave();
 				if (problem) toast("save-button", "Not changed.", problem, "problem");
 				else pick(picture.name, url);
 			}
@@ -449,23 +456,6 @@ const views = [
 					return ((await response.json()) as { data: { item: Folder } }).data.item.id;
 				} catch (error) {
 					console.error(error);
-				}
-			}
-
-			/** Moves copies that are loose in the main library, where version 0.22.0 put them. Their addresses stay the same. */
-			async function moveLooseCopies() {
-				const query = new URLSearchParams({ folderId: "unfiled", q: "used in sent emails, do not delete", limit: "100" });
-				const { items } = await list<{ id: string; filename: string }>(`media?${query}`);
-				const copies = items.filter(({ filename }) => /^Email (logo|icon), used in sent emails, do not delete/.test(filename));
-				if (copies.length === 0) return;
-				const folder = await copiesFolder();
-				if (!folder) return;
-				for (const { id } of copies) {
-					await fetch(`/_emdash/api/media/${encodeURIComponent(id)}`, {
-						method: "PUT",
-						headers: { "X-EmDash-Request": "1", "Content-Type": "application/json" },
-						body: JSON.stringify({ folderId: folder }),
-					});
 				}
 			}
 
@@ -514,9 +504,8 @@ const views = [
 			const tried = new Set<string>();
 			/** Set while adding them to the media library, and when that failed, so it is not tried again and again. */
 			let stored = false;
-			let moved = false;
 
-			/** Pictures that were saved before there were copies get theirs when an administrator opens this page. */
+			/** A picture without a copy gets one when an administrator opens this page, and copies go where the settings say. */
 			async function copyMissing({ images: pictures = [], library }: Preview) {
 				const missing = pictures.filter(({ value, copy }) => value.startsWith("/") && copy === null && !tried.has(value)).map(({ value }) => value);
 				for (const url of missing) tried.add(url);
@@ -526,18 +515,13 @@ const views = [
 				if (made) return load();
 				// What is not saved yet goes there when it is, so trying some pictures does not fill the media library.
 				const unstored = pictures.filter(({ value, saved, copy, file }) => value === saved && copy && file === null);
-				if (saving || library === undefined) return;
-				if (library && !stored && unstored.length > 0) {
+				if (!saving && library && !stored && unstored.length > 0) {
 					stored = true;
 					const problem = await storeCopies(unstored);
 					if (problem) return toast("save-button", "One thing is left.", problem, "problem");
 					stored = false;
 					return load();
 				}
-				if (moved) return;
-				moved = true;
-				// Only tidying up, so a problem is not worth a message.
-				await moveLooseCopies().catch((error) => console.error(error));
 			}
 
 			/** Whether a visitor without a login gets a tiny PNG when they ask EmDash for one. Nothing when there is no picture to try. */
@@ -615,12 +599,13 @@ const views = [
 					}
 					const busy = copying === picture.name;
 					const change = textButton(busy ? "Resizing…" : picture.value ? "Change" : "Choose from media library", "secondary", () => copying || openPicker(picture));
-					change.setAttribute("aria-disabled", String(busy));
-					if (!busy) change.setAttribute("aria-label", `Choose ${picture.label.toLowerCase()} from media library`);
+					change.setAttribute("aria-disabled", String(copying !== ""));
+					// Holds the words on the button, as people who use their voice say those.
+					change.setAttribute("aria-label", `${picture.label}: ${change.textContent}`);
 					row.append(change);
 					if (picture.value && !busy) {
 						const remove = textButton("Remove", "plain", () => pick(picture.name, ""));
-						remove.setAttribute("aria-label", `Remove ${picture.label.toLowerCase()}`);
+						remove.setAttribute("aria-label", `${picture.label}: ${remove.textContent}`);
 						row.append(remove);
 					}
 					group.append(legend, help, row, problem, input);
@@ -645,7 +630,6 @@ const views = [
 				folder = undefined;
 				find("picker-title").textContent = `Choose your ${picture.label.toLowerCase()}`;
 				find<HTMLInputElement>("picker-search").value = "";
-				find("picker-hint").hidden = picture.copy === undefined;
 				picker.showModal();
 				void listFiles();
 			}
@@ -702,7 +686,7 @@ const views = [
 				listing?.abort();
 				const { signal } = (listing = new AbortController());
 				const search = find<HTMLInputElement>("picker-search").value.trim();
-				const query = new URLSearchParams({ mimeType: `image/png,image/jpeg${picking?.copy === undefined ? "" : ",image/webp"}`, limit: "48" });
+				const query = new URLSearchParams({ mimeType: "image/png,image/jpeg,image/webp", limit: "48" });
 				if (search) query.set("q", search);
 				else query.set("folderId", folder?.id ?? "unfiled");
 				if (more && nextFiles) query.set("cursor", nextFiles);
@@ -803,8 +787,8 @@ const views = [
 
 			/** The save button also says whether real emails use what is shown. */
 			function drawSave() {
-				// Only the brand can be saved, and an older version of the plugin cannot save from here.
-				const savable = Boolean(preview?.choices) && fields().every((field) => field.saved !== undefined);
+				// Only the brand can be saved.
+				const savable = Boolean(preview?.choices);
 				const changed = savable && hasChanges();
 				find("save-button").hidden = !savable;
 				// This one is only there when it does something, so the focus moves on when it goes away.
@@ -812,7 +796,7 @@ const views = [
 				find("discard").hidden = !changed;
 				find("save-label").textContent = saving ? "Saving…" : changed ? "Save changes" : "Saved";
 				find("save-button").toggleAttribute("data-saved", !changed && !saving);
-				setUsable("save-button", changed && !saving);
+				setUsable("save-button", changed && !saving && !copying);
 				setUsable("discard", !saving);
 			}
 
@@ -824,14 +808,20 @@ const views = [
 			}
 
 			async function save() {
-				if (saving || !hasChanges()) return;
-				const picked = Object.fromEntries(new FormData(form));
-				const body = JSON.stringify(picked);
-				request?.abort();
+				if (saving || copying || !hasChanges()) return;
+				// The choices cannot be used while they are saved, which would lose the place of someone who pressed Enter there.
+				find("save-button").focus();
 				find("groups").inert = saving = true;
 				drawSave();
+				// A picture that was only just chosen is in the form once the email has loaded with it.
+				for (let last: typeof loading | undefined; last !== loading; ) await (last = loading);
+				if (!preview) {
+					find("groups").inert = saving = false;
+					return;
+				}
+				const body = JSON.stringify(Object.fromEntries(new FormData(form)));
 				const problem =
-					(preview?.library ? await storeCopies(preview.images ?? []) : undefined) ??
+					(preview.library ? await storeCopies(preview.images ?? []) : undefined) ??
 					(await call<{ problem?: string }>("preview/save", {
 						method: "POST",
 						headers: { "Content-Type": "application/json" },
@@ -918,12 +908,10 @@ const views = [
 				find<HTMLAnchorElement>("update-guide").href = update.guide;
 			}
 
-			let product = "Resend Broadcasts";
+			let product = "Broadcasts";
 
 			/** The plugin says what it is called and brings its own icon, so neither needs a newer page. */
 			function drawAbout(about: Preview["about"]) {
-				// An older version of the plugin does not say this.
-				if (!about) return;
 				product = about.name;
 				if (about.logo && !document.querySelector('link[rel="icon"]')) {
 					document.head.append(Object.assign(document.createElement("link"), { rel: "icon", href: about.logo }));
@@ -933,14 +921,14 @@ const views = [
 			/** What the plugin answers, or what is wrong. */
 			async function call<T>(route: string, init: RequestInit): Promise<T | string> {
 				const plugin = new URLSearchParams(location.search).get("plugin");
-				if (!plugin) return "Open this page from Preview and test on an entry, or from the Appearance tab of Resend Broadcasts.";
+				if (!plugin) return "Open this page from Preview and test on an entry, or from the Appearance tab of Broadcasts.";
 				const response = await fetch(`/_emdash/api/plugins/${encodeURIComponent(plugin)}/${route}`, {
 					...init,
 					headers: { ...init.headers, "X-EmDash-Request": "1" },
 				});
 				if (response.status === 401) return "Sign in to EmDash, then reload this page.";
 				if (response.status === 403) return "Your EmDash account does not have permission to preview emails.";
-				if (response.status === 404) return "The Resend Broadcasts plugin is switched off or not installed.";
+				if (response.status === 404) return "The Broadcasts plugin is switched off or not installed.";
 				if (!response.ok) throw new Error(`The plugin answered ${response.status}`);
 				return ((await response.json()) as { data: T }).data;
 			}
@@ -955,7 +943,11 @@ const views = [
 				return answer.problem ?? answer;
 			}
 
-			async function load() {
+			let loading = Promise.resolve();
+			/** Loads what the address asks for, in place of what was still loading. */
+			const load = () => (loading = loadEmail());
+
+			async function loadEmail() {
 				request?.abort();
 				const current = (request = new AbortController());
 				try {
@@ -1058,14 +1050,23 @@ const views = [
 			find("update-copy").addEventListener("click", async () => {
 				const button = find("update-copy");
 				const prompt = find("update-prompt");
+				const label = button.querySelector("span")!;
 				try {
 					await navigator.clipboard.writeText(prompt.textContent ?? "");
-					button.dataset.copied = "";
-					button.querySelector("span")!.textContent = "Copied";
 				} catch {
 					// Without permission to copy, the text is at least selected.
 					getSelection()?.selectAllChildren(prompt);
+					return toast("update-copy", "Not copied.", "The text is selected, so you can copy it yourself.", "problem");
 				}
+				toast("update-copy", "Copied.", "Paste it into your AI assistant, with your site's project open.", "done");
+				if ("copied" in button.dataset) return;
+				const before = label.textContent;
+				button.dataset.copied = "";
+				label.textContent = "Copied";
+				setTimeout(() => {
+					delete button.dataset.copied;
+					label.textContent = before;
+				}, 3000);
 			});
 			draw();
 			void load();
@@ -1552,6 +1553,17 @@ const views = [
 				opacity: 0;
 				pointer-events: none;
 			}
+			/* These colours are the point, and everything else is drawn with lines. */
+			@media (forced-colors: active) {
+				.swatch {
+					forced-color-adjust: none;
+				}
+				label:has(:checked),
+				.switch [aria-pressed="true"],
+				[aria-current="true"] {
+					outline: 2px solid Highlight;
+				}
+			}
 			#picker-search:focus {
 				outline: 0;
 				box-shadow: 0 0 0 1.5px color-mix(in oklch, var(--text), transparent 35%);
@@ -1734,7 +1746,8 @@ const views = [
 				.options {
 					position: relative;
 					display: flex;
-					padding: 2px 16px;
+					/* Room for the outline of the one with the focus. */
+					padding: 4px 16px;
 					overflow-x: auto;
 					scrollbar-width: none;
 				}
