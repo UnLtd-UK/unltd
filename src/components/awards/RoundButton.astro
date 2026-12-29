@@ -48,7 +48,7 @@ const getButtonStyles = () => {
         if (urgency === "critical")
             return "bg-white text-red-700 hover:bg-red-50";
         if (urgency === "warning")
-            return "bg-white text-mauve-950 hover:bg-mauve-100";
+            return "bg-white text-indigo-950 hover:bg-indigo-100";
         return "bg-white text-emerald-700 hover:bg-emerald-50";
     }
     if (urgency === "critical") return "bg-red-700 text-white hover:bg-red-600";
@@ -113,10 +113,10 @@ const isRoundFull = state === "closed" && closedReason === "capacity";
     isRoundFull && (
         <div>
             <div class="inline-flex items-center gap-2 px-6 py-3 bg-red-500/10 text-red-700 dark:text-red-300 font-semibold rounded-xl text-lg ring-1 ring-red-500/30 cursor-not-allowed">
-                <PhosphorIcon name="x-circle" weight="fill" class="text-red-700 dark:text-red-400" />
+                <PhosphorIcon name="x-circle" weight="fill" class="text-red-700 dark:text-red-300" />
                 <span class="flex flex-col items-start">
                     <span>Round Full</span>
-                    <span class="text-xs font-normal text-red-700 dark:text-red-400">
+                    <span class="text-xs font-normal text-red-700 dark:text-red-300">
                         This Round has reached capacity.{" "}
                         <a
                             href="/awards#how-applying-works"

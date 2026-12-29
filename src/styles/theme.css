@@ -1,9 +1,9 @@
 /*
  * The site's colours, in light and dark.
  *
- * Everything is mauve, with amber as the one accent. Components use the names below (bg-background,
+ * Everything is indigo, with amber as the one accent. Components use the names below (bg-background,
  * text-muted-foreground, border-border and so on), which change with the theme, so they need no `dark:`
- * classes for them. The page is mauve 100 in light and mauve 900 in dark; a surface that sits on it is one
+ * classes for them. The page is indigo 100 in light and indigo 900 in dark; a surface that sits on it is one
  * step further (50 and 950).
  *
  * Only two kinds of colour are not here: what means something (red for urgent, green for open, the stages of
@@ -19,35 +19,36 @@
     color-scheme: light;
 
     /* Surfaces */
-    --background: var(--color-mauve-100);
-    --card: var(--color-mauve-50);
-    --popover: var(--color-mauve-50);
-    --muted: var(--color-mauve-200);
-    --secondary: var(--color-mauve-200);
+    --background: var(--color-indigo-100);
+    --card: var(--color-indigo-50);
+    --popover: var(--color-indigo-50);
+    --muted: var(--color-indigo-200);
+    --secondary: var(--color-indigo-200);
 
     /* Text, from the strongest to the quietest. All of them pass AA on every surface above. */
-    --foreground: var(--color-mauve-950);
-    --body: var(--color-mauve-800);
-    --muted-foreground: var(--color-mauve-600);
+    --foreground: var(--color-indigo-950);
+    --body: var(--color-indigo-900);
+    /* Indigo's own middle shades are vivid enough to pass for links, so the quietest text is a softened 950 */
+    --muted-foreground: color-mix(in oklab, var(--color-indigo-950) 75%, var(--color-indigo-200));
 
     /* Lines */
-    --border: var(--color-mauve-300);
-    --input: var(--color-mauve-400);
+    --border: var(--color-indigo-300);
+    --input: var(--color-indigo-400);
 
     /* The accent. `primary` fills buttons and is the same in both themes; `highlight` is for icons, rules and
        underlines. Amber is too light to read as small text on a light page, so `accent-text` is
        only amber in dark: in light it is the strongest text, and an amber underline or icon marks it. */
     --primary: var(--color-amber-500);
     --primary-hover: var(--color-amber-400);
-    --primary-foreground: var(--color-mauve-950);
+    --primary-foreground: var(--color-indigo-950);
     --highlight: var(--color-amber-600);
-    --accent-text: var(--color-mauve-950);
-    --ring: var(--color-mauve-900);
+    --accent-text: var(--color-indigo-950);
+    --ring: var(--color-indigo-900);
 
     --destructive: var(--color-red-700);
 
     /* What dims the page behind a dialog */
-    --overlay: color-mix(in oklab, var(--color-mauve-950) 45%, transparent);
+    --overlay: color-mix(in oklab, var(--color-indigo-950) 45%, transparent);
 
     /* EmDash's image, video, embed and gallery captions default to #666 */
     --emdash-caption-color: var(--muted-foreground);
@@ -56,26 +57,26 @@
 .dark {
     color-scheme: dark;
 
-    --background: var(--color-mauve-900);
-    --card: var(--color-mauve-950);
-    --popover: var(--color-mauve-950);
-    --muted: var(--color-mauve-800);
-    --secondary: var(--color-mauve-800);
+    --background: var(--color-indigo-900);
+    --card: var(--color-indigo-950);
+    --popover: var(--color-indigo-950);
+    --muted: var(--color-indigo-800);
+    --secondary: var(--color-indigo-800);
 
-    --foreground: var(--color-mauve-50);
-    --body: var(--color-mauve-200);
-    --muted-foreground: var(--color-mauve-400);
+    --foreground: var(--color-indigo-50);
+    --body: var(--color-indigo-100);
+    --muted-foreground: color-mix(in oklab, var(--color-indigo-300), var(--color-indigo-200));
 
-    --border: var(--color-mauve-700);
-    --input: var(--color-mauve-600);
+    --border: var(--color-indigo-700);
+    --input: var(--color-indigo-500);
 
     --highlight: var(--color-amber-400);
     --accent-text: var(--color-amber-400);
     --ring: var(--color-amber-400);
 
-    --destructive: var(--color-red-400);
+    --destructive: var(--color-red-300);
 
-    --overlay: color-mix(in oklab, var(--color-mauve-950) 70%, transparent);
+    --overlay: color-mix(in oklab, var(--color-indigo-950) 70%, transparent);
 }
 
 @theme inline {
@@ -120,8 +121,8 @@
         --tw-prose-captions: var(--muted-foreground);
         --tw-prose-kbd: var(--foreground);
         --tw-prose-code: var(--foreground);
-        --tw-prose-pre-code: var(--color-mauve-100);
-        --tw-prose-pre-bg: var(--color-mauve-950);
+        --tw-prose-pre-code: var(--color-indigo-100);
+        --tw-prose-pre-bg: var(--color-indigo-950);
         --tw-prose-th-borders: var(--input);
         --tw-prose-td-borders: var(--border);
     }

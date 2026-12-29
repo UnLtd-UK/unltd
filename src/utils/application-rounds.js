@@ -147,7 +147,7 @@ export const getPhaseInfo = (phase, round) => {
             label: 'Open for Applications',
             shortLabel: 'Open',
             description: `Submit before ${formatDate(round.closesDate)}`,
-            badgeClass: 'bg-emerald-500/20 text-emerald-800 border-emerald-500/40 dark:text-emerald-200',
+            badgeClass: 'bg-emerald-500/20 text-emerald-900 border-emerald-500/40 dark:text-emerald-200',
             indicatorClass: 'bg-emerald-500',
             icon: 'ph-fill ph-door-open'
         },
@@ -339,7 +339,7 @@ export const getCapacityStatus = (percentage) => {
         status: 'open',
         label: 'Accepting Applications',
         description: 'Plenty of spots available in this Round.',
-        badgeClass: 'bg-emerald-500/20 text-emerald-800 border-emerald-500/40 dark:text-emerald-200',
+        badgeClass: 'bg-emerald-500/20 text-emerald-900 border-emerald-500/40 dark:text-emerald-200',
         indicatorClass: 'bg-emerald-500',
         urgency: 'none'
     };

@@ -19,11 +19,11 @@ interface MapViewProps {
 
 /**
  * The map in each theme: the tiles' own style, and the colour of the sea and of the mask around the UK.
- * MapLibre can't read CSS variables, so these are mauve 200 and mauve 950 written out.
+ * MapLibre can't read CSS variables, so these are indigo 200 and indigo 950 written out.
  */
 const THEMES = {
-    light: { style: 'https://tiles.openfreemap.org/styles/liberty', sea: '#e7e4e7' },
-    dark: { style: 'https://tiles.openfreemap.org/styles/dark', sea: '#0c090c' },
+    light: { style: 'https://tiles.openfreemap.org/styles/liberty', sea: '#c6d2ff' },
+    dark: { style: 'https://tiles.openfreemap.org/styles/dark', sea: '#1e1a4d' },
 };
 const currentTheme = () => THEMES[document.documentElement.classList.contains('dark') ? 'dark' : 'light'];
 

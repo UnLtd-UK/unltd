@@ -31,10 +31,10 @@ const {
 // ─── Badge styling ──────────────────────────────────────────────────────
 const badgeClassMap = {
     opening: "bg-foreground/10 text-foreground ring-border",
-    open: "bg-emerald-500/20 text-emerald-800 dark:text-emerald-400 ring-emerald-500/30",
+    open: "bg-emerald-500/20 text-emerald-900 dark:text-emerald-400 ring-emerald-500/30",
     closing:
         urgency === "critical"
-            ? "bg-red-500/20 text-red-700 dark:text-red-400 ring-red-500/30"
+            ? "bg-red-500/20 text-red-700 dark:text-red-300 ring-red-500/30"
             : "bg-primary/20 text-accent-text ring-highlight/30",
     closed: "bg-foreground/10 text-muted-foreground ring-border",
 } as const;

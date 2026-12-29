@@ -119,7 +119,7 @@ export const EMBED_STYLES = {
     /** Error state for unrecognized platforms */
     error: {
         container: 'relative w-full h-full flex items-center justify-center bg-background border border-red-800/50 rounded-md p-6',
-        text: 'text-red-700 dark:text-red-400 text-sm text-center',
+        text: 'text-red-700 dark:text-red-300 text-sm text-center',
     },
     /** Fallback when the embed iframe fails to load in time */
     fallback: {

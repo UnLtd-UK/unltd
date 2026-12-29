@@ -28,7 +28,7 @@ function isAtCapacity(round: ProcessedRound): boolean {
 function getStatusBadgeClass(round: ProcessedRound): string {
     if (round.isUpcoming) return "bg-foreground/10 text-foreground border border-border";
     if (round.isOpen && !isAtCapacity(round))
-        return "bg-emerald-500/20 text-emerald-800 border border-emerald-500/40 dark:text-emerald-200";
+        return "bg-emerald-500/20 text-emerald-900 border border-emerald-500/40 dark:text-emerald-200";
     if (round.isInAssessment || round.isInInterview)
         return "bg-primary/20 text-foreground border border-highlight/50";
     if (round.phase === "awaiting-results" || round.isInResults)

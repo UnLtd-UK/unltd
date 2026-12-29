@@ -190,7 +190,7 @@ function OutOfView({
 // How a round's status is marked: a dot and plain words, so it can't be taken for a button. The
 // dots are the ones the list view's sections use.
 const STATUS_STYLES = {
-  open: { dot: "bg-emerald-500", text: "text-emerald-700 dark:text-emerald-300" },
+  open: { dot: "bg-emerald-500", text: "text-emerald-800 dark:text-emerald-300" },
   upcoming: { dot: "bg-primary", text: "text-muted-foreground" },
   closed: { dot: "bg-muted-foreground/50", text: "text-muted-foreground" },
 } as const
