@@ -26,9 +26,9 @@
         function apply() {
             var dark = choice === "dark" || (choice === "system" && system.matches);
             root.classList.toggle("dark", dark);
-            // The colour of the browser's own bar: indigo 950 and indigo 50
+            // The colour of the browser's own bar: violet 990 and violet 50
             var meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.setAttribute("content", dark ? "#1e1a4d" : "#eef2ff");
+            if (meta) meta.setAttribute("content", dark ? "#120330" : "#f5f3ff");
             window.dispatchEvent(new CustomEvent("themechange", { detail: { choice: choice, dark: dark } }));
         }
 

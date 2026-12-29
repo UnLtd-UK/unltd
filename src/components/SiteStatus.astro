@@ -13,10 +13,10 @@
 // are promoted in the panel by ticking "Show in site notice" on them in EmDash.
 //
 // It is built from the same pieces as the programme, grant and award sheets on the awards page (see
-// sheet/SheetLayout.astro and programme/DateTile.astro): the indigo surface with its softly glowing
+// sheet/SheetLayout.astro and programme/DateTile.astro): the violet surface with its softly glowing
 // colour, accent-coloured eyebrows, bold section headings, divided lists, the calendar tile, the
 // "Up to" figure, pill buttons and bordered cards. The colours come from the same --a-* variables;
-// the bar itself is indigo, as a grant is, and each promoted programme or award brings its own.
+// the bar itself is violet, as a grant is, and each promoted programme or award brings its own.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import RoundsWidget from "@components/awards/rounds-widget-with-sheet";
 import { accentStyle } from "@lib/accent";
@@ -50,7 +50,7 @@ const pill =
 <site-status
     data-showcase={showcase ? "" : undefined}
     data-rounds-count={roundCount}
-    style={accentStyle("indigo")}
+    style={accentStyle("violet")}
     class="site-status group/status pointer-events-none relative isolate z-40 mx-auto block w-full max-w-7xl px-2 pt-3 text-foreground lg:px-4"
 >
     <script is:inline type="application/json" data-status set:html={data} />
@@ -318,7 +318,7 @@ const pill =
         // A small calendar tile: a band on top that says what, and below it the day
         #tile(bandClass: string, band: string, body: string) {
             return `<span aria-hidden="true" class="flex w-8 shrink-0 flex-col overflow-hidden rounded-md bg-foreground/5 text-center ring-1 ring-border">
-                <span class="${bandClass} text-[0.625rem]/3.5 font-bold text-indigo-950">${escapeHtml(band)}</span>
+                <span class="${bandClass} text-[0.625rem]/3.5 font-bold text-violet-950">${escapeHtml(band)}</span>
                 <span class="flex flex-1 items-center justify-center text-sm/5 font-extrabold text-foreground">${body}</span>
             </span>`;
         }
