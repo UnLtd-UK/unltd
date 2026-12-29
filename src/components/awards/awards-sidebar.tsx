@@ -1,6 +1,5 @@
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr/ArrowSquareOut"
 import { Terms } from "@/components/glossary/terms"
-import { ChatsTeardropIcon } from "@phosphor-icons/react/dist/ssr/ChatsTeardrop"
 import { ClockIcon } from "@phosphor-icons/react/dist/ssr/Clock"
 import { VideoCameraIcon } from "@phosphor-icons/react/dist/ssr/VideoCamera"
 
@@ -14,34 +13,14 @@ export type InfoSession = Pick<Event, "id" | "start" | "end" | "url"> & {
   format: string
 }
 
+/** The sessions that haven't finished, soonest first. */
+export const upcomingSessions = (sessions: InfoSession[]) =>
+  sessions.filter((session) => Date.parse(session.end.utc) > currentTime().getTime())
+
 const VIDEO_ID = "leYUo0Wy5SE"
-const ONE_TO_ONE_URL =
-  "/resources/additional-support/assistance-for-those-with-additional-support-needs"
 
-// Sits with the page's main actions, and says who it's for so that nobody has to open it to find out
-export function OneToOneButton() {
-  return (
-    <LinkButton
-      href={ONE_TO_ONE_URL}
-      variant="outline"
-      size="lg"
-      className="h-auto w-full justify-between gap-3 bg-white/5 px-5 py-4 text-left whitespace-normal hover:border-primary/60 hover:bg-white/10 dark:bg-white/5 dark:hover:border-primary/60 dark:hover:bg-white/10"
-    >
-      <span className="flex flex-col gap-1">
-        <span className="text-base/snug font-semibold text-balance">
-          One to one <span className="whitespace-nowrap">pre-application</span> assistance
-        </span>
-        <span className="text-sm/snug font-normal text-muted-foreground">
-          Only if you have additional support needs or face barriers to applying
-        </span>
-      </span>
-      <ChatsTeardropIcon aria-hidden="true" weight="bold" className="size-5 text-primary" />
-    </LinkButton>
-  )
-}
-
-// What sits beside the awards on the public page: a short video from award winners, the open
-// information sessions and other ways to get help before applying.
+// What sits beside the awards on the public page: a short video from award winners, and the open
+// information sessions. The other ways to get help are with the page's main actions (ways-to-get-help.tsx).
 export function AwardsSidebarExtras({
   sessions,
   children,
@@ -53,7 +32,6 @@ export function AwardsSidebarExtras({
     <div className="flex flex-col gap-8">
       <Video />
       <InfoSessions sessions={sessions} />
-      <SupportOptions />
       {children}
     </div>
   )
@@ -83,11 +61,11 @@ function Video() {
 }
 
 function InfoSessions({ sessions }: { sessions: InfoSession[] }) {
-  const upcoming = sessions.filter((s) => Date.parse(s.end.utc) > currentTime().getTime())
+  const upcoming = upcomingSessions(sessions)
   return (
     <section aria-labelledby="awards-sessions" className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <h2 id="awards-sessions" className="font-heading text-lg font-semibold">
+        <h2 id="awards-sessions" className="scroll-mt-6 font-heading text-lg font-semibold">
           Information sessions
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -150,37 +128,5 @@ function SessionCard({ session }: { session: InfoSession }) {
         </LinkButton>
       </div>
     </article>
-  )
-}
-
-function SupportOptions() {
-  return (
-    <section
-      id="application-assistance"
-      aria-labelledby="awards-support"
-      className="flex flex-col gap-3"
-    >
-      <h2 id="awards-support" className="font-heading text-lg font-semibold">
-        Support before you apply
-      </h2>
-      <div className="flex flex-col gap-3 rounded-xl bg-muted/60 p-4">
-        <div className="flex flex-col gap-1">
-          <h3 className="font-heading text-base font-medium">
-            One to one pre-application assistance
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            If you have additional support needs or face barriers to applying, you can get help with
-            your application.
-          </p>
-        </div>
-        <LinkButton
-          href={ONE_TO_ONE_URL}
-          variant="outline"
-          className="w-fit"
-        >
-          Find out more
-        </LinkButton>
-      </div>
-    </section>
   )
 }
