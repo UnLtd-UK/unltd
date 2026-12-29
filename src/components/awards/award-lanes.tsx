@@ -28,20 +28,15 @@ import { HowApplyingWorks } from "./how-applying-works"
 import { AwardsSidebarExtras, OneToOneButton, type InfoSession } from "./awards-sidebar"
 import { AwardRow, RoundBlock } from "./round-block"
 import { weekdayDate } from "./round-apply-button"
+import { RoundsIntro } from "./rounds-intro"
 import { RoundsTimeline } from "./rounds-timeline"
 import { RoundsContext } from "./rounds-context"
 import { StartApplication, type RoundsStatus } from "./start-application"
 
 const COPY = {
   title: "Awards",
-  rounds: [
-    "Each Round runs from the start date and time of the Application Stage until the end date and time of the Decision Stage.",
-    "You make one application in a Round, and you can only apply in one open Round at a time.",
-    "We consider you for all the Awards in the Round. If you're successful, we match you to the most appropriate one, for example Starting Up, Climate Action or Scaling Up.",
-    "Each Round takes a limited number of applications in total, across all its Awards. Once it's full, it closes early.",
-  ],
-  timeline:
-    "On the timeline, each coloured bar is one of the four Round Stages. Select a Round to see its Awards.",
+  // Only what could catch someone out. The rest of what a round is is on its card (term-card.tsx).
+  rounds: "You can only apply in one open Round at a time. A Round closes early if it fills up.",
   full: "These Rounds have had all the applications they take, so they closed early. Awards with a next Round are also listed under Opening soon.",
   soon: "Not open yet. You can check your eligibility once the Round opens.",
 }
@@ -192,16 +187,12 @@ export default function AwardsPage({
         </Tabs>
       </div>
 
-      <div className="flex max-w-prose flex-col gap-3 text-sm text-muted-foreground">
-        <Terms>
-          <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-primary">
-            {COPY.rounds.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ul>
-          {view === "timeline" && <p>{COPY.timeline}</p>}
-        </Terms>
-      </div>
+      {/* The timeline has it in its first cell */}
+      {view === "list" && <RoundsIntro />}
+
+      <p className="text-sm text-muted-foreground">
+        <Terms>{COPY.rounds}</Terms>
+      </p>
 
       {view === "timeline" ? (
         <RoundsTimeline groups={groups} showPast={showPast} />
