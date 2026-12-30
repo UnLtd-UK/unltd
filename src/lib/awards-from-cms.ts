@@ -3,6 +3,7 @@ import type { PublicRound } from "./rounds-runtime.ts";
 import type { Catalogue } from "./awards.ts";
 import type { CurrentProgramme } from "./programmes-runtime.ts";
 import type { TermCardData } from "./term-cards.ts";
+import { accentFor } from "./accent.ts";
 import { slugify } from "./award-entry.ts";
 import { roundName } from "./round-name.ts";
 
@@ -57,7 +58,7 @@ export function catalogueFromCms(products: Award[], entries: CatalogueRound[]): 
     id: a.slug,
     name: a.name,
     grant: { id: a.grantSlug, name: a.grantTitle },
-    programme: { id: a.programme.slug, name: a.programme.name },
+    programme: { id: a.programme.slug, name: a.programme.name, colour: accentFor(a.programme.colour)[400] },
     minimum: a.minimum,
     maximum: a.grant,
   }));

@@ -69,7 +69,7 @@ export default function ScamAlertBanner() {
             <Dialog open={modalOpen} onClose={closeModal} className="relative z-50">
                 <DialogBackdrop
                     transition
-                    className="fixed inset-0 bg-overlay transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in backdrop-blur-xs"
+                    className="fixed inset-0 page-behind transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"
                 />
 
                 <div className="fixed inset-0 z-10 w-screen overflow-y-auto">

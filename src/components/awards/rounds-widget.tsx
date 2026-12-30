@@ -1,16 +1,11 @@
 import { useEffect, useRef, useState } from "react"
-import { ArrowDownIcon } from "@phosphor-icons/react/dist/ssr/ArrowDown"
-import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight"
 import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import {
-  applicationsLeft,
-  capacityTier,
   formatMoney,
   getRoundStatus,
   groupRounds,
-  isNearlyFull,
   plural,
   roundTitle,
   type Award,
@@ -27,10 +22,10 @@ import {
   STAGES,
   STATE_KEY,
   barStyle,
-  statusText,
   type Progress,
   type StageId,
 } from "./timeline-stages"
+import { Applications, RoundStatus } from "./round-facts"
 import { RoundApplyButton } from "./round-apply-button"
 import { preloadRound } from "./sheet-link"
 import { StageTooltipContent } from "./stage-tooltip"
@@ -50,64 +45,6 @@ const windows = (round: AwardRound) =>
     { id: "result", ...round.stages.result },
   ] as { id: StageId; opens: string; closes: string }[]
 
-// How much a round needs attention, by the rules the bar above the panel uses: closing within three days
-// or almost out of places is urgent, within two weeks or running low is soon.
-type Urgency = "urgent" | "soon" | "normal"
-
-function urgencyOf(round: AwardRound, status: ReturnType<typeof getRoundStatus>): Urgency {
-  if (status.state !== "open") return "normal"
-  const share = round.applicationLimit > 0 ? applicationsLeft(round) / round.applicationLimit : 1
-  if (status.days <= 3 || share <= 0.1) return "urgent"
-  return status.days <= 14 || share <= 1 / 3 ? "soon" : "normal"
-}
-
-// How many applications a round takes, and once it is open how many are left. The bar fills as they are
-// received, and turns red when few are left.
-function Capacity({
-  round,
-  status,
-}: {
-  round: AwardRound
-  status: ReturnType<typeof getRoundStatus>
-}) {
-  const limit = round.applicationLimit
-  if (limit <= 0) return null
-  if (status.state === "upcoming") {
-    return <span className="text-xs text-muted-foreground">Takes up to {limit} applications</span>
-  }
-  const full = status.full === true || round.applicationsReceived >= limit
-  const nearlyFull = !full && status.state === "open" && isNearlyFull(round)
-  const left = applicationsLeft(round)
-  const tone = full
-    ? "bg-muted-foreground/60"
-    : { plenty: "bg-emerald-500", some: "bg-primary", low: "bg-destructive" }[capacityTier(round)]
-  return (
-    <span className="flex items-center gap-2">
-      <span
-        aria-hidden="true"
-        className="h-1.5 w-16 shrink-0 overflow-hidden rounded-full bg-foreground/15"
-      >
-        <span
-          className={cn("block h-full rounded-full", tone)}
-          style={{ width: `${Math.min(100, (round.applicationsReceived / limit) * 100)}%` }}
-        />
-      </span>
-      <span
-        className={cn(
-          "text-xs tabular-nums",
-          nearlyFull ? "font-semibold text-red-700 dark:text-red-300" : "text-muted-foreground",
-        )}
-      >
-        {full
-          ? `Full: all ${limit} received`
-          : status.state === "open"
-            ? `${nearlyFull ? "Only " : ""}${left} of ${limit} left`
-            : `${round.applicationsReceived} of ${limit} received`}
-      </span>
-    </span>
-  )
-}
-
 // "3 awards", which lists them on hover, and still opens the round when it is pressed.
 function AwardsCount({ awards, onPick }: { awards: Award[]; onPick?: () => void }) {
   return (
@@ -122,7 +59,7 @@ function AwardsCount({ awards, onPick }: { awards: Award[]; onPick?: () => void 
         )}
       >
         <MedalIcon aria-hidden="true" weight="fill" className="size-3 shrink-0 text-highlight" />
-        <span className="underline decoration-highlight decoration-dotted underline-offset-4 transition-colors group-hover/count:text-foreground group-hover/count:decoration-foreground">
+        <span className="underline decoration-current/60 decoration-dotted underline-offset-4 transition-colors group-hover/count:text-foreground">
           {plural(awards.length, "Award")}
         </span>
       </TooltipTrigger>
@@ -155,15 +92,6 @@ function RoundsWidget({
   onSelect?: (slug: string) => void
 }) {
   const [today] = useState(() => dayOf(currentTime()))
-  // Where the page has the full timeline, the link goes down to it rather than to another page. The
-  // awards page says when its timeline has been drawn, which can be after this has.
-  const [timelineHere, setTimelineHere] = useState(false)
-  useEffect(() => {
-    const check = () => setTimelineHere(document.getElementById("timeline") !== null)
-    check()
-    window.addEventListener("awards:timeline-ready", check)
-    return () => window.removeEventListener("awards:timeline-ready", check)
-  }, [])
   const list = useRef<HTMLUListElement>(null)
   useEffect(() => (list.current ? watchScrollFade(list.current) : undefined), [groups])
   // How wide the axis is, to tell whether a month's name would run into "Today"
@@ -220,8 +148,9 @@ function RoundsWidget({
       px(at(day)) + 7 < px(todayAt) + PILL + 2 &&
       px(at(day)) + labelWidth(name) > px(todayAt) - PILL
     if (meetsToday) {
-      // The pill steps to the left of its line if there is room for it there, and otherwise the month waits
-      if (px(todayAt) >= PILL * 2 || roomOnLeft) pillBeforeLine = true
+      // The pill steps to the left of its line if that is clear of the name and there is room for it there, and
+      // otherwise the month goes without one
+      if (at(day) >= todayAt && (px(todayAt) >= PILL * 2 || roomOnLeft)) pillBeforeLine = true
       else continue
     }
     months.push({ day, label: name })
@@ -230,7 +159,6 @@ function RoundsWidget({
   // Each round with where it has got to, and what each of its stages is doing
   const timeline = shown.map(({ round, rows }) => {
     const status = getRoundStatus(round)
-    const urgency = urgencyOf(round, status)
     const stages = windows(round).map((stage) => {
       const progress: Progress =
         today > dayOf(stage.closes) ? "done" : today >= dayOf(stage.opens) ? "current" : "next"
@@ -249,11 +177,11 @@ function RoundsWidget({
         to: at(dayOf(stage.closes) + 1),
       }
     })
-    return { round, rows, status, urgency, stages }
+    return { round, rows, stages }
   })
   const present = new Set(timeline.flatMap(({ stages }) => stages.map((stage) => stage.progress)))
 
-  const columns = "sm:grid-cols-[12.5rem_minmax(0,1fr)]"
+  const columns = "sm:grid-cols-[14.5rem_minmax(0,1fr)]"
 
   return (
     <TooltipProvider delay={150}>
@@ -291,12 +219,12 @@ function RoundsWidget({
             ref={list}
             className="scroll-fade max-h-80 overflow-x-hidden sm:max-h-64 overflow-y-auto overscroll-contain"
           >
-            {timeline.map(({ round, rows, status, urgency, stages }) => {
+            {timeline.map(({ round, rows, stages }) => {
               return (
                 <li
                   key={round.roundId}
                   onPointerEnter={onSelect && (() => preloadRound(round.slug))}
-                  className="relative rounded-xl border border-transparent transition-colors has-[[data-opens-round]:hover]:border-primary/60 has-[[data-opens-round]:hover]:bg-foreground/[0.05] has-[>button:focus-visible]:border-primary has-[>button:focus-visible]:bg-foreground/[0.05] motion-reduce:transition-none"
+                  className="relative rounded-xl border border-transparent transition-colors has-[[data-opens-round]:hover]:border-highlight has-[[data-opens-round]:hover]:bg-action-hover has-[[data-opens-round]:hover]:ring-1 has-[[data-opens-round]:hover]:ring-highlight has-[>button:focus-visible]:border-highlight motion-reduce:transition-none"
                 >
                   {/* The whole row selects the round, as a card does on the full timeline. */}
                   {onSelect && (
@@ -326,34 +254,14 @@ function RoundsWidget({
                           {roundTitle(round)} Round
                         </Terms>
                       </span>
-                      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        {urgency !== "normal" && (
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              "site-status-pulse relative size-1.5 shrink-0 rounded-full",
-                              urgency === "urgent" ? "bg-red-400" : "bg-primary",
-                            )}
-                          />
-                        )}
-                        <span>
-                          <span
-                            className={cn(
-                              status.state === "open" && "font-semibold text-accent-text",
-                              urgency === "urgent" && "text-red-700 dark:text-red-300",
-                              status.state === "upcoming" && "text-accent-text",
-                            )}
-                          >
-                            {statusText(round)}
-                          </span>
-                          {" · "}
-                          <AwardsCount
-                            awards={rows}
-                            onPick={onSelect && (() => onSelect(round.slug))}
-                          />
-                        </span>
+                      <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
+                        <RoundStatus round={round} />
+                        <AwardsCount
+                          awards={rows}
+                          onPick={onSelect && (() => onSelect(round.slug))}
+                        />
                       </span>
-                      <Capacity round={round} status={status} />
+                      <Applications round={round} className="mt-1" />
                       <span className="mt-1.5 flex *:pointer-events-auto empty:hidden">
                         <RoundApplyButton round={round} size="xs" />
                       </span>
@@ -404,7 +312,7 @@ function RoundsWidget({
                       })}
                       {todayAt >= 0 && todayAt <= 100 && (
                         <span
-                          className="absolute -inset-y-3 z-10 w-px bg-destructive/80"
+                          className="absolute -inset-y-1.5 z-10 w-px bg-destructive/80 sm:-inset-y-3"
                           style={{ left: `${todayAt}%` }}
                         />
                       )}
@@ -416,64 +324,25 @@ function RoundsWidget({
           </ul>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <ul className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[11px] text-muted-foreground">
-            {(Object.keys(STAGES) as StageId[]).map((id) => (
-              <li key={id} className="flex items-center gap-1.5">
-                <span
-                  aria-hidden="true"
-                  className={cn("h-3 w-5 rounded-sm border", STAGES[id].solid)}
-                />
-                <Terms>{STAGES[id].label}</Terms>
-              </li>
-            ))}
-            {/* How a stage is drawn, as on the full timeline: only the states there are to be seen */}
-            <li aria-hidden="true" className="-mt-1.5 basis-full" />
-            {STATE_KEY.filter(({ progress }) => present.has(progress)).map(
-              ({ label, swatch }) => (
-                <li key={label} className="flex items-center gap-1.5">
-                  <span aria-hidden="true" className={cn("h-3 w-5 rounded-sm border", swatch)} />
-                  {label}
-                </li>
-              ),
-            )}
-          </ul>
-          <a
-            href="/awards"
-            onClick={(event) => {
-              if (!timelineHere) return
-              event.preventDefault()
-              window.dispatchEvent(new Event("awards:show-timeline"))
-              document.querySelector("site-status")?.dispatchEvent(new Event("site-status:close"))
-              // After the panel has folded (it takes 350ms) and the timeline view, if it was not showing, has rendered
-              setTimeout(() => {
-                document.getElementById("timeline")?.scrollIntoView({
-                  behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-                    ? "auto"
-                    : "smooth",
-                  block: "start",
-                })
-              }, 400)
-            }}
-            className="group/full inline-flex items-center gap-1.5 rounded-full border border-border bg-foreground/[0.04] py-1 pr-2.5 pl-3 text-xs font-medium outline-none transition-colors hover:border-primary/60 hover:bg-foreground/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            {timelineHere ? "See the full timeline" : "Go to Awards page"}
-            {/* Down on the awards page, where the timeline is further down the page */}
-            {timelineHere ? (
-              <ArrowDownIcon
-                aria-hidden="true"
-                weight="bold"
-                className="size-3 transition-transform group-hover/full:translate-y-0.5 motion-reduce:transition-none"
-              />
-            ) : (
-              <ArrowRightIcon
-                aria-hidden="true"
-                weight="bold"
-                className="size-3 transition-transform group-hover/full:translate-x-0.5 motion-reduce:transition-none"
-              />
-            )}
-          </a>
-        </div>
+        {/* The key, in the same order as the full timeline's and only with what there is to be seen */}
+        <ul className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-muted-foreground">
+          <li className="flex items-center gap-1.5">
+            <span aria-hidden="true" className="h-3 w-0.5 rounded-full bg-destructive" />
+            Today
+          </li>
+          {STATE_KEY.filter(({ progress }) => progress !== "current" && present.has(progress)).map(({ label, swatch }) => (
+            <li key={label} className="flex items-center gap-1.5">
+              <span aria-hidden="true" className={cn("h-2.5 w-3.5 rounded-sm border", swatch)} />
+              {label}
+            </li>
+          ))}
+          {(Object.keys(STAGES) as StageId[]).map((id) => (
+            <li key={id} className="flex items-center gap-1.5">
+              <span aria-hidden="true" className={cn("h-2.5 w-3.5 rounded-sm border", STAGES[id].solid)} />
+              <Terms>{STAGES[id].label}</Terms>
+            </li>
+          ))}
+        </ul>
       </div>
     </TooltipProvider>
   )

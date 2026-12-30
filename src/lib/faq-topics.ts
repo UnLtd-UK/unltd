@@ -21,7 +21,7 @@ const TOPICS = [
   { order: 4, title: "After you apply", icon: "envelope-open", words: /unsuccessful|outcome|feedback|appeal|reapply/i },
   { order: 3, title: "Getting help", icon: "chats-teardrop", words: /additional needs|barriers|member of staff/i },
   { order: 2, title: "Your application", icon: "note-pencil", words: /application|online form/i },
-  { order: 1, title: "Who and what we fund", icon: "seal-check", words: /eligible|can i apply|legal structure|years|support from unltd/i },
+  { order: 1, title: "Who and what we fund", icon: "target", words: /eligible|can i apply|legal structure|years|support from unltd/i },
   // A question about anything else still shows
   { order: 5, title: "Other questions", icon: "question", words: /(?:)/ },
 ];

@@ -4,6 +4,7 @@
 // The icon is the group's, the same one the comparison table uses.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { ProgrammeCriterion } from "@data/programmes.ts";
+import { TEXT_LINK } from "@lib/actions";
 
 interface Props {
     id: string;
@@ -14,6 +15,13 @@ interface Props {
 }
 
 const { id, heading, icon, rows } = Astro.props;
+
+// Where a criterion that needs explaining is explained, by its label in lower case
+const LEARN_MORE: Record<string, string> = {
+    "you are applying to fund activities that have already been running for more than four years":
+        "/awards#faq-how-do-you-determine-whether-activities-have-been-running-for-four-years-or-more",
+};
+const learnMore = (label: string) => LEARN_MORE[label.trim().toLowerCase().replace(/\s+/g, " ")];
 
 const answerKind = (answer: string) => (/^yes$/i.test(answer) ? "yes" : /^no$/i.test(answer) ? "no" : "text");
 ---
@@ -29,7 +37,15 @@ const answerKind = (answer: string) => (/^yes$/i.test(answer) ? "yes" : /^no$/i.
                 const kind = answerKind(requirement);
                 return (
                     <div class="grid gap-x-8 gap-y-1 px-5 py-3 text-sm/6 @xs:grid-cols-[minmax(0,1fr)_auto]">
-                        <dt>{label}</dt>
+                        <dt>
+                            {label}
+                            {learnMore(label) && (
+                                <a href={learnMore(label)} class="group/more mt-0.5 flex w-fit items-center gap-1.5 font-semibold">
+                                    <span class:list={[TEXT_LINK, "group-hover/more:decoration-4"]}>Learn more</span>
+                                    <PhosphorIcon name="arrow-right" weight="bold" class="shrink-0 text-highlight" />
+                                </a>
+                            )}
+                        </dt>
                         <dd class="font-semibold @xs:max-w-44 @xs:text-right @2xl:max-w-56">
                             {kind === "text" ? (
                                 <span class="text-accent-text">{requirement}</span>

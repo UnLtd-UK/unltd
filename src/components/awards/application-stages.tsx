@@ -1,12 +1,12 @@
 import { ClipboardTextIcon } from "@phosphor-icons/react/dist/ssr/ClipboardText"
 import { EnvelopeOpenIcon } from "@phosphor-icons/react/dist/ssr/EnvelopeOpen"
 import { GavelIcon } from "@phosphor-icons/react/dist/ssr/Gavel"
-import { HandshakeIcon } from "@phosphor-icons/react/dist/ssr/Handshake"
 import { HourglassMediumIcon } from "@phosphor-icons/react/dist/ssr/HourglassMedium"
 import { InfoIcon } from "@phosphor-icons/react/dist/ssr/Info"
 import { ListChecksIcon } from "@phosphor-icons/react/dist/ssr/ListChecks"
 import { NotePencilIcon } from "@phosphor-icons/react/dist/ssr/NotePencil"
 import { SealCheckIcon } from "@phosphor-icons/react/dist/ssr/SealCheck"
+import { TrophyIcon } from "@phosphor-icons/react/dist/ssr/Trophy"
 import { UsersThreeIcon } from "@phosphor-icons/react/dist/ssr/UsersThree"
 import type { Icon } from "@phosphor-icons/react"
 
@@ -23,9 +23,10 @@ const ITEM_ICONS: Record<string, Icon> = {
   meeting: UsersThreeIcon,
   committee: GavelIcon,
   approval: SealCheckIcon,
+  winner: TrophyIcon,
 }
 
-// What happens in one stage of a round: its steps, what comes at the end, and what to expect if an
+// What happens in one stage of a round: its steps, and what to expect if an
 // application doesn't go further.
 export function StageDetails({ step, className }: { step: RoundPhaseStep; className?: string }) {
   return (
@@ -49,15 +50,6 @@ export function StageDetails({ step, className }: { step: RoundPhaseStep; classN
           )
         })}
       </ul>
-      {step.welcome && (
-        <div className="flex gap-2.5 rounded-lg border border-primary/30 bg-secondary/70 px-3 py-2.5">
-          <HandshakeIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-highlight" />
-          <div className="flex flex-col">
-            <span className="text-sm font-medium">{step.welcome.title}</span>
-            <span className="text-xs text-muted-foreground"><Terms>{step.welcome.text}</Terms></span>
-          </div>
-        </div>
-      )}
       {step.ifUnsuccessful && (
         <div className="flex gap-2.5 rounded-lg border bg-card px-3 py-2.5">
           <EnvelopeOpenIcon

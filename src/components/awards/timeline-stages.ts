@@ -2,11 +2,11 @@ import {
   formatShortDate,
   getRoundPhase,
   getRoundStatus,
-  plural,
   type AwardRound,
   type RoundPhaseStep,
 } from "@/lib/awards"
 import { glossaryTerm } from "@/lib/glossary"
+import { statusWords } from "@/lib/site-status"
 import { cn } from "@/lib/utils"
 
 // What both timelines, the full one on the awards page and the compact one in the status bar, draw
@@ -15,10 +15,7 @@ import { cn } from "@/lib/utils"
 
 export function statusText(round: AwardRound) {
   const status = getRoundStatus(round)
-  if (status.state === "open")
-    return status.days ? `Open, ${plural(status.days, "day")} left` : "Closes today"
-  if (status.state === "upcoming")
-    return status.days ? `Opens in ${plural(status.days, "day")}` : "Opens today"
+  if (status.state !== "closed") return statusWords(status.state, status.days)
   return `${status.full ? "It's full, so the Application Stage finished early" : "Closed"}. ${getRoundPhase(round).short}`
 }
 

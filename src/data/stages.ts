@@ -141,10 +141,10 @@ export const stages: Stage[] = [
         phase: "results",
         stage: 4,
         successful: {
-            icon: "handshake",
-            title: "Welcome to the community",
+            icon: "trophy",
+            title: "You are an Award winner",
             subtitle:
-                "Invitation to our welcome workshop and an introduction to your dedicated Support Manager.",
+                "Welcome to the community. Invitation to our welcome workshop and an introduction to your dedicated Support Manager.",
         },
         unsuccessful: {
             icon: "envelope-open",

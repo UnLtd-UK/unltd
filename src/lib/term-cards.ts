@@ -19,6 +19,9 @@ export const TERM_ICONS = {
   "social-venture": "plant",
 } satisfies Record<CardId, string>;
 
+/** A Grant and a Programme are the parts of an Award, so theirs are outlines and the rest are filled in. */
+export const termWeight = (id: CardId) => (id === "grant" || id === "programme" ? "bold" : "fill");
+
 export type CardStage = RoundPhaseStep["id"];
 
 export interface CardRef {

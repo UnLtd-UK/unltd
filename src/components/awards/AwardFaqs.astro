@@ -6,6 +6,7 @@ import { marked } from "marked";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import { ENQUIRIES_EMAIL } from "@lib/enquiries";
 import { faqAnchor, groupFaqs } from "@lib/faq-topics";
+import { CARD_LINK, TEXT_LINK } from "@lib/actions";
 
 interface Props {
     faqs: FaqEntry[];
@@ -17,27 +18,22 @@ const topics = groupFaqs(faqs);
 ---
 
 <section id="faq" aria-labelledby="faq-title" class:list={["flex min-w-0 scroll-mt-6 flex-col gap-6", className]}>
-    <div class="flex flex-col gap-1">
-        <h2 id="faq-title" class="font-heading text-2xl font-bold tracking-tight">Frequently asked questions</h2>
-        <p class="text-sm text-muted-foreground">
-            Can't find your answer? Email <a href={`mailto:${ENQUIRIES_EMAIL}`} class="font-semibold text-foreground underline underline-offset-4 hover:decoration-primary">{ENQUIRIES_EMAIL}</a>
-        </p>
-    </div>
+    <h2 id="faq-title" class="font-heading text-2xl font-bold tracking-tight">Frequently asked questions</h2>
     {topics.map((topic) => (
         <div class="flex flex-col gap-3">
             <h3 class="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight">
                 <PhosphorIcon name={topic.icon} weight="fill" class="size-5 shrink-0 text-highlight" />
                 {topic.title}
             </h3>
-            <div class="divide-y overflow-hidden rounded-xl border bg-card">
+            <div class="flex flex-col gap-2">
                 {topic.faqs.map(({ question, answer }) => (
-                    <details id={faqAnchor(question)} data-faq class="group/faq scroll-mt-24">
-                        <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 text-sm/snug font-semibold transition-colors hover:bg-secondary focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
+                    <details id={faqAnchor(question)} data-faq class="group/faq scroll-mt-24 rounded-xl open:border open:border-border">
+                        <summary class:list={[CARD_LINK, "flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 text-sm/snug font-semibold group-open/faq:-m-px [&::-webkit-details-marker]:hidden"]}>
                             {question}
                             <PhosphorIcon name="caret-down" weight="bold" class="size-4 shrink-0 text-highlight transition-transform duration-200 group-open/faq:rotate-180 motion-reduce:transition-none" />
                         </summary>
                         <div
-                            class="prose prose-sm max-w-prose px-4 pt-1 pb-4 text-muted-foreground prose-a:font-semibold prose-a:text-foreground prose-a:underline-offset-4"
+                            class="prose prose-sm max-w-prose px-4 pt-3 pb-4 text-muted-foreground prose-a:font-semibold prose-a:text-foreground"
                             set:html={marked.parse(answer)}
                         />
                     </details>
@@ -45,6 +41,10 @@ const topics = groupFaqs(faqs);
             </div>
         </div>
     ))}
+    {/* Last, for whoever has looked through them all */}
+    <p class="text-sm text-muted-foreground">
+        Can't find your answer? Email <a href={`mailto:${ENQUIRIES_EMAIL}`} class:list={[TEXT_LINK, "font-semibold text-foreground"]}>{ENQUIRIES_EMAIL}</a>
+    </p>
 </section>
 
 <script>

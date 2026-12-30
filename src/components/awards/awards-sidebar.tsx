@@ -63,9 +63,14 @@ function Video() {
 function InfoSessions({ sessions }: { sessions: InfoSession[] }) {
   const upcoming = upcomingSessions(sessions)
   return (
-    <section aria-labelledby="awards-sessions" className="flex flex-col gap-3">
+    // An amber line goes round it when a link has led here, to say that this is where
+    <section
+      id="awards-sessions"
+      aria-labelledby="awards-sessions-title"
+      className="flex scroll-mt-10 flex-col gap-3 rounded-2xl outline-offset-14 target:outline-2 target:outline-highlight target:outline-solid"
+    >
       <div className="flex flex-col gap-1">
-        <h2 id="awards-sessions" className="scroll-mt-6 font-heading text-lg font-semibold">
+        <h2 id="awards-sessions-title" className="font-heading text-lg font-semibold">
           Information sessions
         </h2>
         <p className="text-sm text-muted-foreground">
@@ -95,7 +100,7 @@ function SessionCard({ session }: { session: InfoSession }) {
     timeZone: "Europe/London",
   })
   return (
-    <article className="flex flex-col gap-2 rounded-xl border bg-card px-4 py-3">
+    <article className="flex flex-col gap-2 rounded-xl border bg-background px-4 py-3">
       <p className="text-xs font-medium text-accent-text">
         <span className="sr-only">{long}. </span>
         <span aria-hidden="true">

@@ -54,6 +54,7 @@ export async function getProgrammeCriteria(): Promise<{ programmes: ProgrammeCri
             title: String(entry.data.title ?? "").trim(),
             entrepreneurCriteria: toCriteria(entry.data.entrepreneur_criteria),
             ventureCriteria: toCriteria(entry.data.venture_criteria),
+            endsAt: entry.data.end_date && !entry.data.runs_indefinitely ? String(entry.data.end_date) : undefined,
           },
         ]
       : [];

@@ -3,7 +3,8 @@
 // It is given the things that can be compared as JSON in `data-columns` (each a
 // title and rows of label and requirement) and which one the sheet is showing in
 // `data-current` (an optional `data-note`, said under the summary, and `data-empty`, what a column without a criterion says; N/A by default). Chips for
-// the others add and take away columns. What matters in a comparison is where the columns differ, so those criteria come first and the
+// the others add and take away columns, in groups: the ones that can be applied for now, the ones that will be, and the
+// past ones, which are folded away until they are asked for. What matters in a comparison is where the columns differ, so those criteria come first and the
 // ones that are the same in every column are folded away. Nothing is compared
 // until a chip is chosen: the markup inside [data-compare-default] shows until then.
 //
@@ -18,8 +19,11 @@
 //   [data-compare-default]   what shows when nothing is being compared
 //   template[data-icon]      the icons used here (check, x, plus, caret-right), rendered by the server
 
+import { PRESS } from "../../../lib/actions";
+import { applyStatus, currentTime, type ApplyWindow } from "../../../lib/site-status";
+
 type Row = { label: string; requirement: string };
-type Column = { slug: string; title: string; rows: Row[] };
+type Column = { slug: string; title: string; rows: Row[]; windows?: ApplyWindow[]; endsAt?: string };
 type Criterion = { label: string; values: string[]; differs: boolean };
 
 /** The width each column of values gets, and the least the criterion beside them needs, in rem. */
@@ -36,9 +40,19 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text?
 };
 
 const chip =
-    "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-left text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
-const chipOff = "border-border bg-foreground/[0.06] text-foreground hover:border-primary/60 hover:bg-foreground/10";
-const chipOn = "border-transparent bg-primary text-primary-foreground hover:bg-primary-hover";
+    `inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-left text-sm font-medium ${PRESS}`;
+const chipOff = "border-border bg-action text-foreground";
+const chipOn = "border-highlight bg-primary text-primary-foreground hover:bg-primary-hover";
+const groupName = "text-sm font-semibold text-muted-foreground";
+
+/** Whether something can be applied for now, will be, or neither. A round that is full is still one that is on. */
+const hasEnded = ({ endsAt }: Column, now: Date) => endsAt !== undefined && now >= new Date(endsAt);
+const whenOf = (column: Column, now: Date) => {
+    const { windows = [] } = column;
+    if (hasEnded(column, now)) return "past";
+    if (windows.some(({ opens, closes }) => now >= new Date(opens) && now <= new Date(closes))) return "open";
+    return applyStatus(windows, now).kind === "upcoming" ? "soon" : "past";
+};
 
 class CriteriaCompare extends HTMLElement {
     #columns: Column[] = [];
@@ -63,17 +77,57 @@ class CriteriaCompare extends HTMLElement {
         // Only the criteria of this one, so there is nothing to compare with
         if (!controls || !this.#columns.some((column) => column.slug === this.#current) || others.length === 0) return;
 
-        for (const column of others) {
+        const now = currentTime();
+        const groups = { open: [] as Column[], soon: [] as Column[], past: [] as Column[] };
+        for (const column of others) groups[whenOf(column, now)].push(column);
+        if (groups.open.length > 0) this.#addGroup("Open now", groups.open);
+        if (groups.soon.length > 0) this.#addGroup("Opening soon", groups.soon);
+        if (groups.past.length > 0) this.#addPast(groups.past);
+        controls.hidden = false;
+        new ResizeObserver(() => this.#fit()).observe(this);
+    }
+
+    #addGroup(name: string, columns: Column[]) {
+        const group = el("div", "flex flex-col gap-2");
+        group.append(el("p", groupName, name), this.#chipsFor(name, columns));
+        this.#chips.append(group);
+    }
+
+    /** The ones that can't be applied for, folded away so that they are only compared with on purpose. */
+    #addPast(columns: Column[]) {
+        const kind = this.dataset.kind ?? "Award";
+        // One that has never been in a round isn't past, unless it is a programme that has ended
+        const now = currentTime();
+        const past = columns.every((column) => (column.windows ?? []).length > 0 || hasEnded(column, now));
+        const name = past ? `Past ${kind}s` : `Past ${kind}s and others with no Round planned`;
+        const details = el("details", "group/past");
+        const summary = el(
+            "summary",
+            `inline-flex cursor-pointer list-none items-center gap-1.5 rounded-lg border border-border bg-action px-3 py-1.5 text-sm font-medium [&::-webkit-details-marker]:hidden ${PRESS}`,
+        );
+        const caret = el("span", "inline-flex text-highlight transition-transform group-open/past:rotate-90 motion-reduce:transition-none");
+        caret.append(this.#icon("caret-right"));
+        summary.append(caret, el("span", "", name));
+        const chips = this.#chipsFor(name, columns);
+        chips.classList.add("pt-3");
+        details.append(summary, chips);
+        this.#chips.append(details);
+    }
+
+    #chipsFor(name: string, columns: Column[]) {
+        const list = el("div", "flex flex-wrap gap-2");
+        list.setAttribute("role", "group");
+        list.setAttribute("aria-label", `Compare with: ${name}`);
+        for (const column of columns) {
             const button = el("button", `${chip} ${chipOff}`);
             button.type = "button";
             button.dataset.slug = column.slug;
             button.setAttribute("aria-pressed", "false");
             button.append(this.#icon("plus"), el("span", "", column.title));
             button.addEventListener("click", () => this.#toggle(column.slug));
-            this.#chips.append(button);
+            list.append(button);
         }
-        controls.hidden = false;
-        new ResizeObserver(() => this.#fit()).observe(this);
+        return list;
     }
 
     /** Puts criteria beside their values only when there is room for both. */

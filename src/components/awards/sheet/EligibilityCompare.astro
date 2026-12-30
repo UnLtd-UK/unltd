@@ -4,32 +4,44 @@
 // slot is shown until something is chosen to compare with. `columns` are the
 // things that can be compared, `current` is the one the sheet is showing, and
 // `note` is said under the comparison's summary, and `empty` is what a column
-// that doesn't have a criterion says in its place (N/A by default).
+// that doesn't have a criterion says in its place (N/A by default). Each is sent
+// with the rounds it can be applied for in, so that the ones that are open or opening
+// can come first and the past ones be folded away, as things stand on the day.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
-import { CARD_LINK } from "@components/awards/sheet-link";
+import { CARD_LINK } from "@lib/actions";
 import type { CompareColumn } from "@lib/criteria-compare";
+import { loadSiteShell } from "@lib/site-shell";
 
 interface Props {
     current: string;
     columns: CompareColumn[];
-    /** What the others are: "another Award". */
-    what: string;
+    /** What they all are. */
+    kind: "Award" | "Grant" | "Programme";
     note?: string;
     empty?: string;
 }
 
-const { current, columns, what, note, empty } = Astro.props;
+const { current, columns, kind, note, empty } = Astro.props;
+
+// Every round, the ones that are over included, to tell a past one from one that has never been in a round
+const { rounds } = (await loadSiteShell(Astro)).status.timeline;
+const data = columns.map(({ awards = [], ...column }) => ({
+    ...column,
+    windows: rounds
+        .filter((round) => round.awardIds.some((id) => awards.includes(id)))
+        .map(({ opens, closes, applicationLimit, applicationsReceived }) => ({ opens, closes, full: applicationLimit > 0 && applicationsReceived >= applicationLimit })),
+}));
 ---
 
-<criteria-compare class="group/cmp block" data-current={current} data-columns={JSON.stringify(columns)} data-note={note} data-empty={empty}>
+<criteria-compare class="group/cmp block" data-current={current} data-columns={JSON.stringify(data)} data-kind={kind} data-note={note} data-empty={empty}>
     <!-- Folded away until it is wanted, so that the criteria come first -->
     <details data-compare-controls hidden class="group/with mb-6">
         <summary class:list={[CARD_LINK, "flex cursor-pointer list-none items-center gap-2.5 px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden"]}>
             <PhosphorIcon name="columns" weight="fill" class="shrink-0 text-lg text-highlight" />
-            <span id="compare-label" class="flex-1">Compare with {what}</span>
+            <span id="compare-label" class="flex-1">Compare with another {kind}</span>
             <PhosphorIcon name="caret-down" weight="bold" class="shrink-0 text-muted-foreground transition-transform group-open/with:rotate-180 motion-reduce:transition-none" />
         </summary>
-        <div data-compare-chips role="group" aria-labelledby="compare-label" class="flex flex-wrap gap-2 pt-3"></div>
+        <div data-compare-chips class="flex flex-col gap-4 pt-4"></div>
     </details>
     <div data-compare-output hidden></div>
     <div data-compare-default><slot /></div>

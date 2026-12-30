@@ -1,7 +1,6 @@
 ---
 // The awards page. It is also what /awards/programmes/<slug>, /awards/grants/<slug>, /awards/rounds/<slug> and
-// /awards/<slug> render behind the expanded sheet, and /awards/eligibility-criteria behind the open
-// comparison, so each always reads as part of this page.
+// /awards/<slug> render behind the open sheet, so each always reads as part of this page.
 import type { Award } from "@data/awards";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 import type { AwardGrant } from "@lib/award-entry";
@@ -11,6 +10,7 @@ import type { AwardsPageData } from "@lib/awards-page";
 import type { PostMention } from "@lib/posts-runtime";
 import { sessionsForProgramme, sortEvents } from "@lib/event-helpers";
 import { grantName, programmeName } from "@lib/names";
+import { CARD_LINK, TEXT_LINK } from "@lib/actions";
 import { catalogueFromCms, termCardData } from "@lib/awards-from-cms";
 import { loadSiteShell } from "@lib/site-shell";
 
@@ -25,8 +25,6 @@ interface Props {
     award?: Award;
     /** Opens this round's sheet. */
     round?: RoundGroup;
-    /** Opens the eligibility comparison, as the old eligibility page's address does. */
-    compare?: boolean;
     /** The grants' and programmes' criteria, which the sheet compares its own with. */
     grantColumns?: CompareColumn[];
     programmeColumns?: CompareColumn[];
@@ -35,7 +33,7 @@ interface Props {
     morePosts?: boolean;
 }
 
-const { awards, data, programme, grant, award, round, compare = false, grantColumns, programmeColumns, posts, morePosts } = Astro.props;
+const { awards, data, programme, grant, award, round, grantColumns, programmeColumns, posts, morePosts } = Astro.props;
 const { faqs, rounds, programmeEvents, welshGovernmentLogo } = data;
 
 const description =
@@ -60,13 +58,12 @@ import AwardsLane from "./award-lanes";
 import { AwardIntro } from "./award-terms";
 import AwardFaqs from "./AwardFaqs.astro";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
-import AwardsCompare from "@components/awards/AwardsCompare.astro";
 import Sheet from "@components/awards/sheet/Sheet.astro";
 ---
 
 <Template
-    name={programme ? programmeName(programme.title) : (grant ? grantName(grant.title) : (award?.name ?? (round ? `${round.round.round} Round` : compare ? "Compare eligibility criteria" : "Awards")))}
-    description={programme?.summary || grant?.subtitle || (award ? `The criteria and support for the ${award.name}.` : compare ? "Every UnLtd Award's eligibility criteria side by side." : description)}
+    name={programme ? programmeName(programme.title) : (grant ? grantName(grant.title) : (award?.name ?? (round ? `${round.round.round} Round` : "Awards")))}
+    description={programme?.summary || grant?.subtitle || (award ? `The criteria and support for the ${award.name}.` : description)}
     rounds={rounds}
     hasSheet
 >
@@ -92,13 +89,13 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
                         </div>
                         <AwardIntro subtitle={subtitle} />
                         <div aria-hidden="true" class="mt-2 flex animate-pulse flex-col gap-2.5 motion-reduce:animate-none">
-                            <div class="h-3.5 w-1/2 rounded bg-foreground/10"></div>
-                            <div class="h-3.5 w-1/2 rounded bg-foreground/10"></div>
-                            <div class="h-3.5 w-3/5 rounded bg-foreground/10"></div>
-                            <div class="mt-3 h-3.5 w-3/4 rounded bg-foreground/10"></div>
-                            <div class="h-3.5 w-2/3 rounded bg-foreground/10"></div>
-                            <div class="mt-3 h-20 w-full rounded-lg bg-foreground/10"></div>
+                            <div class="h-20 w-full rounded-lg bg-foreground/10"></div>
                             <div class="h-14 w-full rounded-lg bg-foreground/10"></div>
+                            <div class="mt-3 h-3.5 w-1/2 rounded bg-foreground/10"></div>
+                            <div class="ml-6 h-3.5 w-1/2 rounded bg-foreground/10"></div>
+                            <div class="ml-6 h-3.5 w-3/5 rounded bg-foreground/10"></div>
+                            <div class="h-3.5 w-3/4 rounded bg-foreground/10"></div>
+                            <div class="h-3.5 w-2/3 rounded bg-foreground/10"></div>
                         </div>
                         <noscript>
                             <ul class="space-y-3">
@@ -114,14 +111,16 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
                         <div class="flex-1 rounded-xl bg-foreground/[0.06]"></div>
                     </div>
                 </div>
-                <div class="flex flex-col items-start gap-4 text-sm">
-                    <a class="underline underline-offset-4" href="/awards/eligibility-criteria" data-compare-trigger>Compare eligibility criteria</a>
+                <div class="text-sm">
                     {data.pastProgrammes.length > 0 && (
-                        <details>
-                            <summary class="cursor-pointer font-medium">Past Programmes</summary>
-                            <ul class="mt-3 space-y-2">
+                        <details class="group/past">
+                            <summary class:list={[CARD_LINK, "flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden"]}>
+                                Past Programmes
+                                <PhosphorIcon name="caret-down" weight="bold" class="size-4 shrink-0 text-highlight transition-transform group-open/past:rotate-180 motion-reduce:transition-none" />
+                            </summary>
+                            <ul class="mt-3 space-y-2 px-4">
                                 {data.pastProgrammes.map((item) => (
-                                    <li><a class="underline underline-offset-4" href={`/awards/programmes/${item.slug}`} data-programme-sheet={item.slug}>{item.title}</a></li>
+                                    <li><a class={TEXT_LINK} href={`/awards/programmes/${item.slug}`} data-programme-sheet={item.slug}>{item.title}</a></li>
                                 ))}
                             </ul>
                         </details>
@@ -133,6 +132,5 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
     </div>
     <div class="awards-theme">
         <Sheet onAwardsPage programme={programme} grant={grant} award={award} round={round} rounds={catalogue.rounds} grantColumns={grantColumns} programmeColumns={programmeColumns} sessions={programme ? sessionsForProgramme(programme.title, programmeEvents) : []} awards={awards} posts={posts} morePosts={morePosts} />
-        <div id="eligibility-criteria"><AwardsCompare awards={awards} open={compare} /></div>
     </div>
 </Template>

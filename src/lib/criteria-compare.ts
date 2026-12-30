@@ -13,6 +13,10 @@ export interface CompareColumn {
   slug: string;
   title: string;
   rows: ProgrammeCriterion[];
+  /** The awards it is applied for through, by slug: itself, or those with this grant or programme. */
+  awards?: string[];
+  /** When a programme ends, if it does. From then on it can't be applied for, whatever its rounds say. */
+  endsAt?: string;
 }
 
 /** A programme with its criteria, as it is compared. */
@@ -21,6 +25,8 @@ export interface ProgrammeCriteria {
   title: string;
   entrepreneurCriteria: ProgrammeCriterion[];
   ventureCriteria: ProgrammeCriterion[];
+  /** When it ends, unless it runs indefinitely or the end isn't known. */
+  endsAt?: string;
 }
 
 /** Each grant's own criteria. */
@@ -37,6 +43,7 @@ export function programmeColumns(programmes: ProgrammeCriteria[]): CompareColumn
   return programmes.map((programme) => ({
     slug: programme.slug,
     title: programmeName(programme.title),
+    endsAt: programme.endsAt,
     rows: [...programme.entrepreneurCriteria, ...programme.ventureCriteria],
   }));
 }
@@ -46,6 +53,14 @@ export function awardColumns(awards: Award[]): CompareColumn[] {
   return awards.map((award) => ({
     slug: award.slug,
     title: award.name,
+    awards: [award.slug],
     rows: [...award.eligibility.entrepreneur, ...award.eligibility.venture, ...award.eligibility.award],
   }));
 }
+
+/** Grants' or programmes' columns, with the awards that have each of them. */
+export const withAwards = (columns: CompareColumn[], awards: Award[], slugOf: (award: Award) => string): CompareColumn[] =>
+  columns.map((column) => ({
+    ...column,
+    awards: awards.filter((award) => slugOf(award) === column.slug).map((award) => award.slug),
+  }));

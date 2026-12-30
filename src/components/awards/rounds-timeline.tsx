@@ -1,11 +1,36 @@
+import { useEffect, useRef, useState } from "react"
+import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots"
+
+import { TEXT_LINK } from "@lib/actions"
 import { getRoundStatus, type RoundGroup } from "@lib/awards"
+import { cn } from "@lib/utils"
 import { AwardsTimeline, type TimelineRound } from "./awards-timeline"
+import { DialogShell } from "./dialog-shell"
+import { ChosenFilters, FilterMenus, type Filter } from "./round-filters"
 import { openRound } from "./sheet-link"
 
-// Every round laid out by date, with its awards. Select a round to see them in the sheet. The bar at the top of
-// every page has a compact version of this (rounds-widget.tsx), which draws its stages the same way
-// (timeline-stages.ts) and opens the same sheet for a round.
-export function RoundsTimeline({ groups, showPast }: { groups: RoundGroup[]; showPast: boolean }) {
+// Every round laid out by date, with its awards, under what filters them. Select a round to see them in the sheet. It
+// can be expanded to fill the screen, since a timeline gains from every bit of width: that is the same timeline again,
+// in a dialog, with the same filters. The bar at the top of every page has a compact version of this
+// (rounds-widget.tsx), which draws its stages the same way (timeline-stages.ts) and opens the same sheet for a round.
+export function RoundsTimeline({
+  groups,
+  shownPast,
+  onShowPast,
+  filters,
+}: {
+  groups: RoundGroup[]
+  /** The past rounds that have been asked for, by id. */
+  shownPast: string[]
+  onShowPast: (ids: string[]) => void
+  filters: Filter[]
+}) {
+  const [expanded, setExpanded] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    if (expanded && !dialog.current?.open) dialog.current?.showModal()
+  }, [expanded])
+
   const all: TimelineRound[] = groups.map(({ round, rows }) => {
     const status = getRoundStatus(round)
     return {
@@ -14,6 +39,52 @@ export function RoundsTimeline({ groups, showPast }: { groups: RoundGroup[]; sho
       past: status.state === "closed" && !status.full,
     }
   })
+  const past = all.filter((entry) => entry.past)
 
-  return <AwardsTimeline rounds={all} showPast={showPast} onSelect={openRound} />
+  const timeline = (onExpand?: () => void) => (
+    <AwardsTimeline
+      rounds={all}
+      shownPast={shownPast}
+      onSelect={openRound}
+      filters={<FilterMenus filters={filters} />}
+      chosen={<ChosenFilters filters={filters} />}
+      onExpand={onExpand}
+      empty={
+        past.length > 0 ? (
+          <>
+            No open or planned Round matches these filters.{" "}
+            <button
+              type="button"
+              onClick={() => onShowPast(past.map(({ round }) => round.roundId))}
+              className={cn(TEXT_LINK, "cursor-pointer font-semibold text-foreground")}
+            >
+              Show the past ones that do
+            </button>
+          </>
+        ) : groups.length === 0 && filters.some(({ chosen }) => chosen.length > 0) ? (
+          "No Round matches these filters. Try another Programme or Grant."
+        ) : (
+          "No Rounds are listed yet. Check back for new dates."
+        )
+      }
+    />
+  )
+
+  return (
+    <>
+      {timeline(() => setExpanded(true))}
+      {expanded && (
+        <DialogShell
+          dialog={dialog}
+          icon={CalendarDotsIcon}
+          label="Timeline"
+          onClose={() => setExpanded(false)}
+          className="h-full max-w-none"
+          bodyClassName="flex-1"
+        >
+          {timeline()}
+        </DialogShell>
+      )}
+    </>
+  )
 }

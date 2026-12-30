@@ -1,14 +1,13 @@
-import { useEffect, useRef, useState, type ReactNode } from "react"
-import { Dialog } from "@base-ui/react/dialog"
+import { useRef, type ReactNode } from "react"
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight"
 import { PathIcon } from "@phosphor-icons/react/dist/ssr/Path"
-import { XIcon } from "@phosphor-icons/react/dist/ssr/X"
 
-import { Button, buttonVariants } from "@/components/ui/button"
 import { Terms } from "@/components/glossary/terms"
 import { cn } from "@/lib/utils"
-import { EXPLAIN, explainTerm } from "@lib/term-cards"
+import { CARD_LINK, TEXT_LINK } from "@lib/actions"
+import { explainTerm } from "@lib/term-cards"
 import { AwardParts } from "./award-terms"
+import { DialogShell } from "./dialog-shell"
 import { STAGES, type StageId } from "./timeline-stages"
 
 // Applying from start to finish, as the person applying goes through it. It is written to be read before
@@ -45,120 +44,79 @@ const STEPS: { title: string; text: string; stage: StageId; extra?: ReactNode }[
 ]
 
 // It opens in a dialog from wherever it's named. (The side drawer is kept for awards, grants, programmes and
-// rounds.)
+// rounds.) A key term in it is explained on a card of its own, which opens over this.
 export function HowApplyingWorks({ className }: { className?: string }) {
-  const [open, setOpen] = useState(false)
-  // A key term is explained on a card of its own, which waits until this has gone
-  const next = useRef<string>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const explain = (event: Event) => {
-      event.preventDefault()
-      event.stopImmediatePropagation()
-      next.current = (event as CustomEvent<string>).detail
-      setOpen(false)
-    }
-    // On its way down, so it is here before it gets to the cards
-    window.addEventListener(EXPLAIN, explain, true)
-    return () => window.removeEventListener(EXPLAIN, explain, true)
-  }, [open])
-
+  const dialog = useRef<HTMLDialogElement>(null)
   return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={setOpen}
-      onOpenChangeComplete={(isOpen) => {
-        if (isOpen || !next.current) return
-        explainTerm(next.current)
-        next.current = null
-      }}
-    >
-      <Dialog.Trigger
+    <>
+      <button
+        type="button"
         id="how-applying-works"
-        className={cn(
-          buttonVariants({ variant: "outline", size: "lg" }),
-          "h-auto w-full cursor-pointer justify-between gap-3 px-5 py-4 text-left whitespace-normal hover:border-primary/60 bg-foreground/5 dark:hover:border-primary/60 hover:bg-foreground/10",
-          className,
-        )}
+        aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+        className={cn(CARD_LINK, "flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left", className)}
       >
         <span className="flex flex-col gap-1">
           <span className="text-base/snug font-semibold">How applying works</span>
-          <span className="text-sm/snug font-normal text-muted-foreground">
-            New here? Start with these five steps
-          </span>
+          <span className="text-sm/snug text-muted-foreground">New here? Start with these five steps</span>
         </span>
-        <PathIcon aria-hidden="true" weight="bold" className="size-5 text-highlight" />
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-card dark:bg-background backdrop-blur-sm transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
-        <Dialog.Viewport className="fixed inset-0 z-50 grid place-items-center overflow-y-auto p-3 sm:p-6">
-          <Dialog.Popup
-            data-slot="dialog-content"
-            className="relative flex w-full max-w-lg flex-col gap-6 rounded-3xl border border-border bg-background p-6 text-foreground shadow-2xl shadow-black/50 outline-none transition duration-200 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 sm:p-8"
+        <PathIcon aria-hidden="true" weight="bold" className="size-5 shrink-0 text-highlight" />
+      </button>
+      <DialogShell
+        dialog={dialog}
+        icon={PathIcon}
+        weight="bold"
+        label="How applying works"
+        address="/awards#how-applying-works"
+        bodyClassName="flex flex-col gap-6"
+      >
+        <h2 className="font-heading text-2xl/tight font-bold tracking-tight text-balance">
+          Five steps, from checking you can apply to getting our decision
+        </h2>
+
+        <ol className="flex flex-col">
+          {STEPS.map(({ title, text, stage, extra }, i) => (
+            <li key={title} className="grid grid-cols-[2.25rem_1fr] gap-x-4">
+              <span className="flex flex-col items-center">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "flex size-9 shrink-0 items-center justify-center rounded-full font-heading text-base font-bold text-foreground",
+                    STAGES[stage].solid,
+                  )}
+                >
+                  {i + 1}
+                </span>
+                {i < STEPS.length - 1 && (
+                  <span aria-hidden="true" className="my-1 w-0.5 flex-1 rounded-full bg-foreground/15" />
+                )}
+              </span>
+              <div className={cn("flex min-w-0 flex-col gap-1", i < STEPS.length - 1 && "pb-6")}>
+                <h3 className="pt-1 font-heading text-lg/snug font-bold">{title}</h3>
+                <p className="text-sm/relaxed text-muted-foreground">
+                  <Terms>{text}</Terms>
+                </p>
+                {extra && <div className="pt-2">{extra}</div>}
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <div className="flex flex-col items-start gap-3 border-t border-border pt-5">
+          <p className="text-sm text-muted-foreground">
+            <Terms>The colours match the Round Stages on the timeline, where you can see the dates.</Terms>
+          </p>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            onClick={() => explainTerm("round-stage")}
+            className={cn(TEXT_LINK, "inline-flex cursor-pointer items-center gap-1.5 text-left text-sm font-semibold")}
           >
-            <Dialog.Close
-              aria-label="Close"
-              className="absolute top-4 right-4 flex size-9 items-center justify-center rounded-full bg-foreground/10 text-foreground outline-none transition-colors hover:bg-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <XIcon aria-hidden="true" weight="bold" className="size-4" />
-            </Dialog.Close>
-
-            <header className="flex flex-col gap-2 pr-12">
-              <Dialog.Title className="font-heading text-3xl font-bold tracking-tight">
-                How applying works
-              </Dialog.Title>
-              <Dialog.Description className="text-base text-muted-foreground">
-                Five steps, from checking you can apply to getting our decision.
-              </Dialog.Description>
-            </header>
-
-            <ol className="flex flex-col">
-              {STEPS.map(({ title, text, stage, extra }, i) => (
-                <li key={title} className="grid grid-cols-[2.25rem_1fr] gap-x-4">
-                  <span className="flex flex-col items-center">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "flex size-9 shrink-0 items-center justify-center rounded-full font-heading text-base font-bold text-foreground",
-                        STAGES[stage].solid,
-                      )}
-                    >
-                      {i + 1}
-                    </span>
-                    {i < STEPS.length - 1 && (
-                      <span aria-hidden="true" className="my-1 w-0.5 flex-1 rounded-full bg-foreground/15" />
-                    )}
-                  </span>
-                  <div className={cn("flex min-w-0 flex-col gap-1", i < STEPS.length - 1 && "pb-6")}>
-                    <h3 className="pt-1 font-heading text-lg/snug font-bold">{title}</h3>
-                    <p className="text-sm/relaxed text-muted-foreground">
-                      <Terms>{text}</Terms>
-                    </p>
-                    {extra && <div className="pt-2">{extra}</div>}
-                  </div>
-                </li>
-              ))}
-            </ol>
-
-            <div className="flex flex-col items-start gap-3 border-t border-border pt-5">
-              <p className="text-sm text-muted-foreground">
-                <Terms>
-                  The colours match the Round Stages on the timeline, where you can see the dates.
-                </Terms>
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => explainTerm("round-stage")}
-              >
-                See what happens in each Round Stage
-                <ArrowRightIcon data-icon="inline-end" aria-hidden="true" weight="bold" />
-              </Button>
-            </div>
-          </Dialog.Popup>
-        </Dialog.Viewport>
-      </Dialog.Portal>
-    </Dialog.Root>
+            Learn more about each Round Stage
+            <ArrowRightIcon aria-hidden="true" weight="bold" className="size-3.5 shrink-0 text-highlight" />
+          </button>
+        </div>
+      </DialogShell>
+    </>
   )
 }

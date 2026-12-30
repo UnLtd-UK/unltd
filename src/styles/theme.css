@@ -31,6 +31,10 @@
     --muted: var(--color-violet-200);
     --secondary: var(--color-violet-200);
 
+    /* What can be pressed, and the same pointed at: see lib/actions.ts. Both let what is under them through. */
+    --action: color-mix(in oklab, var(--color-violet-500) 12%, transparent);
+    --action-hover: color-mix(in oklab, var(--color-violet-500) 24%, transparent);
+
     /* Text, from the strongest to the quietest. All of them pass AA on every surface above. */
     --foreground: var(--color-violet-950);
     --body: var(--color-violet-900);
@@ -45,7 +49,7 @@
        underlines. Amber is too light to read as small text on a light page, so `accent-text` is
        only amber in dark: in light it is the strongest text, and an amber underline or icon marks it. */
     --primary: var(--color-amber-500);
-    --primary-hover: var(--color-amber-400);
+    --primary-hover: var(--color-amber-600);
     --primary-foreground: var(--color-violet-950);
     --highlight: var(--color-amber-600);
     --accent-text: var(--color-violet-950);
@@ -53,8 +57,8 @@
 
     --destructive: var(--color-red-700);
 
-    /* What dims the page behind a dialog */
-    --overlay: color-mix(in oklab, var(--color-violet-950) 45%, transparent);
+    /* What the page is seen through behind anything that opens over it (see page-behind): frosted in light, dimmed in dark */
+    --overlay: color-mix(in oklab, var(--color-violet-50) 55%, transparent);
 
     /* EmDash's image, video, embed and gallery captions default to #666 */
     --emdash-caption-color: var(--muted-foreground);
@@ -69,6 +73,9 @@
     --muted: var(--color-violet-900);
     --secondary: var(--color-violet-900);
 
+    --action: color-mix(in oklab, var(--color-violet-500) 20%, transparent);
+    --action-hover: color-mix(in oklab, var(--color-violet-500) 36%, transparent);
+
     --foreground: var(--color-violet-50);
     --body: var(--color-violet-100);
     --muted-foreground: color-mix(in oklab, var(--color-violet-300), var(--color-violet-200));
@@ -76,13 +83,14 @@
     --border: var(--color-violet-800);
     --input: var(--color-violet-500);
 
+    --primary-hover: var(--color-amber-400);
     --highlight: var(--color-amber-400);
     --accent-text: var(--color-amber-400);
     --ring: var(--color-amber-400);
 
     --destructive: var(--color-red-300);
 
-    --overlay: color-mix(in oklab, var(--color-violet-990) 70%, transparent);
+    --overlay: color-mix(in oklab, var(--color-violet-990) 65%, transparent);
 }
 
 @theme inline {
@@ -109,6 +117,14 @@
     --color-input: var(--input);
     --color-ring: var(--ring);
     --color-overlay: var(--overlay);
+    --color-action: var(--action);
+    --color-action-hover: var(--action-hover);
+}
+
+/* The page behind a drawer, a dialog or the open banner. One look for all of them. */
+@utility page-behind {
+    background-color: var(--overlay);
+    backdrop-filter: blur(6px);
 }
 
 /* The typography plugin's colours, so prose follows the theme without `prose-invert` */
@@ -131,5 +147,16 @@
         --tw-prose-pre-bg: var(--color-violet-950);
         --tw-prose-th-borders: var(--input);
         --tw-prose-td-borders: var(--border);
+
+        /* As TEXT_LINK in lib/actions.ts */
+        :where(a) {
+            text-decoration-color: var(--highlight);
+            text-decoration-thickness: 2px;
+            text-underline-offset: 4px;
+            transition: text-decoration-thickness 0.15s;
+        }
+        :where(a:hover) {
+            text-decoration-thickness: 4px;
+        }
     }
 }

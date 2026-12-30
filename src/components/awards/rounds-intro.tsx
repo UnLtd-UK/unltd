@@ -1,10 +1,12 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight"
 
 import { Terms } from "@/components/glossary/terms"
+import { TEXT_LINK } from "@lib/actions"
 import { explainTerm } from "@lib/term-cards"
+import { cn } from "@lib/utils"
 
 // What a round is, what could catch someone out, and the way to the card that says the rest (term-card.tsx). It
-// heads the timeline's column of rounds, and the list.
+// heads the timeline's column of rounds.
 export function RoundsIntro() {
   return (
     <div className="flex flex-col items-start gap-1">
@@ -20,7 +22,7 @@ export function RoundsIntro() {
         aria-haspopup="dialog"
         aria-label="Learn more about Rounds"
         onClick={() => explainTerm("round")}
-        className="mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-sm text-sm font-semibold underline decoration-foreground/40 underline-offset-4 hover:decoration-primary"
+        className={cn(TEXT_LINK, "mt-1 inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold")}
       >
         Learn more
         <ArrowRightIcon aria-hidden="true" weight="bold" className="size-3.5 text-highlight" />

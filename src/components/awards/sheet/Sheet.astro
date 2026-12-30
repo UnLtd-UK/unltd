@@ -23,7 +23,8 @@ import type { ProgrammeEntry } from "@data/programmes.ts";
 import type { AwardRound, RoundGroup } from "@lib/awards";
 import { grantName, programmeName } from "@lib/names";
 import { currentTime } from "@lib/site-status";
-import { TERM_ICONS } from "@lib/term-cards";
+import { TERM_ICONS, termWeight } from "@lib/term-cards";
+import { BAR, BAR_BUTTON } from "@lib/actions";
 import type { AwardGrant } from "@lib/award-entry";
 import type { CompareColumn } from "@lib/criteria-compare";
 import type { PostMention } from "@lib/posts-runtime";
@@ -71,16 +72,13 @@ const preload = onAwardsPage
 
 const kind = programme ? "programme" : grant ? "grant" : round ? "round" : "award";
 
-// What the bar says is open
+// What the bar says is open. The bar is the same as the one along the top of every dialog (awards/dialog-shell.tsx).
 const KIND_LABELS = [
     { kind: "award", label: "Award", icon: TERM_ICONS.award, show: "group-data-[kind=award]/sheet:flex" },
     { kind: "round", label: "Round", icon: TERM_ICONS.round, show: "group-data-[kind=round]/sheet:flex" },
     { kind: "grant", label: "Grant", icon: TERM_ICONS.grant, show: "group-data-[kind=grant]/sheet:flex" },
     { kind: "programme", label: "Programme", icon: TERM_ICONS.programme, show: "group-data-[kind=programme]/sheet:flex" },
 ];
-
-const button =
-    "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-foreground/[0.06] px-3.5 text-sm font-medium outline-none transition-colors hover:border-primary/60 hover:bg-foreground/10 focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-ring/50";
 ---
 
 <award-sheet data-awards-page={onAwardsPage ? "" : undefined} data-preload={preload.length > 0 ? preload.join(" ") : undefined}>
@@ -99,25 +97,26 @@ const button =
                 <div aria-hidden="true" class="flex h-5 cursor-grab items-end justify-center sm:hidden">
                     <span class="h-1.5 w-12 rounded-full bg-foreground/25"></span>
                 </div>
-                <div class="flex h-15 items-center gap-2 pr-3 pl-5 sm:pl-7">
-                    {KIND_LABELS.map(({ label, icon, show }) => (
+                <div class={BAR}>
+                    {KIND_LABELS.map(({ kind, label, icon, show }) => (
                         <p class:list={["hidden items-center gap-2 font-heading text-base font-bold", show]}>
-                            <PhosphorIcon name={icon} weight="fill" class="text-lg text-highlight" />
+                            <PhosphorIcon name={icon} weight={termWeight(kind)} class="text-lg text-highlight" />
                             {label}
                         </p>
                     ))}
                     <span class="flex-1"></span>
-                    <button type="button" data-action="copy" class={button}>
-                        <PhosphorIcon name="link" weight="bold" />
-                        <span data-copy-label>Copy link</span>
+                    <button type="button" data-action="copy" class:list={[BAR_BUTTON, "group/copy"]}>
+                        <PhosphorIcon name="link" weight="bold" class="group-data-[copied]/copy:hidden" />
+                        <PhosphorIcon name="check" weight="bold" class="hidden group-data-[copied]/copy:block" />
+                        <span data-copy-label class="max-sm:sr-only">Copy link</span>
                     </button>
-                    <button type="button" data-action="expand" aria-pressed="false" class:list={[button, "max-sm:hidden"]}>
+                    <button type="button" data-action="expand" aria-pressed="false" class:list={[BAR_BUTTON, "max-sm:hidden"]}>
                         <PhosphorIcon name="arrows-out-simple" weight="bold" class="group-data-[expanded=true]/sheet:hidden" />
                         <PhosphorIcon name="arrows-in-simple" weight="bold" class="hidden group-data-[expanded=true]/sheet:block" />
                         <span class="group-data-[expanded=true]/sheet:hidden">Expand</span>
                         <span class="hidden group-data-[expanded=true]/sheet:inline">Collapse</span>
                     </button>
-                    <button type="button" data-action="close" class={button}>
+                    <button type="button" data-action="close" class={BAR_BUTTON}>
                         <PhosphorIcon name="x" weight="bold" />
                         <span>Close</span>
                     </button>
@@ -190,17 +189,12 @@ const button =
         translate: 0 0;
         opacity: 1;
     }
-    /* The page behind is blurred, more so behind the dialog, and comes back as the drawer is swiped away (--swipe goes from 0 to 1) */
+    /* The page behind is as it is behind everything that opens over it (page-behind in theme.css), and comes back as the drawer is swiped away (--swipe goes from 0 to 1) */
     award-sheet dialog[data-sheet]::backdrop {
         opacity: 0;
         background: var(--overlay);
-        backdrop-filter: blur(3px);
-        transition:
-            opacity 0.34s ease-out,
-            backdrop-filter 0.34s ease-out;
-    }
-    award-sheet dialog[data-sheet][data-expanded="true"]::backdrop {
-        backdrop-filter: blur(10px);
+        backdrop-filter: blur(6px);
+        transition: opacity 0.34s ease-out;
     }
     award-sheet dialog[data-sheet][open]::backdrop {
         opacity: calc(1 - var(--swipe, 0));
@@ -260,8 +254,8 @@ const button =
             transition-duration: 0.01ms;
         }
     }
-    /* The page behind a modal sheet, or a card that explains a key term, should not scroll */
-    html:has(award-sheet dialog[data-sheet][open], dialog[data-answers][open]) {
+    /* The page behind a modal sheet, or a dialog like the cards that explain the key terms, should not scroll */
+    html:has(award-sheet dialog[data-sheet][open], dialog[data-shell][open]) {
         overflow: hidden;
     }
 </style>
@@ -419,7 +413,7 @@ const button =
         /** Whether an address is this page's, as far as what is behind the sheet goes. */
         #isHere(address: string) {
             const path = pathOf(address);
-            return path === this.#home || (this.hasAttribute("data-awards-page") && ["/awards", "/awards/eligibility-criteria"].includes(path));
+            return path === this.#home || (this.hasAttribute("data-awards-page") && path === "/awards");
         }
 
         // Dragging the bar swipes the drawer away: to the right on a wide screen, down on a narrow one. The expanded
@@ -504,8 +498,8 @@ const button =
             if (!hash || document.getElementById(hash)) return null;
             // One of the "What is a …?" cards
             if (termInHash(location.hash)) return null;
-            // The awards island may not have mounted its section anchors yet.
-            if (["how-applying-works", "our-award-winners", "application-assistance", "awards-sessions"].includes(hash)) return null;
+            // The awards island may not have mounted its section anchors yet, and the comparison of every award has gone
+            if (["eligibility-criteria", "timeline", "how-applying-works", "our-award-winners", "application-assistance", "awards-sessions"].includes(hash)) return null;
             const kinds = Object.keys(KINDS) as Kind[];
             for (const kind of kinds) {
                 const prefix = KINDS[kind].hash;
@@ -739,6 +733,7 @@ const button =
 
         async #copyLink() {
             const label = this.querySelector<HTMLElement>("[data-copy-label]")!;
+            const button = label.closest("button")!;
             const status = this.querySelector<HTMLElement>("[data-status]")!;
             let message = "Link copied";
             try {
@@ -748,10 +743,13 @@ const button =
                 message = "Could not copy the link";
             }
             label.textContent = message;
+            // A phone only has room for the icon, so that says it too
+            button.toggleAttribute("data-copied", message === "Link copied");
             status.textContent = message;
             clearTimeout(this.#copyTimer);
             this.#copyTimer = window.setTimeout(() => {
                 label.textContent = "Copy link";
+                button.removeAttribute("data-copied");
                 status.textContent = "";
             }, 2000);
         }

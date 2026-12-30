@@ -2,11 +2,12 @@
 // What an award is made of, as the awards page explains it: a grant and a programme, joined by a plus (Pair in
 // award-terms.tsx). Here they are this award's own, and each opens in its place.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
-import { CARD_LINK } from "@components/awards/sheet-link";
+import { CARD_LINK } from "@lib/actions";
 import type { Award } from "@data/awards";
 import { accentFor } from "@lib/accent";
 import { formatMoney } from "@lib/awards";
 import { grantName, programmeName } from "@lib/names";
+import { TERM_ICONS, termWeight } from "@lib/term-cards";
 
 interface Props {
     award: Award;
@@ -20,6 +21,7 @@ const parts = [
         sheet: { "data-grant-sheet": award.grantSlug },
         name: grantName(award.grantTitle),
         gives: award.grant > 0 ? `Up to ${formatMoney(award.grant)} you don't pay back` : "Money you don't pay back",
+        icon: TERM_ICONS.grant,
         colour: undefined,
     },
     programme.slug && {
@@ -27,6 +29,7 @@ const parts = [
         sheet: { "data-programme-sheet": programme.slug },
         name: programmeName(programme.name),
         gives: programmeServices.length > 1 ? `${programmeServices.length} support services` : "Access to support services",
+        icon: TERM_ICONS.programme,
         colour: accentFor(programme.colour)[400],
     },
 ].filter((part) => !!part);
@@ -48,10 +51,11 @@ const parts = [
                             ]}
                         >
                             <span
-                                class:list={["font-heading text-base/tight font-bold text-balance", part.colour && "border-l-3 pl-2.5"]}
+                                class:list={["flex items-start gap-2 font-heading text-base/tight font-bold", part.colour && "border-l-3 pl-2.5"]}
                                 style={part.colour && `border-color: ${part.colour}`}
                             >
-                                {part.name}
+                                <PhosphorIcon name={part.icon} weight={termWeight("grant")} class="shrink-0 text-lg text-highlight" />
+                                <span class="min-w-0 text-balance">{part.name}</span>
                             </span>
                             <span class="text-sm/snug text-pretty text-muted-foreground">{part.gives}</span>
                         </a>

@@ -59,6 +59,18 @@
         color: var(--foreground);
         background: var(--secondary);
     }
+    /* The link in the small print, as TEXT_LINK in lib/actions.ts */
+    p a {
+        padding: 0;
+        font-size: inherit;
+        color: var(--foreground);
+        text-decoration: underline 2px var(--highlight);
+        text-underline-offset: 4px;
+        &:hover {
+            background: none;
+            text-decoration-thickness: 4px;
+        }
+    }
 }
 
 .awards-theme dialog {
@@ -66,18 +78,6 @@
     color: var(--foreground);
     border-color: var(--border);
 
-    &[data-compare] {
-        border-radius: 1.5rem;
-
-        [data-action] {
-            background: var(--card);
-            border-radius: 9999px;
-            font-size: 0.875rem;
-            &:hover {
-                background: var(--secondary);
-            }
-        }
-    }
     .prose {
         font-size: 0.9375rem;
     }

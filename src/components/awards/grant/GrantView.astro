@@ -16,7 +16,7 @@ import { TERM_ICONS } from "@lib/term-cards";
 import { formatMoney } from "@lib/awards";
 import { grantName } from "@lib/names";
 import type { AwardGrant } from "@lib/award-entry";
-import type { CompareColumn } from "@lib/criteria-compare";
+import { withAwards, type CompareColumn } from "@lib/criteria-compare";
 
 interface Props {
     grant: AwardGrant;
@@ -95,7 +95,7 @@ const tabs = [
     <SheetPanel id="eligibility">
         {
             criteria.length > 0 ? (
-                <EligibilityCompare current={grant.slug} columns={columns} what="another Grant">
+                <EligibilityCompare current={grant.slug} columns={withAwards(columns, allAwards, (award) => award.grantSlug)} kind="Grant">
                     <p class="mb-5 text-sm/6 text-muted-foreground">
                         These are the starting point for every Award with this Grant. A Programme or an individual
                         Award can change some of them.

@@ -140,7 +140,7 @@ export function StartApplication({
                   href={round.route!.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex cursor-pointer items-center gap-3 rounded-xl bg-primary px-3 py-2.5 text-primary-foreground outline-none transition-colors data-highlighted:bg-primary-hover data-highlighted:ring-2 data-highlighted:ring-border"
+                  className="flex cursor-pointer items-center gap-3 rounded-xl bg-primary px-3 py-2.5 text-primary-foreground outline-none transition-colors data-highlighted:bg-primary-hover data-highlighted:ring-2 data-highlighted:ring-highlight data-highlighted:ring-offset-2 data-highlighted:ring-offset-card"
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="font-heading text-sm leading-snug font-bold">

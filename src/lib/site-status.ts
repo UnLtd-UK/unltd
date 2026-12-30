@@ -70,8 +70,8 @@ export interface RoundStatusItem {
   urgency: Urgency;
   /** A short phrase, for example "closes tomorrow". */
   when: string;
-  /** How far off it is, for example "closes in 3 days"; for the bar, beside a tile that has the date. */
-  relative: string;
+  /** The same as the timelines say it, for example "Open, 3 days left". */
+  status: string;
   /** Days from today to when it opens and closes, for drawing it on the timeline. */
   startDay: number;
   endDay: number;
@@ -106,11 +106,10 @@ export function dateParts(value: Date | string): { weekday: string; day: string;
 
 export const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-function relativeText(state: "open" | "upcoming", days: number) {
-  const verb = state === "open" ? "closes" : "opens";
-  if (days <= 0) return `${verb} today`;
-  if (days === 1) return `${verb} tomorrow`;
-  return `${verb} in ${days} days`;
+/** Where a round that isn't over has got to: "Open, 21 days left". The timelines and the bar all say it this way. */
+export function statusWords(state: "open" | "upcoming", days: number) {
+  if (days <= 0) return state === "open" ? "Closes today" : "Opens today";
+  return state === "open" ? `Open, ${plural(days, "day")} left` : `Opens in ${plural(days, "day")}`;
 }
 
 function whenText(state: "open" | "upcoming", days: number, date: string) {
@@ -250,7 +249,7 @@ export function roundStatusItems(rounds: StatusRound[], now: Date = currentTime(
       left,
       urgency,
       when: whenText(state, days, state === "open" ? round.closes : round.opens),
-      relative: relativeText(state, days),
+      status: statusWords(state, days),
       startDay,
       endDay,
     });

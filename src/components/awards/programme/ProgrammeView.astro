@@ -11,13 +11,13 @@ import EligibilityCompare from "@components/awards/sheet/EligibilityCompare.astr
 import AwardLink from "@components/awards/sheet/AwardLink.astro";
 import SheetPanel from "@components/awards/sheet/SheetPanel.astro";
 import { TERM_ICONS } from "@lib/term-cards";
-import { CARD_LINK } from "@components/awards/sheet-link";
+import { CARD_LINK, TEXT_LINK } from "@lib/actions";
 import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import DateTile from "@components/awards/programme/DateTile.astro";
 import type { Award } from "@data/awards";
 import type { Event } from "@data/eventCollections";
 import type { ProgrammeEntry } from "@data/programmes.ts";
-import type { CompareColumn } from "@lib/criteria-compare";
+import { withAwards, type CompareColumn } from "@lib/criteria-compare";
 import { programmeName } from "@lib/names";
 import { currentTime } from "@lib/site-status";
 import type { PostMention } from "@lib/posts-runtime";
@@ -73,11 +73,11 @@ const tabs = [
     { id: "about", label: "About" },
     ...(awards.length > 0 ? [{ id: "awards", label: "Awards", count: awards.length }] : []),
     { id: "support", label: "Support" },
-    { id: "eligibility", label: "Eligibility criteria" },
+    { id: "eligibility", label: "Eligibility" },
     // Only when a session is booked: there is nothing to say otherwise
     ...(events.length > 0 ? [{ id: "sessions", label: "Sessions", count: events.length, countLabel: "upcoming" }] : []),
     // Likewise only when a post names the programme
-    ...(posts.length > 0 ? [{ id: "posts", label: "Blog posts", count: posts.length, countLabel: morePosts ? "or more mention this Programme" : "mention this Programme" }] : []),
+    ...(posts.length > 0 ? [{ id: "posts", label: "Blog posts" }] : []),
 ];
 
 const time = (date: Date) => date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -119,7 +119,6 @@ const progress = !startsAt
 const hasDates = startsAt !== null || endsAt !== null || programme.runs.indefinitely;
 const hasDurations = services.some((service) => service.duration);
 const empty = "text-muted-foreground";
-const link = "underline decoration-primary/60 underline-offset-4 hover:text-foreground";
 const comingSoon = {
     about: "More about this Programme is coming soon.",
     support: "The support this Programme offers is coming soon.",
@@ -227,7 +226,7 @@ const comingSoon = {
                     <a
                         href={`/awards/programmes/${FUNDER_PROGRAMME}`}
                         data-programme-sheet={FUNDER_PROGRAMME}
-                        class={link}
+                        class:list={[TEXT_LINK, "text-foreground"]}
                     >
                         Millennium Awards Trust
                     </a>
@@ -326,8 +325,8 @@ const comingSoon = {
     <SheetPanel id="eligibility">
         <EligibilityCompare
             current={programme.slug}
-            columns={columns}
-            what="another Programme"
+            columns={withAwards(columns, allAwards, (award) => award.programme.slug)}
+            kind="Programme"
             note={eligibilityNote}
             empty="Set by the Grant"
         >
@@ -401,18 +400,18 @@ const comingSoon = {
                 <p class="mt-1 text-sm/6 text-muted-foreground">
                     Blog posts that mention the {programmeName(title)}, newest first.
                 </p>
-                <ul class="mt-6 divide-y border-y">
+                <ul class="mt-6 flex flex-col gap-2">
                     {posts.map((post) => (
                         <li>
                             <a
                                 href={`/blog/${post.slug}`}
-                                class="group -mx-3 flex flex-wrap gap-x-6 gap-y-1 rounded-lg px-3 py-4 transition-colors hover:bg-foreground/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                                class:list={[CARD_LINK, "flex flex-wrap gap-x-6 gap-y-1 px-4 py-3"]}
                             >
                                 <time datetime={post.date} class="w-28 shrink-0 pt-0.5 text-sm/6 text-muted-foreground tabular-nums">
                                     {formatShortDate(post.date)}
                                 </time>
                                 <span class="min-w-0 flex-1 basis-64">
-                                    <span class="block text-base/6 font-bold text-foreground group-hover:underline group-hover:decoration-highlight group-hover:underline-offset-4">
+                                    <span class="block text-base/6 font-bold text-foreground">
                                         {post.title}
                                     </span>
                                     {post.subtitle && <span class="mt-1 block text-sm/6 text-muted-foreground">{post.subtitle}</span>}
@@ -421,7 +420,7 @@ const comingSoon = {
                         </li>
                     ))}
                 </ul>
-                {morePosts && <p class="mt-4 text-sm/6 text-muted-foreground">There are more. <a href="/blog" class="font-semibold text-accent-text underline underline-offset-4">Browse the blog</a> to find them.</p>}
+                {morePosts && <p class="mt-4 text-sm/6 text-muted-foreground">There are more. <a href="/blog" class:list={[TEXT_LINK, "font-semibold text-foreground"]}>Browse the blog</a> to find them.</p>}
             </SheetPanel>
         )
     }

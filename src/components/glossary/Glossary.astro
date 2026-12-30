@@ -69,15 +69,17 @@ import { GLOSSARY, definitionId } from "@lib/glossary";
         text-decoration: underline;
         text-decoration-color: var(--highlight);
         text-underline-offset: 0.25em;
+        transition: text-decoration-thickness 0.15s;
     }
     .glossary-tip a[hidden] {
         display: none;
     }
     .glossary-tip a::after {
         content: " →" / "";
+        color: var(--highlight);
     }
     .glossary-tip a:hover {
-        text-decoration-thickness: 2px;
+        text-decoration-thickness: 3px;
     }
     .glossary-tip a:focus-visible {
         outline: 2px solid currentColor;

@@ -6,8 +6,13 @@ interface Offering {
   name: string
 }
 
+/** A programme brings its own colour, a CSS one, which marks what is that programme's. */
+interface ProgrammeOffering extends Offering {
+  colour?: string
+}
+
 export interface Award extends Offering {
-  programme: Offering
+  programme: ProgrammeOffering
   grant: Offering
   minimum: number
   maximum: number
@@ -149,9 +154,8 @@ export interface RoundPhaseStep {
   // Where a round is in this stage, said when it's the one it has reached.
   summary: string
   items: { id: string; title: string; text: string }[]
-  // What an applicant can expect if they don't go any further, or what they get at the end.
+  // What an applicant can expect if they don't go any further.
   ifUnsuccessful?: string
-  welcome?: { title: string; text: string }
 }
 
 // The stages every round goes through, in order. This is the same for every round, so it's
@@ -222,11 +226,12 @@ export const ROUND_PHASES: RoundPhaseStep[] = [
         title: "Award approval",
         text: "Receive your Award amount, approved budget and details on how to accept our offer.",
       },
+      {
+        id: "winner",
+        title: "You are an Award winner",
+        text: "Welcome to the community. You get an invitation to our welcome workshop and an introduction to your dedicated Support Manager.",
+      },
     ],
-    welcome: {
-      title: "Welcome to the community",
-      text: "Invitation to our welcome workshop and an introduction to your dedicated Support Manager.",
-    },
     ifUnsuccessful:
       "Receive our decision and feedback on your venture highlighting strengths, suggestions for improvement and links to other funding and support available.",
   },
