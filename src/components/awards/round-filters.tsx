@@ -1,4 +1,5 @@
 import { Menu } from "@base-ui/react/menu"
+import type { Icon } from "@phosphor-icons/react"
 import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown"
 import { CheckIcon } from "@phosphor-icons/react/dist/ssr/Check"
 import { XIcon } from "@phosphor-icons/react/dist/ssr/X"
@@ -23,6 +24,8 @@ export interface Filter {
   label: string
   /** What it says beside the count once something is, such as "Programmes". */
   name: string
+  /** The one that stands for what it filters (TERM_ICONS in lib/term-cards.ts), drawn as an outline like the other buttons' in its row. */
+  icon: Icon
   options: FilterOption[]
   chosen: string[]
   onChange: (chosen: string[]) => void
@@ -33,10 +36,11 @@ const tinted = (colour?: string) => (colour ? ({ "--tint": colour } as React.CSS
 // Several can be ticked at once, and it stays open while they are
 function FilterMenu({ filter }: { filter: Filter }) {
   const container = usePortalContainer()
-  const { label, name, options, chosen, onChange } = filter
+  const { label, name, icon: FilterIcon, options, chosen, onChange } = filter
   return (
     <Menu.Root>
       <Menu.Trigger render={<Button type="button" variant="outline" size="sm" className="group/filter" />}>
+        <FilterIcon data-icon="inline-start" aria-hidden="true" />
         {chosen.length > 0 ? name : label}
         {chosen.length > 0 && (
           <span className="flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[11px] font-bold text-primary-foreground tabular-nums">

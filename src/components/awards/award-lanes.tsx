@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react"
+import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots"
+import { CoinsIcon } from "@phosphor-icons/react/dist/ssr/Coins"
+import { HandshakeIcon } from "@phosphor-icons/react/dist/ssr/Handshake"
 import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 
 import {
@@ -123,6 +126,7 @@ export default function AwardsPage({
       id: "programme",
       label: "All Programmes",
       name: "Programmes",
+      icon: HandshakeIcon,
       options: unique(
         choices.map(({ programme: { id, name, colour } }) => ({ value: id, label: programmeName(name), colour })),
       ),
@@ -133,6 +137,7 @@ export default function AwardsPage({
       id: "grant",
       label: "All Grants",
       name: "Grants",
+      icon: CoinsIcon,
       options: unique(choices.map(({ grant: { id, name } }) => ({ value: id, label: grantName(name) }))),
       chosen: grants,
       onChange: setGrants,
@@ -141,6 +146,7 @@ export default function AwardsPage({
       id: "past",
       label: "Past Rounds",
       name: "Past Rounds",
+      icon: CalendarDotsIcon,
       // The latest first
       options: everything.pastRounds.map(({ round }) => ({
         value: round.roundId,
