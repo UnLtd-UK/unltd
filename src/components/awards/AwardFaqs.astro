@@ -67,7 +67,11 @@ const topics = groupFaqs(faqs);
     });
 
     show();
-    window.addEventListener("hashchange", show);
+    // Closing a drawer goes back from its address to this page's, which may still end in a question. That is no reason to go
+    // to it: the page stays where it was. Only a change of the part after the # alone is.
+    window.addEventListener("hashchange", (event) => {
+        if (new URL(event.oldURL).pathname === location.pathname) show();
+    });
     // The questions sit under the timeline, which moves them when it takes the place of its outline
     window.addEventListener("awards:timeline-ready", () => requestAnimationFrame(show), { once: true });
 </script>

@@ -13,6 +13,7 @@ import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import type { Award } from "@data/awards";
 import SheetPanel from "@components/awards/sheet/SheetPanel.astro";
 import { TERM_ICONS } from "@lib/term-cards";
+import BeforeYouApply from "@components/awards/sheet/BeforeYouApply.astro";
 import AwardPair from "@components/awards/award/AwardPair.astro";
 import RoundLink from "@components/awards/sheet/RoundLink.astro";
 import type { AwardRound } from "@lib/awards";
@@ -100,6 +101,7 @@ const tabs = [
                     </section>
                 )
             }
+            <BeforeYouApply grantSlug={award.grantSlug} />
             {uses.length === 0 && award.programmeServices.length === 0 && <p class="text-muted-foreground">More about this Award is coming soon.</p>}
         </div>
     </SheetPanel>

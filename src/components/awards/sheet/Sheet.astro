@@ -1,28 +1,25 @@
 ---
-// The drawer for a programme, a grant, an award or a round, on every page. It has two views. It opens in the
+// The drawer for a programme, a grant or an award, on every page. It has two views. It opens in the
 // narrow one, a panel that floats in from the right, clear of the screen's edges (from the bottom on a phone).
 // Expanded, it is a dialog about as wide as the page's own content, with the page blurred behind it. Either way
 // a phone's can be swiped away, and so can the narrow view (see the script). It is the template for all of them,
 // and what differs between them is in `KINDS` in the script below. A link marked data-programme-sheet,
-// data-grant-sheet, data-award-sheet or data-round-sheet opens it over the page it is on (the content is fetched
-// from /programme-sheet/<slug>, /grant-sheet/<slug>, /award-sheet/<slug> or /round-sheet/<slug>). The timelines
-// have no links to press, so they ask for a round with an "award-sheet:open" event on the window instead.
+// data-grant-sheet or data-award-sheet opens it over the page it is on (the content is fetched from
+// /programme-sheet/<slug>, /grant-sheet/<slug> or /award-sheet/<slug>). A round has no drawer, as the timeline says
+// everything about it. A link to one (data-round-link) closes this and goes to it there.
 //
 // While it is open the address is that of what it shows, whichever page is behind it: /awards/<slug>,
-// /awards/programmes/<slug>, /awards/grants/<slug> or /awards/rounds/<slug>, with ?view=full while it is
-// expanded. So a link that is copied or shared always opens over the awards page, in the narrow view unless it
+// /awards/programmes/<slug> or /awards/grants/<slug>, with ?view=full while it is expanded. So a link that is copied or shared always opens over the awards page, in the narrow view unless it
 // says otherwise. The older addresses with a # (/awards#<slug>, /awards#programmes/<slug>) still open it.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import AwardView from "@components/awards/award/AwardView.astro";
 import GrantView from "@components/awards/grant/GrantView.astro";
-import RoundView from "@components/awards/round/RoundView.astro";
 import ProgrammeView from "@components/awards/programme/ProgrammeView.astro";
 import type { Award } from "@data/awards";
 import type { Event } from "@data/eventCollections";
 import type { ProgrammeEntry } from "@data/programmes.ts";
-import type { AwardRound, RoundGroup } from "@lib/awards";
+import type { AwardRound } from "@lib/awards";
 import { grantName, programmeName } from "@lib/names";
-import { currentTime } from "@lib/site-status";
 import { TERM_ICONS, termWeight } from "@lib/term-cards";
 import { BAR, BAR_BUTTON, ICON_LINK, ICON_LINK_ARROW, ICON_LINK_TEXT } from "@lib/actions";
 import { cn } from "@lib/utils";
@@ -39,8 +36,7 @@ interface Props {
     grant?: AwardGrant;
     /** Or the award. */
     award?: Award;
-    /** Or the round. Every round is there too, for when an award can be applied for and an eligibility check can start. */
-    round?: RoundGroup;
+    /** Every round, for when an award can be applied for. */
     rounds?: AwardRound[];
     /** The grants' and programmes' criteria, which a sheet compares its own with. */
     grantColumns?: CompareColumn[];
@@ -54,16 +50,14 @@ interface Props {
     morePosts?: boolean;
 }
 
-const { onAwardsPage = false, programme, grant, award, round, rounds = [], grantColumns = [], programmeColumns = [], sessions = [], awards = [], posts = [], morePosts = false } = Astro.props;
-const landed = programme ?? grant ?? award ?? round;
+const { onAwardsPage = false, programme, grant, award, rounds = [], grantColumns = [], programmeColumns = [], sessions = [], awards = [], posts = [], morePosts = false } = Astro.props;
+const landed = programme ?? grant ?? award;
 
 // On the awards page, what can be opened from it, which the script fetches once the page has loaded so that it is there
-// by the time it is wanted: the rounds that aren't over, then the awards and what each is made of
-const now = currentTime();
+// by the time it is wanted: the awards and what each is made of
 const preload = onAwardsPage
     ? [
           ...new Set([
-              ...rounds.filter((item) => new Date(item.stages.result.closes) > now).map((item) => `round/${item.slug}`),
               ...awards.map((item) => `award/${item.slug}`),
               ...awards.map((item) => `grant/${item.grantSlug}`),
               ...awards.map((item) => `programme/${item.programme.slug}`),
@@ -71,12 +65,11 @@ const preload = onAwardsPage
       ]
     : [];
 
-const kind = programme ? "programme" : grant ? "grant" : round ? "round" : "award";
+const kind = programme ? "programme" : grant ? "grant" : "award";
 
 // What the bar says is open. The bar is the same as the one along the top of every dialog (awards/dialog-shell.tsx).
 const KIND_LABELS = [
     { kind: "award", label: "Award", icon: TERM_ICONS.award, show: "group-data-[kind=award]/sheet:flex" },
-    { kind: "round", label: "Round", icon: TERM_ICONS.round, show: "group-data-[kind=round]/sheet:flex" },
     { kind: "grant", label: "Grant", icon: TERM_ICONS.grant, show: "group-data-[kind=grant]/sheet:flex" },
     { kind: "programme", label: "Programme", icon: TERM_ICONS.programme, show: "group-data-[kind=programme]/sheet:flex" },
 ];
@@ -88,13 +81,13 @@ const KIND_LABELS = [
         data-landed={landed ? "" : undefined}
         data-expanded="false"
         data-kind={kind}
-        aria-label={programme ? programmeName(programme.title) : grant ? grantName(grant.title) : round ? `${round.round.round} Round` : (award?.name ?? "Award")}
+        aria-label={programme ? programmeName(programme.title) : grant ? grantName(grant.title) : (award?.name ?? "Award")}
         class="group/sheet fixed m-0 max-h-none max-w-none overflow-hidden border border-border p-0 shadow-2xl shadow-black/50 max-sm:border-b-0"
     >
         <p role="status" class="sr-only" data-status></p>
         <div data-scroller tabindex="-1" class="@container h-full overflow-y-auto overscroll-contain outline-none">
             <!-- Sits over the top of the content, which scrolls beneath it. Dragging it swipes the drawer away. -->
-            <div data-drag class="sticky top-0 z-20 -mb-15 touch-none border-b border-border bg-background/85 backdrop-blur-md max-sm:-mb-20">
+            <div data-drag class="sticky top-0 z-20 -mb-15 touch-none border-b backdrop-blur-md max-sm:-mb-20">
                 <div aria-hidden="true" class="flex h-5 cursor-grab items-end justify-center sm:hidden">
                     <span class="h-1.5 w-12 rounded-full bg-foreground/25"></span>
                 </div>
@@ -134,7 +127,6 @@ const KIND_LABELS = [
                 {programme && <ProgrammeView programme={programme} sessions={sessions} awards={awards} columns={programmeColumns} posts={posts} morePosts={morePosts} />}
                 {grant && <GrantView grant={grant} columns={grantColumns} awards={awards} />}
                 {award && <AwardView award={award} awards={awards} rounds={rounds} />}
-                {round && <RoundView group={round} rounds={rounds} />}
             </div>
         </div>
     </dialog>
@@ -196,6 +188,28 @@ const KIND_LABELS = [
     award-sheet dialog[data-sheet][open] {
         translate: 0 0;
         opacity: 1;
+    }
+    /* A programme's drawer is in the programme's own colour (--programme, from the script): its edge and its bar here, and its heading in SheetLayout.
+       What can be pressed on it is a stronger shade of the same, as violet over another colour goes muddy. */
+    award-sheet dialog[data-sheet] {
+        border-color: var(--programme, var(--border));
+    }
+    award-sheet [data-drag] {
+        border-color: var(--programme, var(--border));
+        background: color-mix(in oklab, var(--programme-fill, var(--background)) 88%, transparent);
+    }
+    award-sheet dialog[data-sheet][style*="--programme"] {
+        --programme-fill: color-mix(in oklab, var(--programme) 30%, var(--background));
+    }
+    award-sheet dialog[style*="--programme"] :is([data-drag], [data-programme-fill]) {
+        --action: color-mix(in oklab, var(--programme) 28%, transparent);
+        --action-hover: color-mix(in oklab, var(--programme) 50%, transparent);
+        --border: var(--programme);
+    }
+    /* Less of it on a dark page, where it makes the box lighter and so the quiet words on it harder to read */
+    .dark award-sheet dialog[style*="--programme"] :is([data-drag], [data-programme-fill]) {
+        --action: color-mix(in oklab, var(--programme) 14%, transparent);
+        --action-hover: color-mix(in oklab, var(--programme) 26%, transparent);
     }
     /* The page behind is as it is behind everything that opens over it (page-behind in theme.css), and comes back as the drawer is swiped away (--swipe goes from 0 to 1) */
     award-sheet dialog[data-sheet]::backdrop {
@@ -275,7 +289,7 @@ const KIND_LABELS = [
     let compareLoaded: Promise<unknown> | undefined;
     const loadCompare = () => (compareLoaded ??= import("./compare.ts"));
 
-    type Kind = "programme" | "grant" | "award" | "round";
+    type Kind = "programme" | "grant" | "award";
     /** `scroll` is how far down it had been read, when it is being gone back to. */
     type Ref = { kind: Kind; slug: string; tab?: string; scroll?: number };
 
@@ -291,7 +305,6 @@ const KIND_LABELS = [
         programme: { trigger: "programmeSheet", fragment: "/programme-sheet/", page: "/awards/programmes/", hash: "programmes/", name: "Programme" },
         grant: { trigger: "grantSheet", fragment: "/grant-sheet/", page: "/awards/grants/", hash: "grants/", name: "Grant" },
         award: { trigger: "awardSheet", fragment: "/award-sheet/", page: "/awards/", hash: "", name: "Award" },
-        round: { trigger: "roundSheet", fragment: "/round-sheet/", page: "/awards/rounds/", hash: "rounds/", name: "Round" },
     };
 
     const SKELETON = `<div class="animate-pulse space-y-4 px-5 pt-25 pb-12 sm:px-7 @4xl:px-10" aria-hidden="true">
@@ -353,15 +366,6 @@ const KIND_LABELS = [
             this.addEventListener("keydown", (event) => this.#onTabKey(event));
             this.#initSwipe();
             document.addEventListener("click", (event) => this.#onTrigger(event));
-            // The timelines, which draw their own rounds, ask for one this way
-            window.addEventListener("award-sheet:open", (event) => {
-                const { kind, slug } = (event as CustomEvent<Ref>).detail ?? {};
-                if (kind in KINDS && slug) this.#show({ kind, slug });
-            });
-            window.addEventListener("award-sheet:preload", (event) => {
-                const { kind, slug } = (event as CustomEvent<Ref>).detail ?? {};
-                if (kind in KINDS && slug) void this.#load({ kind, slug });
-            });
             this.#preloadWhenIdle();
             // Fetched as soon as a link is pointed at, so the sheet is usually ready by the time it is clicked
             for (const type of ["pointerover", "focusin"]) {
@@ -376,6 +380,8 @@ const KIND_LABELS = [
             }
             window.addEventListener("popstate", () => {
                 const state = history.state as SheetState | null;
+                // Back on the page, which is to be as it was if it is loaded again
+                if (!state?.sheet) requestAnimationFrame(() => (history.scrollRestoration = "auto"));
                 // Closing went back past every item opened since the page, so the entry reached is not to be opened
                 if (this.#leaving) {
                     this.#leaving = false;
@@ -396,7 +402,7 @@ const KIND_LABELS = [
                 else this.#hide();
             });
 
-            // Opened directly at /awards/programmes/<slug>, /awards/grants/<slug> or /awards/rounds/<slug>: the server rendered it in the sheet, to be slid in
+            // Opened directly at /awards/programmes/<slug>, /awards/grants/<slug> or /awards/<slug>: the server rendered it in the sheet, to be slid in
             const view = this.#body.querySelector<HTMLElement>("[data-sheet-view]");
             if (view && this.#dialog.hasAttribute("data-landed")) {
                 const ref = { kind: (view.dataset.kind ?? "programme") as Kind, slug: view.dataset.slug ?? "" };
@@ -418,7 +424,7 @@ const KIND_LABELS = [
                 return;
             }
 
-            // Opened at /awards#<slug>, /awards#programmes/<slug>, /awards#grants/<slug> or /awards#rounds/<slug>
+            // Opened at /awards#<slug>, /awards#programmes/<slug> or /awards#grants/<slug>
             const ref = this.#hashRef();
             if (ref) this.#openFromHash(ref);
         }
@@ -511,6 +517,8 @@ const KIND_LABELS = [
             if (!hash || document.getElementById(hash)) return null;
             // One of the "What is a …?" cards
             if (termInHash(location.hash)) return null;
+            // A round, which the timeline goes to (award-lanes.tsx)
+            if (hash.startsWith("rounds/")) return null;
             // The awards island may not have mounted its section anchors yet, and the comparison of every award has gone
             if (["eligibility-criteria", "timeline", "how-applying-works", "our-award-winners", "application-assistance", "awards-sessions"].includes(hash)) return null;
             const kinds = Object.keys(KINDS) as Kind[];
@@ -523,7 +531,7 @@ const KIND_LABELS = [
         }
 
         #triggerRef(event: Event): Ref | null {
-            const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[data-programme-sheet], a[data-grant-sheet], a[data-award-sheet], a[data-round-sheet]");
+            const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[data-programme-sheet], a[data-grant-sheet], a[data-award-sheet]");
             if (!link) return null;
             for (const kind of Object.keys(KINDS) as Kind[]) {
                 const slug = link.dataset[KINDS[kind].trigger];
@@ -534,10 +542,24 @@ const KIND_LABELS = [
 
         #onTrigger(event: MouseEvent) {
             const ref = this.#triggerRef(event);
-            if (!ref || event.defaultPrevented || event.button !== 0) return;
+            const round = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[data-round-link]")?.dataset.roundLink;
+            if ((!ref && !round) || event.defaultPrevented || event.button !== 0) return;
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            // Away from the awards page there is no timeline to go to, so the link goes to that page
+            if (!ref && !this.hasAttribute("data-awards-page")) return;
             event.preventDefault();
-            this.#show(ref);
+            if (ref) this.#show(ref);
+            else this.#goToRound(round!);
+        }
+
+        /** Closes, and only then goes to a round on the timeline behind, as going back to the page's address puts the page back where it was. */
+        #goToRound(slug: string) {
+            const state = history.state as SheetState | null;
+            const once = (target: EventTarget, type: string) => new Promise<void>((resolve) => target.addEventListener(type, () => resolve(), { once: true }));
+            const gone = [once(this.#dialog, "close")];
+            if (state?.sheet && !state.landed) gone.push(once(window, "popstate"));
+            this.#requestClose();
+            void Promise.all(gone).then(() => requestAnimationFrame(() => window.dispatchEvent(new CustomEvent("awards:go-to-round", { detail: slug }))));
         }
 
         #show(ref: Ref) {
@@ -557,11 +579,16 @@ const KIND_LABELS = [
                 const tab = view?.querySelector<HTMLElement>("[data-tab][aria-selected=true]")?.dataset.tab ?? state.tab;
                 history.replaceState({ ...state, tab, scroll: this.#scroller.scrollTop } satisfies SheetState, "");
             }
+            // The page doesn't move while something is open over it, so going back to its address has nothing to put right. Left
+            // to it, the browser could go to the part of the page that address ends in, such as a question read a while ago.
+            if (!switching) history.scrollRestoration = "manual";
             history.pushState(
                 { kind: ref.kind, sheet: ref.slug, tab: ref.tab, expanded, base: this.#base, depth, from } satisfies SheetState,
                 "",
                 addressOf(ref, expanded),
             );
+            // It is remembered for each address, and that was for the page's
+            history.scrollRestoration = "auto";
             void this.#open(ref, expanded);
         }
 
@@ -614,6 +641,7 @@ const KIND_LABELS = [
 
             const loadId = ++this.#loadId;
             this.#shown = "";
+            this.#colour();
             this.#body.innerHTML = SKELETON;
             const html = await this.#load(ref);
             if (loadId !== this.#loadId) return;
@@ -691,11 +719,18 @@ const KIND_LABELS = [
             else window.addEventListener("load", whenIdle, { once: true });
         }
 
+        /** The programme's, for its edge and its bar. Anything else has none. */
+        #colour(colour?: string) {
+            if (colour) this.#dialog.style.setProperty("--programme", colour);
+            else this.#dialog.style.removeProperty("--programme");
+        }
+
         /** Shows a tab, or the first one when there isn't one by that name. */
         #activate(id: string) {
             const view = this.#body.querySelector<HTMLElement>("[data-sheet-view]");
             if (!view) return;
             this.#dialog.setAttribute("aria-label", view.dataset.title ?? "Award");
+            this.#colour(view.dataset.colour);
             const tabs = [...view.querySelectorAll<HTMLElement>("[data-tab]")];
             const chosen = tabs.find((tab) => tab.dataset.tab === id) ?? tabs[0];
             for (const tab of tabs) {

@@ -13,6 +13,7 @@ import type { CurrentProgramme } from "@lib/programmes-runtime"
 import { cardAddress, termInHash, termWeight, termsOn, type CardId, type CardRef, type CardStage, type TermCardData } from "@lib/term-cards"
 import { cn } from "@lib/utils"
 import { StageDetails } from "./application-stages"
+import { BUDGET_GUIDE } from "@lib/prepare"
 import { AwardParts, Pair, QUESTIONS } from "./award-terms"
 import { DialogShell, showDialog } from "./dialog-shell"
 import type { CardView } from "./term-cards"
@@ -229,7 +230,7 @@ export default function TermCard({
   useEffect(() => {
     const box = dialog.current
     if (!box) return
-    if (!box.open) showDialog(box)
+    if (!box.open || box.hasAttribute("data-closing")) showDialog(box)
     // Moving from one card to another: what was pressed has gone, so it is read from the top again
     else title.current?.focus({ preventScroll: true })
     scroller.current?.scrollTo(0, 0)
@@ -339,7 +340,7 @@ export default function TermCard({
                 </p>
                 <a
                   className={cn(CARD_LINK, "flex items-center justify-between gap-3 px-4 py-3")}
-                  href="/resources/prepare-your-budget/your-application-budget"
+                  href={BUDGET_GUIDE}
                 >
                   <span className="flex flex-col">
                     <span className="font-semibold">Your application budget</span>

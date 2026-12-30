@@ -53,6 +53,22 @@ export const QUESTIONS: Question[][] = [
   ],
 ]
 
+// The outline of what is only there to be read, and with `split` the line down its middle: round dots with room between
+// them, so that it can't be taken for the solid line of something to press. It is drawn, as the dots of a CSS border
+// can't be moved apart, and at this size they run into one.
+function DottedOutline({ split = false, className }: { split?: boolean; className?: string }) {
+  const dots = { stroke: "currentColor", strokeWidth: 3, strokeLinecap: "round", strokeDasharray: "0 8" } as const
+  return (
+    <svg
+      aria-hidden="true"
+      className={cn("pointer-events-none absolute inset-0 size-full overflow-visible text-foreground/45", className)}
+    >
+      <rect width="100%" height="100%" rx="16" fill="none" {...dots} />
+      {split && <line x1="50%" x2="50%" y1="8" y2="100%" {...dots} />}
+    </svg>
+  )
+}
+
 // Two things side by side. They are only there to be read, so they are the colour of the page: what can be pressed
 // never is (lib/actions.ts). Their dotted outline says the same, as the dotted line under a key term does.
 export function Pair({
@@ -64,15 +80,13 @@ export function Pair({
   current?: string
 }) {
   return (
-    <dl className="grid grid-cols-2 gap-2">
+    <dl className="grid grid-cols-2 gap-3">
       {parts.map(({ id, name, meaning, icon: PartIcon }) => (
         <div
           key={id}
-          className={cn(
-            "flex flex-col gap-1.5 rounded-xl border-2 border-dotted bg-background p-3",
-            name === current && "border-highlight",
-          )}
+          className="relative flex flex-col gap-1.5 rounded-xl bg-background p-3.5"
         >
+          <DottedOutline className={cn(name === current && "text-highlight")} />
           <dt className="flex items-start gap-1.5 font-heading text-base leading-tight font-bold">
             <PartIcon aria-hidden="true" weight={termWeight(id)} className="mt-px size-4.5 shrink-0 text-highlight" />
             {name}
@@ -90,11 +104,12 @@ export function Pair({
 export function AwardParts() {
   return (
     <div className="@container relative">
-      <dl className="grid grid-cols-2 rounded-xl border-2 border-dotted bg-background">
+      <DottedOutline split />
+      <dl className="grid grid-cols-2">
         {PARTS.map(({ id, name, meaning, icon: PartIcon }) => (
           <div
             key={id}
-            className="flex flex-col items-center gap-1 px-2.5 py-4 text-center last:border-l-2 last:border-dotted @xs:px-3.5"
+            className="flex flex-col items-center gap-1 px-3 py-4.5 text-center @xs:px-4"
           >
             <dt className="flex flex-col items-center gap-1 font-heading text-sm leading-tight font-bold @xs:text-base">
               <PartIcon aria-hidden="true" weight={termWeight(id)} className="size-6 shrink-0 text-highlight" />

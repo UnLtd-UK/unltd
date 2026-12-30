@@ -83,7 +83,9 @@ function usePointedOut(id: string) {
       setPointedOut(true)
       timer = setTimeout(stop, POINTED_OUT_MS)
     }
-    const onAddress = () => (location.hash === `#${id}` ? start() : stop())
+    // Closing a drawer goes back to this page's address, which may still end in it, but no link has led here
+    const onAddress = (event: HashChangeEvent) =>
+      location.hash === `#${id}` && new URL(event.oldURL).pathname === location.pathname ? start() : stop()
     const onClick = (event: MouseEvent) => {
       if ((event.target as Element).closest?.(`a[href$="#${id}"]`)) start()
     }

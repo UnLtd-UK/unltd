@@ -26,7 +26,7 @@ import {
 import { TimelineKey } from "./timeline-key"
 import { Applications, RoundStatus } from "./round-facts"
 import { RoundApplyButton } from "./round-apply-button"
-import { preloadRound } from "./sheet-link"
+import { RoundsContext } from "./rounds-context"
 import { StageTooltipContent } from "./stage-tooltip"
 
 const DAY_MS = 86400000
@@ -44,18 +44,13 @@ const windows = (round: AwardRound) =>
     { id: "result", ...round.stages.result },
   ] as { id: StageId; opens: string; closes: string }[]
 
-// "3 awards", which lists them on hover, and still opens the round when it is pressed.
-function AwardsCount({ awards, onPick }: { awards: Award[]; onPick?: () => void }) {
+// "3 awards", which lists them on hover
+function AwardsCount({ awards }: { awards: Award[] }) {
   return (
     <Tooltip>
       <TooltipTrigger
         render={<span />}
-        data-opens-round={onPick ? true : undefined}
-        onClick={onPick}
-        className={cn(
-          "group/count pointer-events-auto inline-flex items-center gap-1 align-bottom",
-          onPick && "cursor-pointer",
-        )}
+        className="group/count inline-flex items-center gap-1 align-bottom"
       >
         <MedalIcon aria-hidden="true" weight="fill" className="size-3 shrink-0 text-highlight" />
         <span className="underline decoration-current/60 decoration-dotted underline-offset-4 transition-colors group-hover/count:text-foreground">
@@ -84,15 +79,9 @@ function AwardsCount({ awards, onPick }: { awards: Award[]; onPick?: () => void 
 
 // The rounds that matter most right now as a compact timeline for the panel at the top of every page: one slim row for each, all on
 // one scale that fits the width it is given, so there is nothing to scroll. It draws the same stages in
-// the same colours as the awards page's timeline. Hovering shows the dates and the awards. A row is only
-// something to press when it is told what to do with a round (onSelect); otherwise it is there to read.
-function RoundsWidget({
-  groups,
-  onSelect,
-}: {
-  groups: RoundGroup[]
-  onSelect?: (slug: string) => void
-}) {
+// the same colours as the awards page's timeline. Hovering shows the dates and the awards. It is there to be read: only
+// the eligibility button of a round is pressed.
+function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
   const [today] = useState(() => dayOf(currentTime()))
   // How wide the axis is, to tell whether a month's name would run into "Today"
   const axis = useRef<HTMLDivElement>(null)
@@ -223,47 +212,24 @@ function RoundsWidget({
               return (
                 <li
                   key={round.roundId}
-                  onPointerEnter={onSelect && (() => preloadRound(round.slug))}
-                  // One line, all of it inside the row, so it doesn't cross the card's own edge
-                  className="relative rounded-xl outline-2 -outline-offset-2 outline-transparent transition-colors has-[[data-opens-round]:hover]:bg-action-hover has-[[data-opens-round]:hover]:outline-highlight has-[>button:focus-visible]:outline-highlight motion-reduce:transition-none lg:flex lg:flex-1 lg:flex-col lg:justify-center"
+                  className="relative lg:flex lg:flex-1 lg:flex-col lg:justify-center"
                 >
-                  {/* The whole row selects the round, as a card does on the full timeline. */}
-                  {onSelect && (
-                    <button
-                      type="button"
-                      data-opens-round
-                      onClick={() => onSelect(round.slug)}
-                      aria-label={`${roundTitle(round)} Round: see its Awards`}
-                      className="absolute inset-0 cursor-pointer rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50"
-                    />
-                  )}
                   <div
                     className={cn(
-                      "pointer-events-none relative grid gap-x-5 gap-y-2 px-3 py-3 sm:items-center",
+                      "relative grid gap-x-5 gap-y-2 px-3 py-3 sm:items-center",
                       columns,
                     )}
                   >
                     <div className="flex min-w-0 flex-col gap-0.5">
                       <span className="font-heading text-sm leading-tight font-semibold text-balance">
-                        <Terms
-                          passive
-                          mention={{
-                            className: "pointer-events-auto",
-                            ...(onSelect && { "data-opens-round": true, onClick: () => onSelect(round.slug) }),
-                          }}
-                        >
-                          {roundTitle(round)} Round
-                        </Terms>
+                        <Terms passive>{roundTitle(round)} Round</Terms>
                       </span>
                       <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
                         <RoundStatus round={round} />
-                        <AwardsCount
-                          awards={rows}
-                          onPick={onSelect && (() => onSelect(round.slug))}
-                        />
+                        <AwardsCount awards={rows} />
                       </span>
                       <Applications round={round} className="mt-1" />
-                      <span className="mt-1.5 flex *:pointer-events-auto empty:hidden">
+                      <span className="mt-1.5 flex empty:hidden">
                         <RoundApplyButton round={round} size="xs" />
                       </span>
                     </div>
@@ -287,11 +253,8 @@ function RoundsWidget({
                           <Tooltip key={stage.id}>
                             <TooltipTrigger
                               render={<span />}
-                              data-opens-round={onSelect ? true : undefined}
-                              onClick={onSelect && (() => onSelect(round.slug))}
                               className={cn(
-                                "pointer-events-auto absolute top-1/2 h-3 -translate-y-1/2 border",
-                                onSelect && "cursor-pointer",
+                                "absolute top-1/2 h-3 -translate-y-1/2 border",
                                 // Only the ends of the whole round are rounded, so the stages read as one bar.
                                 i === 0 && "rounded-l-full",
                                 i === stages.length - 1 && "rounded-r-full",
@@ -346,19 +309,16 @@ function RoundsWidget({
 // The widget as the panel at the top of every page shows it. It is given the whole catalogue and works out
 // which rounds to show from the day it is in the visitor's browser, so it renders nothing until then: a
 // page built a week ago would otherwise be drawn as it was on the day it was built.
-export default function RoundsWidgetBanner({
-  catalogue,
-  onSelect,
-}: {
-  catalogue: Catalogue
-  onSelect?: (slug: string) => void
-}) {
+export default function RoundsWidgetBanner({ catalogue }: { catalogue: Catalogue }) {
   const [ready, setReady] = useState(false)
   useEffect(() => setReady(true), [])
   if (!ready) return null
+  const { groups } = groupRounds(catalogue)
   return (
-    <div className="awards-theme flex flex-1 flex-col text-foreground">
-      <RoundsWidget groups={groupRounds(catalogue).groups} onSelect={onSelect} />
-    </div>
+    <RoundsContext.Provider value={groups.map(({ round }) => round)}>
+      <div className="awards-theme flex flex-1 flex-col text-foreground">
+        <RoundsWidget groups={groups} />
+      </div>
+    </RoundsContext.Provider>
   )
 }

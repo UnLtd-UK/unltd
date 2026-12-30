@@ -40,13 +40,9 @@ const icons = Object.entries(TERM_ICONS) as [CardId, string][];
         outline: 2px solid currentColor;
         outline-offset: 2px;
     }
-    /* A heading is big enough to be read without a line under it, and a control has a look of its own */
-    :is(h1, h2, h3, h4, dt) [data-term]:not(:hover, :focus-visible),
-    [data-opens-round][data-term] {
+    /* A heading is big enough to be read without a line under it */
+    :is(h1, h2, h3, h4, dt) [data-term]:not(:hover, :focus-visible) {
         text-decoration-color: transparent;
-    }
-    [data-opens-round][data-term] {
-        cursor: pointer;
     }
 
     .glossary-tip {

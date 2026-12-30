@@ -1,7 +1,7 @@
 ---
 // A programme as shown in the sheet, which is also what opens at
 // /awards/programmes/<slug>. SheetLayout is the template it shares with the grant;
-// The programme's own colour, from its "Colour" field, marks how far through its run it is.
+// the programme's own colour, from its "Colour" field, fills the part of it above the tabs.
 import PortableContent from "@components/emdash/PortableContent.astro";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import Video from "@components/awards/programme/content/Video.astro";
@@ -43,8 +43,6 @@ const { programme, sessions: events = [], awards: allAwards = [], columns = [], 
 // The programme that tells the story of the endowment that funds UnLtd
 const FUNDER_PROGRAMME = "millennium-awards-trust";
 const { title, subtitle, partners, services, videos, content, accent } = programme;
-
-const colour = accent[400];
 
 const criteria = [
     { heading: "Social Entrepreneur", icon: TERM_ICONS["social-entrepreneur"], rows: programme.entrepreneurCriteria },
@@ -109,15 +107,13 @@ const endsAt = programme.runs.end ? new Date(programme.runs.end) : null;
 const now = currentTime().getTime();
 const notStarted = startsAt !== null && now < startsAt.getTime();
 const ended = endsAt !== null && now >= endsAt.getTime();
-// No end date means it is open-ended (the bar fades out), whether it is said to run indefinitely or the end is not known yet
-const progress = !startsAt
-    ? null
-    : notStarted
-      ? 0
-      : endsAt
-        ? Math.round(Math.min(Math.max((now - startsAt.getTime()) / (endsAt.getTime() - startsAt.getTime()), 0), 1) * 100)
-        : null;
-const hasDates = startsAt !== null || endsAt !== null || programme.runs.indefinitely;
+// Only what is known is said: a programme can be open-ended, or its end not decided yet
+const dates = [
+    startsAt && { label: notStarted ? "Starts" : "Started", value: monthYear(startsAt) },
+    endsAt
+        ? { label: ended ? "Ended" : "Ends", value: monthYear(endsAt) }
+        : programme.runs.indefinitely && { label: "Ends", value: "No end date" },
+].filter((date) => !!date);
 const hasDurations = services.some((service) => service.duration);
 const empty = "text-muted-foreground";
 const comingSoon = {
@@ -132,6 +128,7 @@ const comingSoon = {
     slug={programme.slug}
     title={programmeName(title)}
     subtitle={subtitle}
+    colour={accent[400]}
     tabsLabel="About this Programme"
     tabs={tabs}
 >
@@ -141,36 +138,27 @@ const comingSoon = {
             closesAt={programme.runs.indefinitely ? undefined : (programme.runs.end ?? undefined)}
         />
         {
-            hasDates && (
-                <div role="group" aria-label="When this Programme runs" class="w-full">
-                    <div class="flex items-baseline justify-between gap-6 text-sm">
-                        <p>
-                            {startsAt && (
-                                <>
-                                    <span class="text-muted-foreground">{notStarted ? "Starts " : "From "}</span>
-                                    <span class="font-semibold text-foreground">{monthYear(startsAt)}</span>
-                                </>
-                            )}
-                        </p>
-                        <p class="text-right">
-                            {endsAt ? (
-                                <>
-                                    <span class="text-muted-foreground">{ended ? "Ended " : "Until "}</span>
-                                    <span class="font-semibold text-foreground">{monthYear(endsAt)}</span>
-                                </>
-                            ) : (
-                                programme.runs.indefinitely && <span class="font-semibold text-foreground">No end date</span>
-                            )}
-                        </p>
-                    </div>
-                    <div aria-hidden="true" class="mt-2 h-1.5 overflow-hidden rounded-full bg-foreground/10">
-                        <div
-                            class:list={["h-full rounded-full", "bg-(--colour)", progress === null && "mask-r-from-0% mask-r-to-100%"]}
-                            style={`--colour: ${colour}${progress === null ? "" : `; width: ${progress}%`}`}
-                        >
+            dates.length > 0 && (
+                // Two halves of one box in the Programme's colour, with an arrow from the one to the other, or the one there is
+                <dl
+                    aria-label="When this Programme runs"
+                    class:list={["relative grid rounded-xl border-2 border-(--colour) bg-background/60", dates.length > 1 && "grid-cols-2"]}
+                >
+                    {dates.map(({ label, value }, index) => (
+                        <div class:list={["flex flex-col gap-0.5 py-3", index === 0 ? "pr-5 pl-4" : "border-l-2 border-(--colour) pr-4 pl-6"]}>
+                            <dt class="text-xs font-medium text-muted-foreground">{label}</dt>
+                            <dd class="font-heading text-base/snug font-bold text-balance">{value}</dd>
                         </div>
-                    </div>
-                </div>
+                    ))}
+                    {dates.length > 1 && (
+                        <span
+                            aria-hidden="true"
+                            class="absolute top-1/2 left-1/2 flex size-7 -translate-1/2 items-center justify-center rounded-full bg-(--colour) text-violet-950"
+                        >
+                            <PhosphorIcon name="arrow-right" weight="bold" class="text-sm" />
+                        </span>
+                    )}
+                </dl>
             )
         }
 

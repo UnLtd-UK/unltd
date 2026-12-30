@@ -16,7 +16,7 @@ import { StageTooltipContent } from "./stage-tooltip"
 import { RoundApplyButton } from "./round-apply-button"
 import { RoundsIntro } from "./rounds-intro"
 import { Applications, RoundStatus } from "./round-facts"
-import { preloadRound } from "./sheet-link"
+import { CopyRoundLink, roundRowId, type LinkedRound } from "./round-link"
 import {
   STAGES,
   barStyle,
@@ -166,9 +166,7 @@ function OutOfView({
   )
 }
 
-// The awards of a round, one under another. Each is its own target, above the row's, and opens its own
-// drawer, the same one the list view and the round's sheet use. The space between two of them is part of them (it is half
-// each one's), so that going from one to the next doesn't light up the round in between.
+// The awards of a round, one under another, each of which opens its own drawer.
 // `quiet` ones are those the filters aren't for: they have no fill, and their words are as quiet as the round's details.
 function RoundAwards({ label, awards, quiet }: { label: string; awards: Award[]; quiet?: boolean }) {
   return (
@@ -181,7 +179,7 @@ function RoundAwards({ label, awards, quiet }: { label: string; awards: Award[];
           <a
             href={`/awards/${award.id}`}
             data-award-sheet={award.id}
-            className={cn(CARD_LINK, "pointer-events-auto relative flex w-full items-start gap-2 px-3 py-2 text-left before:absolute before:-inset-x-px before:-inset-y-1", quiet && "bg-transparent text-muted-foreground")}
+            className={cn(CARD_LINK, "flex w-full items-start gap-2 px-3 py-2 text-left", quiet && "bg-transparent text-muted-foreground")}
           >
             <MedalIcon aria-hidden="true" weight="fill" className={cn("mt-px size-3.5 shrink-0", quiet ? "text-muted-foreground" : "text-highlight")} />
             <span className="flex min-w-0 flex-col gap-0.5">
@@ -196,9 +194,6 @@ function RoundAwards({ label, awards, quiet }: { label: string; awards: Award[];
     </ul>
   )
 }
-
-// What a word in a row has when pressing it opens the round, as pressing the space around it does
-const OPENS_ROUND = { "data-opens-round": true, className: "pointer-events-auto" }
 
 // How long a row takes to fold away, with a little to spare
 const FOLD_MS = 650
@@ -264,12 +259,13 @@ function TimelineRow({
 // overlap. It is laid out as the compact one in the status bar is (rounds-widget.tsx): a row for each
 // round, with everything there is to say about it in a column on the left, and only its stages on the
 // axis beside it. A round is drawn from the day applications open to the day every decision has been
-// sent: first the bar for applying, then a bar for each stage that follows. Selecting a round shows its
-// awards. It's drawn by hand, with bars positioned by date, so there's no charting package to carry.
+// sent: first the bar for applying, then a bar for each stage that follows. Everything about it is here, so a round
+// isn't something to press: its awards are, and it has a link of its own to copy, which leads back to it. It's drawn
+// by hand, with bars positioned by date, so there's no charting package to carry.
 export function AwardsTimeline({
   rounds: all,
   shownPast,
-  onSelect,
+  linked,
   filters,
   chosen,
   onExpand,
@@ -278,7 +274,8 @@ export function AwardsTimeline({
   rounds: TimelineRound[]
   // The rounds that have closed which are drawn, by id. The axis only reaches back as far as them.
   shownPast: string[]
-  onSelect: (slug: string) => void
+  // The round a link has led to, which is outlined
+  linked?: LinkedRound
   // What can be filtered, and what has been
   filters: ReactNode
   chosen: ReactNode
@@ -327,12 +324,13 @@ export function AwardsTimeline({
     const lastStarts = rounds.map((r) => dayOf(r.round.stages.result.opens) + LABEL_WIDTH / zoom)
     const last = Math.ceil(Math.max(today + 1 + DAYS_AFTER, ...ends.map((end) => end + 1 + DAYS_AFTER), ...lastStarts))
     const scale = Math.max(zoom, (width - infoWidth - AXIS_PAD) / (last - origin))
-    const months: { day: number; label: string }[] = []
+    const months: { day: number; number: number; label: string }[] = []
     const years: { day: number; year: number }[] = []
     for (let day = origin; day < last; day = monthStart(day + 32)) {
       const d = new Date(day * DAY_MS)
       months.push({
         day,
+        number: d.getUTCMonth() + 1,
         label: d.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }),
       })
       if (years.at(-1)?.year !== yearOf(day)) years.push({ day, year: yearOf(day) })
@@ -442,6 +440,29 @@ export function AwardsTimeline({
     scrollTo(start > 0 ? start + 1 : 0, false)
   }, [width])
 
+  // A link to a round leads to its row, and along the axis to its bars if they are out of view. A past round is still
+  // growing in, and the view is already on its way to it (above).
+  useEffect(() => {
+    const entry = linked && all.find(({ round }) => round.slug === linked.slug)
+    if (!entry || !onExpand || width === 0) return
+    const frame = requestAnimationFrame(() => {
+      const row = document.getElementById(roundRowId(linked.slug))
+      // The keyboard carries on from there
+      row?.focus({ preventScroll: true })
+      row?.scrollIntoView({
+        behavior: linked.arrived || matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        block: "start",
+        inline: "nearest",
+      })
+      if (!entry.past) {
+        const { origin, scale } = drawn.current
+        scrollTo((dayOf(entry.round.opens) - origin) * scale - AXIS_PAD, !linked.arrived)
+      }
+    })
+    return () => cancelAnimationFrame(frame)
+    // Again for the same round if a link asks for it again, but not each time the timeline changes width
+  }, [linked?.asked, width === 0])
+
   // The lines the bars are read against: the start of each month, and today. Here and in the header, nothing is drawn at
   // the very start of the axis, as the edge of the column beside it is already a line there.
   const guides = (
@@ -503,30 +524,25 @@ export function AwardsTimeline({
       return { ...bar, left, width: barWidth }
     })
 
+    const isLinked = linked?.slug === round.slug
+
     return (
       <div
-        onPointerEnter={() => preloadRound(round.slug)}
+        id={onExpand && roundRowId(round.slug)}
+        tabIndex={onExpand && -1}
         className={cn(
-          // The row lights up as an award does, only while the pointer is on something that opens the round, and rests
-          // there: a moment's wait means that passing over it on the way to something else doesn't make it flash. It is
-          // --surface that changes, so that what fades into it at the edges changes with it.
-          "group/round relative flex bg-(--surface) text-left text-foreground transition-[--surface] duration-200 [--surface:var(--card)] has-[[data-opens-round]:hover]:delay-100 has-[[data-opens-round]:hover]:[--surface:color-mix(in_oklab,var(--card),var(--muted)_70%)] has-[>button:focus-visible]:[--surface:var(--muted)] motion-reduce:transition-none",
+          "relative flex scroll-mt-24 bg-(--surface) text-left text-foreground outline-none [--surface:var(--card)]",
           !wide && "flex-col",
         )}
       >
-        {/* The whole row opens the round. The awards and the apply link sit above it, since a link can't be
-            inside a button. */}
-        <button
-          type="button"
-          data-opens-round
-          onClick={() => onSelect(round.slug)}
-          aria-label={`${roundTitle(round)} Round: see its Awards`}
-          className="absolute inset-0 cursor-pointer outline-none"
-        />
-        {/* Its outline goes round the part of the row in view, and over the column on the left */}
+        {/* The outline that says which round a link has led to. It goes round the part of the row in view, and over the
+            column on the left. */}
         <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-30">
           <span
-            className="sticky left-0 block h-full border border-transparent ring-ring/50 transition-[border-color,box-shadow] duration-200 ring-inset group-has-[[data-opens-round]:hover]/round:delay-100 in-[li:last-child]:rounded-b-[15px] group-has-[[data-opens-round]:hover]/round:border-highlight group-has-[[data-opens-round]:hover]/round:ring-1 group-has-[[data-opens-round]:hover]/round:ring-highlight group-has-[>button:focus-visible]/round:border-highlight group-has-[>button:focus-visible]/round:ring-3 motion-reduce:transition-none"
+            className={cn(
+              "sticky left-0 block h-full border-3 transition-[border-color] duration-500 in-[li:last-child]:rounded-b-[15px] motion-reduce:transition-none",
+              isLinked ? "border-highlight" : "border-transparent",
+            )}
             style={{ width: width || undefined }}
           />
         </span>
@@ -535,18 +551,19 @@ export function AwardsTimeline({
         <div
           style={infoStyle}
           className={cn(
-            "pointer-events-none sticky left-0 z-20 flex shrink-0 flex-col gap-2 px-4 pt-5",
+            "sticky left-0 z-20 flex shrink-0 flex-col gap-2 px-4 pt-5",
             wide ? "bg-inherit pb-5" : "pb-1",
             infoEdge,
           )}
         >
-          <span className="flex flex-col gap-1">
-            <span className="font-heading text-base leading-tight font-semibold text-balance">
-              <Terms passive mention={{ onClick: () => onSelect(round.slug), ...OPENS_ROUND }}>
-                {roundTitle(round)} Round
-              </Terms>
+          <span className="flex items-start justify-between gap-2">
+            <span className="flex flex-col gap-1">
+              <h3 className="font-heading text-base leading-tight font-semibold text-balance">
+                <Terms passive>{roundTitle(round)} Round</Terms>
+              </h3>
+              <RoundStatus round={round} />
             </span>
-            <RoundStatus round={round} />
+            <CopyRoundLink round={round} />
           </span>
           <Applications round={round} />
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -560,8 +577,7 @@ export function AwardsTimeline({
               <RoundAwards label={`Also in the ${roundTitle(round)} Round`} awards={otherAwards} quiet />
             </>
           )}
-          {/* Only the button itself takes the pointer: the space beside it still opens the round */}
-          <span className="flex pt-1 *:pointer-events-auto empty:hidden">
+          <span className="flex pt-1 empty:hidden">
             <RoundApplyButton round={round} always />
           </span>
         </div>
@@ -620,15 +636,12 @@ export function AwardsTimeline({
                       style={{ left: from, width: next.left - from }}
                     />
                   )}
-                  {/* Hovering a bar says when the stage opens and closes, to the minute. Pressing it still
-                      selects the round, as the rest of the row does. */}
+                  {/* Hovering a bar says when the stage opens and closes, to the minute */}
                   <Tooltip>
                     <TooltipTrigger
                       render={<span />}
-                      data-opens-round
-                      onClick={() => onSelect(round.slug)}
                       className={cn(
-                        "pointer-events-auto absolute top-6 h-6 cursor-pointer border",
+                        "pointer-events-auto absolute top-6 h-6 border",
                         // Only the ends of the whole round are rounded, so the stages read as one bar.
                         i === 0 && "rounded-l-full",
                         i === stages.length - 1 && "rounded-r-full",
@@ -743,14 +756,15 @@ export function AwardsTimeline({
               </div>
               <div
                 aria-hidden="true"
-                className="relative min-h-32 shrink-0 overflow-clip whitespace-nowrap"
+                className="relative min-h-36 shrink-0 overflow-clip whitespace-nowrap"
                 style={{ width: axis.width }}
               >
-                {/* The name of a year, a season or a month stays in view for as long as any of it does */}
+                {/* Three rows of the same height. The name of a year, a season or a month stays in view for as long as any
+                    of it does. */}
                 {axis.years.map(({ day, year }, i) => (
                   <span
                     key={day}
-                    className="absolute top-0 h-8 border-b border-l border-border first:border-l-0"
+                    className="absolute top-0 h-1/3 border-b border-l border-border first:border-l-0"
                     style={span(axis.years, i)}
                   >
                     <span
@@ -766,7 +780,7 @@ export function AwardsTimeline({
                   return (
                     <span
                       key={day}
-                      className="absolute top-8 h-9 border-b border-border not-data-first:border-l"
+                      className="absolute top-1/3 h-1/3 border-b border-border not-data-first:border-l"
                       data-first={i === 0 || undefined}
                       style={span(axis.seasons, i)}
                     >
@@ -780,17 +794,21 @@ export function AwardsTimeline({
                     </span>
                   )
                 })}
-                {axis.months.map(({ day, label }, i) => (
+                {axis.months.map(({ day, number, label }, i) => (
                   <span
                     key={day}
-                    className="absolute top-17 bottom-0 border-border pt-2 not-data-first:border-l"
+                    className="absolute top-2/3 h-1/3 border-border not-data-first:border-l"
                     data-first={i === 0 || undefined}
                     style={span(axis.months, i)}
                   >
                     <span
-                      className="sticky z-12 flex w-fit items-baseline gap-1.5 px-2 text-base/tight font-semibold"
+                      className="sticky z-12 flex h-full w-fit items-center gap-1.5 px-2 text-sm font-semibold"
                       style={{ left: infoWidth }}
                     >
+                      {/* In a box of its own, as "1 January" would be the first of the month */}
+                      <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-foreground/10 text-xs font-bold tabular-nums">
+                        {number}
+                      </span>
                       {label}
                     </span>
                   </span>

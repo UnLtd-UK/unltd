@@ -206,7 +206,7 @@ function watchTerms() {
   // another reason leaves the tap to that.
   document.addEventListener("click", (event) => {
     const mention = mentionAt(event.target);
-    if (mention && !mention.closest("a, button, [data-opens-round]")) {
+    if (mention && !mention.closest("a, button")) {
       // A press that no pointer made is a screen reader's, which has read the definition out already
       if (event.detail === 0 && hasMore(mention)) explain(mention);
       else show(mention);

@@ -1,12 +1,15 @@
 ---
 // The template for what the award sheet shows (Sheet.astro is the panel that
-// slides in; this is its content). A programme, a grant, an award and a round all use it, so they
+// slides in; this is its content). A programme, a grant and an award all use it, so they
 // look and behave alike, and like the awards page they open over: the same type, cards and tabs, with amber for
 // what can be pressed.
 //
 // It is laid out with container queries, so it follows the width of the sheet it sits in (the .@container
 // wrapper in Sheet.astro) rather than the width of the screen. Narrow, it is one column. Wide (the expanded
 // sheet), it has the awards page's two: what this is on the left, which stays in view, and its details beside it.
+//
+// A programme gives its own colour, which fills what is above the tabs, or the whole of the left column when it is
+// wide. The bar and the edge of the drawer take it from here too (Sheet.astro).
 //
 // Slots:
 //   header   what sits under the title: the facts, and how to start applying
@@ -23,17 +26,19 @@ interface Tab {
 }
 
 interface Props {
-    kind: "programme" | "grant" | "award" | "round";
+    kind: "programme" | "grant" | "award";
     slug: string;
     title: string;
     subtitle?: string;
     /** What the row of tabs is called to a screen reader. */
     tabsLabel?: string;
+    /** A programme's own colour. */
+    colour?: string;
     /** With none, everything is on show. */
     tabs?: Tab[];
 }
 
-const { kind, slug, title, subtitle, tabsLabel, tabs = [] } = Astro.props;
+const { kind, slug, title, subtitle, colour, tabsLabel, tabs = [] } = Astro.props;
 const headingId = `${kind}-title`;
 
 // The tabs are always on one line, which they share equally when their names leave room for that. Where there are
@@ -41,7 +46,7 @@ const headingId = `${kind}-title`;
 const many = tabs.length > 3;
 
 // What the criteria, the comparison and the other parts of a sheet are drawn in
-const sheetStyle = `${accentStyle("amber")}; --a-text: var(--accent-text)`;
+const sheetStyle = `${accentStyle("amber")}; --a-text: var(--accent-text)${colour ? `; --colour: ${colour}` : ""}`;
 ---
 
 <article
@@ -49,11 +54,20 @@ const sheetStyle = `${accentStyle("amber")}; --a-text: var(--accent-text)`;
     data-kind={kind}
     data-slug={slug}
     data-title={title}
+    data-colour={colour}
     aria-labelledby={headingId}
     style={sheetStyle}
-    class="px-5 pb-12 sm:px-7 @4xl:px-10"
+    class:list={["px-5 pb-12 sm:px-7 @4xl:px-10", colour && "@4xl:pb-0"]}
 >
-    <div class="grid grid-cols-1 @4xl:grid-cols-[23rem_minmax(0,1fr)] @4xl:items-start @4xl:gap-x-12">
+    <div class:list={["grid grid-cols-1 @4xl:items-start", colour ? "@4xl:min-h-[calc(100dvh-3rem)] @4xl:grid-cols-[25rem_minmax(0,1fr)] @4xl:gap-x-10" : "@4xl:grid-cols-[23rem_minmax(0,1fr)] @4xl:gap-x-12"]}>
+        <div
+            data-programme-fill={colour ? "" : undefined}
+            class:list={[
+                colour
+                    ? "-mx-5 mb-7 border-b border-(--colour) bg-[color-mix(in_oklab,var(--colour)_30%,var(--background))] px-5 sm:-mx-7 sm:px-7 @4xl:mr-0 @4xl:mb-0 @4xl:-ml-10 @4xl:self-stretch @4xl:border-r @4xl:border-b-0 @4xl:pr-8 @4xl:pl-10"
+                    : "contents",
+            ]}
+        >
         <header class="flex flex-col gap-5 pt-25 pb-8 sm:pt-21 @4xl:pt-23 @4xl:[@media(min-height:52rem)]:sticky @4xl:[@media(min-height:52rem)]:top-0 group-data-from/sheet:@4xl:[@media(min-height:52rem)]:top-10">
             <div class="flex flex-col gap-3">
                 <h1
@@ -62,12 +76,13 @@ const sheetStyle = `${accentStyle("amber")}; --a-text: var(--accent-text)`;
                 >
                     {title}
                 </h1>
-                {subtitle && <p class="text-base/7 text-muted-foreground">{subtitle}</p>}
+                {subtitle && <p class:list={["text-base/7", colour ? "text-foreground" : "text-muted-foreground"]}>{subtitle}</p>}
             </div>
             <slot name="header" />
         </header>
+        </div>
 
-        <div class="min-w-0 @4xl:pt-23">
+        <div class:list={["min-w-0 @4xl:pt-23", colour && "@4xl:pb-12"]}>
             {
                 tabs.length > 0 && (
                     <div role="tablist" aria-label={tabsLabel} class="mb-7 flex max-w-3xl scroll-mt-20 group-data-from/sheet:scroll-mt-30 gap-1 overflow-x-auto rounded-xl bg-muted p-1 [scrollbar-width:none]">

@@ -4,7 +4,8 @@ import { PathIcon } from "@phosphor-icons/react/dist/ssr/Path"
 
 import { Terms } from "@/components/glossary/terms"
 import { cn } from "@/lib/utils"
-import { CARD_LINK, ICON_LINK, ICON_LINK_ARROW, ICON_LINK_TEXT } from "@lib/actions"
+import { CARD_LINK, ICON_LINK, ICON_LINK_ARROW, ICON_LINK_TEXT, TEXT_LINK } from "@lib/actions"
+import { BUDGET_GUIDE, FINANCIAL_DATA_GUIDE } from "@lib/prepare"
 import { explainTerm } from "@lib/term-cards"
 import { AwardParts } from "./award-terms"
 import { DialogShell, showDialog } from "./dialog-shell"
@@ -24,6 +25,19 @@ const STEPS: { title: string; text: string; stage: StageId; extra?: ReactNode }[
     title: "Apply to an open Round",
     text: "A Round is a set period when you can apply. You send one application, and we consider you for all the Awards in that Round. Apply before it closes or fills up.",
     stage: "applications",
+    extra: (
+      <p className="text-sm/relaxed text-muted-foreground">
+        Before you start,{" "}
+        <a href={BUDGET_GUIDE} className={cn(TEXT_LINK, "text-foreground")}>
+          prepare your budget
+        </a>{" "}
+        so you know how much to ask for. If you're going for a Scaling Up or Growth Grant, you also need to{" "}
+        <a href={FINANCIAL_DATA_GUIDE} className={cn(TEXT_LINK, "text-foreground")}>
+          prepare your financial data
+        </a>
+        .
+      </p>
+    ),
   },
   {
     title: "We review your application",
@@ -43,8 +57,8 @@ const STEPS: { title: string; text: string; stage: StageId; extra?: ReactNode }[
   },
 ]
 
-// It opens in a dialog from wherever it's named. (The side drawer is kept for awards, grants, programmes and
-// rounds.) A key term in it is explained on a card of its own, which opens in place of this.
+// It opens in a dialog from wherever it's named. (The side drawer is kept for awards, grants and
+// programmes.) A key term in it is explained on a card of its own, which opens in place of this.
 export function HowApplyingWorks({ className }: { className?: string }) {
   const dialog = useRef<HTMLDialogElement>(null)
   return (

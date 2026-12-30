@@ -7,18 +7,19 @@ import { cn } from "@lib/utils"
 import { AwardsTimeline, type TimelineRound } from "./awards-timeline"
 import { DialogShell, showDialog } from "./dialog-shell"
 import { ChosenFilters, FilterMenus, type Filter } from "./round-filters"
-import { openRound } from "./sheet-link"
+import type { LinkedRound } from "./round-link"
 
-// Every round laid out by date, with its awards, under what filters them. Select a round to see them in the sheet. It
+// Every round laid out by date, with its awards, under what filters them. It
 // can be expanded to fill the screen, since a timeline gains from every bit of width: that is the same timeline again,
 // in a dialog, with the same filters. The bar at the top of every page has a compact version of this
-// (rounds-widget.tsx), which draws its stages the same way (timeline-stages.ts) and opens the same sheet for a round.
+// (rounds-widget.tsx), which draws its stages the same way (timeline-stages.ts).
 export function RoundsTimeline({
   groups,
   matching,
   shownPast,
   onShowPast,
   filters,
+  linked,
 }: {
   groups: RoundGroup[]
   /** The awards the filters are for: all of them when nothing is chosen. */
@@ -27,6 +28,8 @@ export function RoundsTimeline({
   shownPast: string[]
   onShowPast: (ids: string[]) => void
   filters: Filter[]
+  /** The round a link has led to. */
+  linked?: LinkedRound
 }) {
   const [expanded, setExpanded] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -49,7 +52,7 @@ export function RoundsTimeline({
     <AwardsTimeline
       rounds={all}
       shownPast={shownPast}
-      onSelect={openRound}
+      linked={linked}
       filters={<FilterMenus filters={filters} />}
       chosen={<ChosenFilters filters={filters} />}
       onExpand={onExpand}

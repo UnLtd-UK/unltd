@@ -20,7 +20,7 @@
 // "Up to" figure, pill buttons and bordered cards. The colours come from the same --a-* variables;
 // the bar itself is violet, as a grant is, and each promoted programme or award brings its own.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
-import RoundsWidget from "@components/awards/rounds-widget-with-sheet";
+import RoundsWidget from "@components/awards/rounds-widget";
 import { accentStyle } from "@lib/accent";
 import { groupRounds, upcomingGroups } from "@lib/awards";
 import { BAR_BUTTON, ICON_LINK, ICON_LINK_ARROW, ICON_LINK_TEXT } from "@lib/actions";
@@ -290,7 +290,6 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
             this.addEventListener("click", (event) => {
                 if ((event.target as Element).closest("[data-programme-sheet], [data-grant-sheet], [data-award-sheet]")) this.#setOpen(false);
             });
-            this.addEventListener("site-status:close", () => this.#setOpen(false));
             // A click on the page, away from the bar, folds the panel back up. Its own sheets sit outside it.
             document.addEventListener("pointerdown", (event) => {
                 const target = event.target as Element;

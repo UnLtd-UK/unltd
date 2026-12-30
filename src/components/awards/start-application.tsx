@@ -3,7 +3,7 @@ import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr/ArrowSquareOu
 import { CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr/CalendarBlank"
 import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown"
 
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import {
   applicationsLeft,
   eligibilityCheck,
@@ -15,7 +15,7 @@ import {
 } from "@/lib/awards"
 import { cn } from "@/lib/utils"
 import { LinkButton } from "./link-button"
-import { CHECK_HOVER, weekdayDate, weekdayDateTime } from "./round-apply-button"
+import { CHECK_HOVER, weekdayDate } from "./round-apply-button"
 import { useRounds } from "./rounds-context"
 
 // As wide as the page's other actions, and as tall as its two lines need
@@ -133,8 +133,8 @@ export function StartApplication({
       <Menu.Portal>
         <Menu.Positioner side="bottom" align="start" sideOffset={8} className="z-[60]">
           {/* It's drawn outside the page, so it needs the awards' theme to get their amber */}
-          <Menu.Popup className="awards-theme flex w-(--anchor-width) max-w-[calc(100vw-2rem)] origin-(--transform-origin) flex-col gap-2 rounded-2xl border border-border bg-card p-2 text-foreground shadow-xl outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
-            <p className="px-3 pt-2 text-xs text-muted-foreground">
+          <Menu.Popup className="awards-theme flex w-(--anchor-width) max-w-[calc(100vw-2rem)] origin-(--transform-origin) flex-col gap-2 rounded-xl border border-border bg-card p-2.5 text-foreground shadow-xl outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
+            <p className="px-1 pt-0.5 pb-1 text-xs text-muted-foreground">
               Choose a Round. You can only apply in one at a time.
             </p>
             {choices.map((round) => {
@@ -145,13 +145,18 @@ export function StartApplication({
                   href={round.route!.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex cursor-pointer items-center gap-3 rounded-xl border border-transparent bg-primary bg-clip-border px-3 py-2.5 text-primary-foreground outline-none transition-[background-color,border-color,box-shadow] data-highlighted:border-highlight data-highlighted:bg-primary-hover data-highlighted:ring-1 data-highlighted:ring-highlight"
+                  // The "Check your eligibility" button of a round on the timeline (round-apply-button.tsx), with room in it
+                  // for which round it is
+                  className={cn(
+                    buttonVariants({ size: "sm" }),
+                    "h-auto cursor-pointer justify-between gap-3 px-3 py-2 text-left whitespace-normal has-data-[icon=inline-end]:pr-3 data-highlighted:border-highlight data-highlighted:bg-primary-hover data-highlighted:ring-1 data-highlighted:ring-highlight",
+                  )}
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="font-heading text-sm leading-snug font-bold">
+                    <span className="text-sm/snug font-medium">
                       {roundTitle(round)} Round
                     </span>
-                    <span className="text-xs font-medium tabular-nums">
+                    <span className="text-xs/snug font-normal tabular-nums">
                       {state === "upcoming"
                         ? earlyNote(round)
                         : days
@@ -162,7 +167,7 @@ export function StartApplication({
                         ` · ${applicationsLeft(round)} of ${round.applicationLimit} left`}
                     </span>
                   </span>
-                  <ArrowSquareOutIcon aria-hidden="true" weight="bold" className="size-4 shrink-0" />
+                  <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />
                 </Menu.LinkItem>
               )
             })}

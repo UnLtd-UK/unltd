@@ -4,21 +4,19 @@
 // takes the rounds of all of them. The rounds are the ones read when the site was built (the site shell);
 // the sentence is checked again in the browser (see the script), so it is right on the day. It has the dot that
 // marks open and coming up on the awards page.
-import { applyStatus, currentTime, windowsForAwards, type ApplyWindow } from "@lib/site-status";
+import { applyStatus, currentTime, windowsForAwards } from "@lib/site-status";
 import { loadSiteShell } from "@lib/site-shell";
 
 interface Props {
     /** The addresses (slugs) of the awards that are applied for: an award's own, or those of its programme or grant. */
     awardSlugs?: string[];
-    /** Or the windows themselves, for a round, which is one window of its own and not every round its awards are in. */
-    windows?: ApplyWindow[];
     /** When a programme ends: from then on it no longer takes applications, whatever its rounds say. */
     closesAt?: string;
 }
 
-const { awardSlugs = [], closesAt, windows: given } = Astro.props;
+const { awardSlugs = [], closesAt } = Astro.props;
 
-const windows = given ?? windowsForAwards((await loadSiteShell(Astro)).status.rounds, awardSlugs);
+const windows = windowsForAwards((await loadSiteShell(Astro)).status.rounds, awardSlugs);
 const now = currentTime();
 const initial = applyStatus(closesAt && now >= new Date(closesAt) ? [] : windows, now);
 const ended = Boolean(closesAt && now >= new Date(closesAt));

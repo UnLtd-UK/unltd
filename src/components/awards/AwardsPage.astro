@@ -1,6 +1,6 @@
 ---
-// The awards page. It is also what /awards/programmes/<slug>, /awards/grants/<slug>, /awards/rounds/<slug> and
-// /awards/<slug> render behind the open sheet, so each always reads as part of this page.
+// The awards page. It is also what /awards/programmes/<slug>, /awards/grants/<slug> and /awards/<slug> render behind
+// the open sheet, so each always reads as part of this page, and what /awards/rounds/<slug> goes to the round on.
 import type { Award } from "@data/awards";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 import type { AwardGrant } from "@lib/award-entry";
@@ -23,7 +23,7 @@ interface Props {
     grant?: AwardGrant;
     /** Opens this award's sheet. */
     award?: Award;
-    /** Opens this round's sheet. */
+    /** Its address was opened, so the page is named after it. The timeline goes to it (award-lanes.tsx). */
     round?: RoundGroup;
     /** The grants' and programmes' criteria, which the sheet compares its own with. */
     grantColumns?: CompareColumn[];
@@ -63,7 +63,7 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
 
 <Template
     name={programme ? programmeName(programme.title) : (grant ? grantName(grant.title) : (award?.name ?? (round ? `${round.round.round} Round` : "Awards")))}
-    description={programme?.summary || grant?.subtitle || (award ? `The criteria and support for the ${award.name}.` : description)}
+    description={programme?.summary || grant?.subtitle || (award ? `The criteria and support for the ${award.name}.` : round ? `The dates of the ${round.round.round} Round, and the Awards in it.` : description)}
     rounds={rounds}
     hasSheet
 >
@@ -130,6 +130,6 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
         </div>
     </div>
     <div class="awards-theme">
-        <Sheet onAwardsPage programme={programme} grant={grant} award={award} round={round} rounds={catalogue.rounds} grantColumns={grantColumns} programmeColumns={programmeColumns} sessions={programme ? sessionsForProgramme(programme.title, programmeEvents) : []} awards={awards} posts={posts} morePosts={morePosts} />
+        <Sheet onAwardsPage programme={programme} grant={grant} award={award} rounds={catalogue.rounds} grantColumns={grantColumns} programmeColumns={programmeColumns} sessions={programme ? sessionsForProgramme(programme.title, programmeEvents) : []} awards={awards} posts={posts} morePosts={morePosts} />
     </div>
 </Template>

@@ -8,22 +8,18 @@ interface Props {
     name: string;
     /** What it gives, such as "£500 to £8,000" (see grantAmount). */
     amount: string;
-    inviteOnly?: boolean;
     /** What it can be spent on, such as "Social Venture costs". */
     uses?: string[];
 }
 
-const { slug, name, amount, inviteOnly = false, uses = [] } = Astro.props;
+const { slug, name, amount, uses = [] } = Astro.props;
 ---
 
 <a href={`/awards/${slug}`} data-award-sheet={slug} class:list={[CARD_LINK, "flex items-start gap-3 px-4 py-3.5"]}>
     <PhosphorIcon name="medal" weight="fill" class="mt-0.5 shrink-0 text-lg text-highlight" />
     <span class="flex min-w-0 flex-1 flex-col gap-1">
         <span class="text-base/snug font-semibold text-balance">{name}</span>
-        <span class="text-sm text-muted-foreground tabular-nums">
-            {amount}
-            {inviteOnly && <span class="ml-2 rounded-full border border-border px-2 py-0.5 text-xs font-medium">By invitation</span>}
-        </span>
+        <span class="text-sm text-muted-foreground tabular-nums">{amount}</span>
         {uses.length > 0 && <span class="text-sm text-muted-foreground">Can be used for: {uses.join(", ")}</span>}
     </span>
     <PhosphorIcon name="caret-right" weight="bold" class="mt-1 shrink-0 text-sm text-muted-foreground" />

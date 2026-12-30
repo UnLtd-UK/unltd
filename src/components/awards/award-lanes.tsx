@@ -13,7 +13,7 @@ import {
   type Catalogue,
   type RoundGroup,
 } from "@lib/awards"
-import { JOINED_FIRST, JOINED_LAST, LIFT } from "@lib/actions"
+import { JOINED_FIRST, JOINED_LAST, LIFT, TEXT_LINK } from "@lib/actions"
 import { grantName, programmeName } from "@lib/names"
 import type { TermCardData } from "@lib/term-cards"
 import { cn } from "@lib/utils"
@@ -22,6 +22,7 @@ import { HowApplyingWorks } from "./how-applying-works"
 import { AwardsSidebarExtras, type InfoSession } from "./awards-sidebar"
 import { weekdayDate } from "./round-apply-button"
 import type { Filter, FilterOption } from "./round-filters"
+import { roundInAddress, roundInHash, type LinkedRound } from "./round-link"
 import { RoundsTimeline } from "./rounds-timeline"
 import { RoundsContext } from "./rounds-context"
 import { StartApplication, type RoundsStatus } from "./start-application"
@@ -157,6 +158,38 @@ export default function AwardsPage({
     },
   ]
 
+  // A link to a round leads to it on the timeline, where it is outlined until something else is pressed. Whatever would
+  // keep it from being there, such as a filter, is taken off first.
+  const [linked, setLinked] = useState<LinkedRound>()
+  const goToRound = (slug: string, arrived = false) => {
+    const round = everyRound.find((item) => item.slug === slug)
+    if (!round) return
+    setProgrammes([])
+    setGrants([])
+    if (past.has(round.roundId)) setShownPast((shown) => [...new Set([...shown, round.roundId])])
+    setLinked((last) => ({ slug, arrived, asked: (last?.asked ?? 0) + 1 }))
+  }
+  useEffect(() => {
+    goToRound(roundInAddress(location), true)
+    // The older kind of link, /awards#rounds/<slug>. Closing a drawer can change what is after the # too, along with the rest.
+    const onAddress = (event: HashChangeEvent) => {
+      if (location.hash.startsWith("#rounds/") && new URL(event.oldURL).pathname === location.pathname) {
+        goToRound(roundInHash(location.hash))
+      }
+    }
+    // From a drawer, which closes first (sheet/RoundLink.astro)
+    const onLink = (event: Event) => goToRound((event as CustomEvent<string>).detail)
+    const onPress = () => setLinked(undefined)
+    window.addEventListener("hashchange", onAddress)
+    window.addEventListener("awards:go-to-round", onLink)
+    document.addEventListener("pointerdown", onPress)
+    return () => {
+      window.removeEventListener("hashchange", onAddress)
+      window.removeEventListener("awards:go-to-round", onLink)
+      document.removeEventListener("pointerdown", onPress)
+    }
+  }, [])
+
   const header = (
     // In sections with room between them: what an Award is, how to get one, what the words mean and who to speak to
     <header className="flex flex-col gap-6">
@@ -187,6 +220,14 @@ export default function AwardsPage({
           className={cn("rounded-b-xl bg-clip-border", JOINED_LAST)}
         />
       </div>
+      {/* Beside the way to start, for anyone wondering whether an Award is for someone like them */}
+      <p className="-mt-2 text-sm/relaxed text-pretty text-muted-foreground">
+        We're committed to supporting underrepresented entrepreneurs. Read our{" "}
+        <a href="/equity-commitments" className={cn(TEXT_LINK, "text-foreground")}>
+          equity commitments
+        </a>
+        .
+      </p>
       <AwardQuestions cards={cards} />
       <div className="flex flex-col gap-3">
         <InformationSessionLink sessions={sessions} />
@@ -208,7 +249,7 @@ export default function AwardsPage({
           </div>
         </div>
         <div id="timeline" className="order-2 flex min-w-0 scroll-mt-6 flex-col gap-6 lg:col-start-2 lg:row-start-1">
-          <RoundsTimeline groups={groups} matching={matching} shownPast={shownPast} onShowPast={showPast} filters={filters} />
+          <RoundsTimeline groups={groups} matching={matching} shownPast={shownPast} onShowPast={showPast} filters={filters} linked={linked} />
         </div>
       </section>
     </RoundsContext.Provider>

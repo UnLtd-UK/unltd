@@ -9,6 +9,7 @@ import Criteria from "@components/awards/sheet/Criteria.astro";
 import EligibilityCompare from "@components/awards/sheet/EligibilityCompare.astro";
 import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import type { Award } from "@data/awards";
+import BeforeYouApply from "@components/awards/sheet/BeforeYouApply.astro";
 import AwardLink from "@components/awards/sheet/AwardLink.astro";
 import SheetPanel from "@components/awards/sheet/SheetPanel.astro";
 import { TERM_ICONS } from "@lib/term-cards";
@@ -73,6 +74,7 @@ const tabs = [
                     <p class="text-muted-foreground">What this Grant can be used for is coming soon.</p>
                 )
             }
+            <BeforeYouApply grantSlug={grant.slug} />
             {
                 awards.length > 0 && (
                     <section aria-labelledby="grant-awards">
