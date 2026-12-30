@@ -25,6 +25,7 @@ import {
   type Progress,
   type StageId,
 } from "./timeline-stages"
+import { StateSwatch } from "./state-swatch"
 import { Applications, RoundStatus } from "./round-facts"
 import { RoundApplyButton } from "./round-apply-button"
 import { preloadRound } from "./sheet-link"
@@ -347,16 +348,16 @@ function RoundsWidget({
             <span aria-hidden="true" className="h-3 w-0.5 rounded-full bg-destructive" />
             Today
           </li>
-          {STATE_KEY.filter(({ progress }) => progress !== "current" && present.has(progress)).map(({ label, swatch }) => (
-            <li key={label} className="flex items-center gap-1.5">
-              <span aria-hidden="true" className={cn("h-2.5 w-3.5 rounded-sm border", swatch)} />
-              {label}
-            </li>
-          ))}
           {(Object.keys(STAGES) as StageId[]).map((id) => (
             <li key={id} className="flex items-center gap-1.5">
               <span aria-hidden="true" className={cn("h-2.5 w-3.5 rounded-sm border", STAGES[id].solid)} />
               <Terms>{STAGES[id].label}</Terms>
+            </li>
+          ))}
+          {STATE_KEY.filter(({ progress }) => present.has(progress)).map(({ progress, label }) => (
+            <li key={label} className="flex items-center gap-1.5">
+              <StateSwatch progress={progress} />
+              {label}
             </li>
           ))}
         </ul>

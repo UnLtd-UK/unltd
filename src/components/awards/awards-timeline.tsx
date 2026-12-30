@@ -25,6 +25,7 @@ import {
   type Progress,
   type StageId,
 } from "./timeline-stages"
+import { StateSwatch } from "./state-swatch"
 import { CARD_LINK } from "@lib/actions"
 import {
   formatMoney,
@@ -111,30 +112,28 @@ function stageBars(round: AwardRound, today: number) {
   return bars
 }
 
-// The key to what is on the timeline as it stands, on one line where there is room for it: today, how a stage that is
-// over or still to come is drawn, then the stages. Anything with no bar to match is left out, so nobody goes looking for
-// it. One that is under way is simply solid, as its swatch is.
+// The key to what is on the timeline as it stands, on one line where there is room for it: today, the stages, then how
+// one that is over or still to come is drawn, which uses their colours. Anything with no bar to match is left out, so
+// nobody goes looking for it. One that is under way is simply solid, as its swatch is.
 function Legend({ bars }: { bars: ReturnType<typeof stageBars> }) {
   const stages = (Object.keys(STAGES) as StageId[]).filter((id) => bars.some((bar) => bar.id === id))
-  const states = STATE_KEY.filter(
-    ({ progress }) => progress !== "current" && bars.some((bar) => bar.progress === progress),
-  )
+  const states = STATE_KEY.filter(({ progress }) => bars.some((bar) => bar.progress === progress))
   return (
     <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
       <li className="flex items-center gap-1.5">
         <span aria-hidden="true" className="h-3 w-0.5 rounded-full bg-destructive" />
         Today
       </li>
-      {states.map(({ label, swatch }) => (
-        <li key={label} className="flex items-center gap-1.5">
-          <span aria-hidden="true" className={cn("h-3 w-5 rounded-sm border", swatch)} />
-          {label}
-        </li>
-      ))}
       {stages.map((id) => (
         <li key={id} className="flex items-center gap-1.5">
           <span aria-hidden="true" className={cn("h-3 w-5 rounded-sm border", STAGES[id].solid)} />
           <Terms>{STAGES[id].label}</Terms>
+        </li>
+      ))}
+      {states.map(({ progress, label }) => (
+        <li key={label} className="flex items-center gap-1.5">
+          <StateSwatch progress={progress} />
+          {label}
         </li>
       ))}
     </ul>

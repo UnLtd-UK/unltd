@@ -82,22 +82,9 @@ export const barStyle = (stage: StageId, progress: Progress) => {
   return cn(coming, "border-2 border-dashed")
 }
 
-// The same three states, drawn in neutral grey for the key. One to come is wider and square, as a stage on the timeline
-// is, so that there is room for enough of its dashes to see that they are dashes.
-export const STATE_KEY: { progress: Progress; label: string; swatch: string }[] = [
-  {
-    progress: "current",
-    label: "Under way",
-    swatch: "border-2 border-foreground bg-muted-foreground",
-  },
-  {
-    progress: "done",
-    label: "Finished",
-    swatch: "border-muted-foreground bg-muted-foreground opacity-60",
-  },
-  {
-    progress: "next",
-    label: "To come",
-    swatch: "h-4 w-10 rounded-none border-2 border-dashed border-muted-foreground bg-muted-foreground/20",
-  },
+// What the key calls the states that need explaining (state-swatch.tsx draws them). A stage that is under way is simply
+// solid, as the stages' own swatches are.
+export const STATE_KEY: { progress: Progress; label: string }[] = [
+  { progress: "done", label: "Finished" },
+  { progress: "next", label: "To come" },
 ]
