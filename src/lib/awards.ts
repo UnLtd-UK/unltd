@@ -1,4 +1,4 @@
-import { currentTime, londonDay } from "./site-status.ts"
+import { byRelevance, currentTime, londonDay, urgencyOf } from "./site-status.ts"
 export { formatShortDate, plural } from "./site-status.ts"
 
 interface Offering {
@@ -102,6 +102,16 @@ export const upcomingGroups = (groups: RoundGroup[]) =>
     const status = getRoundStatus(round)
     return status.state !== "closed" || status.full
   })
+
+// The few that matter most right now (open, then opening soonest, then full), in the order they came in.
+export function mostRelevant(groups: RoundGroup[], count: number) {
+  const chosen = groups
+    .map((group) => ({ group, ...getRoundStatus(group.round), urgency: getRoundUrgency(group.round) }))
+    .sort(byRelevance)
+    .slice(0, count)
+    .map(({ group }) => group)
+  return groups.filter((group) => chosen.includes(group))
+}
 
 // Rounds arrive in opening order. Show each award in its current round or
 // the first one to come. A full round also points ahead to the next opening.
@@ -323,6 +333,12 @@ export function getRoundPhase(
 
 export const applicationsLeft = (round: AwardRound) =>
   Math.max(0, round.applicationLimit - round.applicationsReceived)
+
+/** How much a round needs attention, by the bar's own rules (lib/site-status.ts). */
+export function getRoundUrgency(round: AwardRound) {
+  const { state, days } = getRoundStatus(round)
+  return urgencyOf(state, days, round.applicationLimit > 0 ? applicationsLeft(round) / round.applicationLimit : 1)
+}
 
 // How much of a round's application limit is still free, in thirds: plenty (more than two
 // thirds left), some (between a third and two thirds) and low (a third or fewer).

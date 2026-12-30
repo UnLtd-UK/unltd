@@ -6,6 +6,7 @@ import {
   formatMoney,
   getRoundStatus,
   groupRounds,
+  mostRelevant,
   plural,
   roundTitle,
   type Award,
@@ -16,16 +17,13 @@ import {
 } from "@lib/awards"
 import { Terms } from "@/components/glossary/terms"
 import { cn } from "@lib/utils"
-import { watchScrollFade } from "@lib/scroll-fade"
-import { currentTime, formatShortDate, londonDay as dayOf } from "@lib/site-status"
+import { MAX_ROUNDS, currentTime, formatShortDate, londonDay as dayOf } from "@lib/site-status"
 import {
-  STAGES,
-  STATE_KEY,
   barStyle,
   type Progress,
   type StageId,
 } from "./timeline-stages"
-import { StateSwatch } from "./state-swatch"
+import { TimelineKey } from "./timeline-key"
 import { Applications, RoundStatus } from "./round-facts"
 import { RoundApplyButton } from "./round-apply-button"
 import { preloadRound } from "./sheet-link"
@@ -84,7 +82,7 @@ function AwardsCount({ awards, onPick }: { awards: Award[]; onPick?: () => void 
   )
 }
 
-// The rounds as a compact timeline for the panel at the top of every page: one slim row for each, all on
+// The rounds that matter most right now as a compact timeline for the panel at the top of every page: one slim row for each, all on
 // one scale that fits the width it is given, so there is nothing to scroll. It draws the same stages in
 // the same colours as the awards page's timeline. Hovering shows the dates and the awards. A row is only
 // something to press when it is told what to do with a round (onSelect); otherwise it is there to read.
@@ -96,8 +94,6 @@ function RoundsWidget({
   onSelect?: (slug: string) => void
 }) {
   const [today] = useState(() => dayOf(currentTime()))
-  const list = useRef<HTMLUListElement>(null)
-  useEffect(() => (list.current ? watchScrollFade(list.current) : undefined), [groups])
   // How wide the axis is, to tell whether a month's name would run into "Today"
   const axis = useRef<HTMLDivElement>(null)
   const [axisWidth, setAxisWidth] = useState(400)
@@ -110,11 +106,13 @@ function RoundsWidget({
   }, [groups])
 
   // Rounds that are over don't belong in what is coming up
-  const shown = upcomingGroups(groups)
-  // The bar above says how many rounds there are to see, so it needs to be told when this knows
+  const upcoming = upcomingGroups(groups)
+  // Only a couple of them fit. The link above to the full timeline says how many more there are, so it needs to be
+  // told when this knows.
+  const shown = mostRelevant(upcoming, MAX_ROUNDS)
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("site-status:rounds", { detail: shown.length }))
-  }, [shown.length])
+    window.dispatchEvent(new CustomEvent("site-status:rounds", { detail: upcoming.length }))
+  }, [upcoming.length])
 
   if (shown.length === 0) {
     return (
@@ -183,14 +181,15 @@ function RoundsWidget({
     })
     return { round, rows, stages }
   })
-  const present = new Set(timeline.flatMap(({ stages }) => stages.map((stage) => stage.progress)))
 
+  // Two rounds share out the height of the cards beside them, so that both sides end together. One would only be mostly empty.
+  const fills = timeline.length > 1
   const columns = "sm:grid-cols-[14.5rem_minmax(0,1fr)]"
 
   return (
     <TooltipProvider delay={150}>
-      <div className="flex flex-col gap-3">
-        <div className="rounded-2xl border border-border bg-card px-1 pt-1">
+      <div className="flex flex-1 flex-col gap-3">
+        <div className={cn("flex flex-col rounded-2xl border border-border bg-card px-1 pt-1", fills && "lg:flex-1")}>
           {/* The months, over the same column as the bars */}
           <div className={cn("grid px-3 pt-2 sm:gap-x-5", columns)} aria-hidden="true">
             <span className="max-sm:hidden" />
@@ -219,18 +218,14 @@ function RoundsWidget({
             </div>
           </div>
 
-          {/* Three rounds are as tall as this gets; any more are scrolled to, under a fade that says so */}
-          <ul
-            ref={list}
-            className="scroll-fade max-h-80 overflow-x-hidden pb-1 sm:max-h-64 overflow-y-auto overscroll-contain"
-          >
+          <ul className={cn("pb-1", fills && "lg:flex lg:flex-1 lg:flex-col")}>
             {timeline.map(({ round, rows, stages }) => {
               return (
                 <li
                   key={round.roundId}
                   onPointerEnter={onSelect && (() => preloadRound(round.slug))}
-                  // One line, all of it inside the row: the list cuts off anything that is outside
-                  className="relative rounded-xl outline-2 -outline-offset-2 outline-transparent transition-colors has-[[data-opens-round]:hover]:bg-action-hover has-[[data-opens-round]:hover]:outline-highlight has-[>button:focus-visible]:outline-highlight motion-reduce:transition-none"
+                  // One line, all of it inside the row, so it doesn't cross the card's own edge
+                  className="relative rounded-xl outline-2 -outline-offset-2 outline-transparent transition-colors has-[[data-opens-round]:hover]:bg-action-hover has-[[data-opens-round]:hover]:outline-highlight has-[>button:focus-visible]:outline-highlight motion-reduce:transition-none lg:flex lg:flex-1 lg:flex-col lg:justify-center"
                 >
                   {/* The whole row selects the round, as a card does on the full timeline. */}
                   {onSelect && (
@@ -342,25 +337,7 @@ function RoundsWidget({
           </ul>
         </div>
 
-        {/* The key, in the same order as the full timeline's and only with what there is to be seen */}
-        <ul className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-muted-foreground">
-          <li className="flex items-center gap-1.5">
-            <span aria-hidden="true" className="h-3 w-0.5 rounded-full bg-destructive" />
-            Today
-          </li>
-          {(Object.keys(STAGES) as StageId[]).map((id) => (
-            <li key={id} className="flex items-center gap-1.5">
-              <span aria-hidden="true" className={cn("h-2.5 w-3.5 rounded-sm border", STAGES[id].solid)} />
-              <Terms>{STAGES[id].label}</Terms>
-            </li>
-          ))}
-          {STATE_KEY.filter(({ progress }) => present.has(progress)).map(({ progress, label }) => (
-            <li key={label} className="flex items-center gap-1.5">
-              <StateSwatch progress={progress} />
-              {label}
-            </li>
-          ))}
-        </ul>
+        <TimelineKey bars={timeline.flatMap(({ stages }) => stages)} />
       </div>
     </TooltipProvider>
   )
@@ -380,7 +357,7 @@ export default function RoundsWidgetBanner({
   useEffect(() => setReady(true), [])
   if (!ready) return null
   return (
-    <div className="awards-theme text-foreground">
+    <div className="awards-theme flex flex-1 flex-col text-foreground">
       <RoundsWidget groups={groupRounds(catalogue).groups} onSelect={onSelect} />
     </div>
   )

@@ -53,62 +53,73 @@ export const QUESTIONS: Question[][] = [
   ],
 ]
 
-// Two things side by side, with what joins them in between if anything does. They are only there to be read, so they
-// are the colour of the page: what can be pressed never is (lib/actions.ts). Their dotted outline says the same, as the
-// dotted line under a key term does.
+// Two things side by side. They are only there to be read, so they are the colour of the page: what can be pressed
+// never is (lib/actions.ts). Their dotted outline says the same, as the dotted line under a key term does.
 export function Pair({
   parts,
-  joiner: Joiner,
   current,
 }: {
   parts: Part[]
-  joiner?: Icon
   /** The one being explained, which is outlined. */
   current?: string
 }) {
   return (
-    <div className="relative">
-      <dl className="grid h-full grid-cols-2 gap-2">
-        {parts.map(({ id, name, meaning, icon: PartIcon }) => (
-          <div
-            key={id}
-            className={cn(
-              "flex flex-col gap-1.5 rounded-xl border-2 border-dotted bg-background p-3",
-              Joiner && "first:pr-5 last:pl-5",
-              name === current && "border-highlight",
-            )}
-          >
-            <dt className="flex items-start gap-1.5 font-heading text-base leading-tight font-bold">
-              <PartIcon aria-hidden="true" weight={termWeight(id)} className="mt-px size-4.5 shrink-0 text-highlight" />
-              {name}
-            </dt>
-            <dd className="text-sm/snug font-semibold text-pretty">{meaning}</dd>
-          </div>
-        ))}
-      </dl>
-      {Joiner && (
-        <span
-          aria-hidden="true"
-          className="absolute top-1/2 left-1/2 flex size-7 -translate-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground ring-4 ring-background"
+    <dl className="grid grid-cols-2 gap-2">
+      {parts.map(({ id, name, meaning, icon: PartIcon }) => (
+        <div
+          key={id}
+          className={cn(
+            "flex flex-col gap-1.5 rounded-xl border-2 border-dotted bg-background p-3",
+            name === current && "border-highlight",
+          )}
         >
-          <Joiner weight="bold" className="size-4" />
-        </span>
-      )}
-    </div>
+          <dt className="flex items-start gap-1.5 font-heading text-base leading-tight font-bold">
+            <PartIcon aria-hidden="true" weight={termWeight(id)} className="mt-px size-4.5 shrink-0 text-highlight" />
+            {name}
+          </dt>
+          <dd className="text-sm/snug font-semibold text-pretty">{meaning}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
-// The two things every award is made of, joined by a plus
+// The two things every award is made of. An award is both of them together, so they are the halves of one box, with
+// a plus on the line between them. The plus is only amber, with no disc behind it, as that looks like a button. The page's
+// colour round it leaves a gap in the line.
 export function AwardParts() {
-  return <Pair parts={PARTS} joiner={PlusIcon} />
+  return (
+    <div className="@container relative">
+      <dl className="grid grid-cols-2 rounded-xl border-2 border-dotted bg-background">
+        {PARTS.map(({ id, name, meaning, icon: PartIcon }) => (
+          <div
+            key={id}
+            className="flex flex-col items-center gap-1 px-2.5 py-4 text-center last:border-l-2 last:border-dotted @xs:px-3.5"
+          >
+            <dt className="flex flex-col items-center gap-1 font-heading text-sm leading-tight font-bold @xs:text-base">
+              <PartIcon aria-hidden="true" weight={termWeight(id)} className="size-6 shrink-0 text-highlight" />
+              {name}
+            </dt>
+            <dd className="max-w-36 text-sm/snug font-semibold text-balance">{meaning}</dd>
+          </div>
+        ))}
+      </dl>
+      <span
+        aria-hidden="true"
+        className="absolute top-1/2 left-1/2 flex size-7 -translate-1/2 items-center justify-center rounded-full bg-background text-highlight"
+      >
+        <PlusIcon weight="bold" className="size-5" />
+      </span>
+    </div>
+  )
 }
 
 // No hooks, so the page can also render it on the server: it's there before the lanes load and without JavaScript
 export function AwardIntro({ subtitle }: { subtitle?: string }) {
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {subtitle && (
-        <p className="font-heading text-2xl/tight font-bold tracking-tight text-balance">
+        <p className="font-heading text-xl/snug font-bold tracking-tight text-balance">
           {subtitle}
         </p>
       )}

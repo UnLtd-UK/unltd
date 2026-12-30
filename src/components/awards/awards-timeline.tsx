@@ -19,14 +19,13 @@ import { Applications, RoundStatus } from "./round-facts"
 import { preloadRound } from "./sheet-link"
 import {
   STAGES,
-  STATE_KEY,
   barStyle,
   dayAndTime,
   type Progress,
   type StageId,
 } from "./timeline-stages"
-import { StateSwatch } from "./state-swatch"
-import { CARD_LINK } from "@lib/actions"
+import { TimelineKey } from "./timeline-key"
+import { CARD_LINK, LIFT } from "@lib/actions"
 import {
   formatMoney,
   getRoundStatus,
@@ -46,6 +45,8 @@ export interface TimelineRound {
   past?: boolean
   // The awards that share this round, each of which opens its own drawer.
   awardList: Award[]
+  // The rest of the round's awards, when the filters are for only some of them.
+  otherAwards: Award[]
 }
 
 const DAY_MS = 86400000
@@ -112,34 +113,6 @@ function stageBars(round: AwardRound, today: number) {
   return bars
 }
 
-// The key to what is on the timeline as it stands, on one line where there is room for it: today, the stages, then how
-// one that is over or still to come is drawn, which uses their colours. Anything with no bar to match is left out, so
-// nobody goes looking for it. One that is under way is simply solid, as its swatch is.
-function Legend({ bars }: { bars: ReturnType<typeof stageBars> }) {
-  const stages = (Object.keys(STAGES) as StageId[]).filter((id) => bars.some((bar) => bar.id === id))
-  const states = STATE_KEY.filter(({ progress }) => bars.some((bar) => bar.progress === progress))
-  return (
-    <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
-      <li className="flex items-center gap-1.5">
-        <span aria-hidden="true" className="h-3 w-0.5 rounded-full bg-destructive" />
-        Today
-      </li>
-      {stages.map((id) => (
-        <li key={id} className="flex items-center gap-1.5">
-          <span aria-hidden="true" className={cn("h-3 w-5 rounded-sm border", STAGES[id].solid)} />
-          <Terms>{STAGES[id].label}</Terms>
-        </li>
-      ))}
-      {states.map(({ progress, label }) => (
-        <li key={label} className="flex items-center gap-1.5">
-          <StateSwatch progress={progress} />
-          {label}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 // Which way to scroll to a round that is out of view, if it is
 type Side = "left" | "right"
 // How much of a round has to show for it to count as in view. Less than this is a sliver, with its words cut off.
@@ -194,11 +167,13 @@ function OutOfView({
 }
 
 // The awards of a round, one under another. Each is its own target, above the row's, and opens its own
-// drawer, the same one the list view and the round's sheet use.
-function RoundAwards({ round, awards }: { round: AwardRound; awards: Award[] }) {
+// drawer, the same one the list view and the round's sheet use. The space between two of them is part of them (it is half
+// each one's), so that going from one to the next doesn't light up the round in between.
+// `quiet` ones are those the filters aren't for: they have no fill, and their words are as quiet as the round's details.
+function RoundAwards({ label, awards, quiet }: { label: string; awards: Award[]; quiet?: boolean }) {
   return (
     <ul
-      aria-label={`Awards in the ${roundTitle(round)} Round`}
+      aria-label={label}
       className="flex w-full max-w-76 flex-col gap-1.5"
     >
       {awards.map((award) => (
@@ -206,9 +181,9 @@ function RoundAwards({ round, awards }: { round: AwardRound; awards: Award[] }) 
           <a
             href={`/awards/${award.id}`}
             data-award-sheet={award.id}
-            className={cn(CARD_LINK, "pointer-events-auto flex w-full items-start gap-2 px-3 py-2 text-left")}
+            className={cn(CARD_LINK, "pointer-events-auto relative flex w-full items-start gap-2 px-3 py-2 text-left before:absolute before:-inset-x-px before:-inset-y-1", quiet && "bg-transparent text-muted-foreground")}
           >
-            <MedalIcon aria-hidden="true" weight="fill" className="mt-px size-3.5 shrink-0 text-highlight" />
+            <MedalIcon aria-hidden="true" weight="fill" className={cn("mt-px size-3.5 shrink-0", quiet ? "text-muted-foreground" : "text-highlight")} />
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-xs leading-snug font-semibold text-balance">{award.name}</span>
               <span className="text-[11px] text-muted-foreground tabular-nums">
@@ -519,7 +494,7 @@ export function AwardsTimeline({
     wide &&
     "border-r border-border before:absolute before:inset-y-0 before:-left-px before:w-px before:bg-inherit"
 
-  const renderRound = ({ round, awardList }: TimelineRound) => {
+  const renderRound = ({ round, awardList, otherAwards }: TimelineRound) => {
     // A stage that opens on the day the one before closes starts just after it, so bars never overlap
     let barEnd = -Infinity
     const stages = stageBars(round, today).map((bar) => {
@@ -533,8 +508,10 @@ export function AwardsTimeline({
       <div
         onPointerEnter={() => preloadRound(round.slug)}
         className={cn(
-          // The row lights up as an award does, only while the pointer is on something that opens the round
-          "group/round relative flex bg-(--surface) text-left text-foreground transition-colors [--surface:var(--card)] has-[[data-opens-round]:hover]:[--surface:color-mix(in_oklab,var(--card),var(--muted)_70%)] has-[>button:focus-visible]:[--surface:var(--muted)] motion-reduce:transition-none",
+          // The row lights up as an award does, only while the pointer is on something that opens the round, and rests
+          // there: a moment's wait means that passing over it on the way to something else doesn't make it flash. It is
+          // --surface that changes, so that what fades into it at the edges changes with it.
+          "group/round relative flex bg-(--surface) text-left text-foreground transition-[--surface] duration-200 [--surface:var(--card)] has-[[data-opens-round]:hover]:delay-100 has-[[data-opens-round]:hover]:[--surface:color-mix(in_oklab,var(--card),var(--muted)_70%)] has-[>button:focus-visible]:[--surface:var(--muted)] motion-reduce:transition-none",
           !wide && "flex-col",
         )}
       >
@@ -550,7 +527,7 @@ export function AwardsTimeline({
         {/* Its outline goes round the part of the row in view, and over the column on the left */}
         <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-30">
           <span
-            className="sticky left-0 block h-full border border-transparent ring-ring/50 transition-[border-color,box-shadow] ring-inset in-[li:last-child]:rounded-b-[15px] group-has-[[data-opens-round]:hover]/round:border-highlight group-has-[[data-opens-round]:hover]/round:ring-1 group-has-[[data-opens-round]:hover]/round:ring-highlight group-has-[>button:focus-visible]/round:border-highlight group-has-[>button:focus-visible]/round:ring-3 motion-reduce:transition-none"
+            className="sticky left-0 block h-full border border-transparent ring-ring/50 transition-[border-color,box-shadow] duration-200 ring-inset group-has-[[data-opens-round]:hover]/round:delay-100 in-[li:last-child]:rounded-b-[15px] group-has-[[data-opens-round]:hover]/round:border-highlight group-has-[[data-opens-round]:hover]/round:ring-1 group-has-[[data-opens-round]:hover]/round:ring-highlight group-has-[>button:focus-visible]/round:border-highlight group-has-[>button:focus-visible]/round:ring-3 motion-reduce:transition-none"
             style={{ width: width || undefined }}
           />
         </span>
@@ -577,7 +554,13 @@ export function AwardsTimeline({
             <SealCheckIcon aria-hidden="true" weight="fill" className="size-4 shrink-0 text-violet-600 dark:text-violet-400" />
             Every applicant hears back by {formatShortDate(round.stages.result.closes)}
           </span>
-          <RoundAwards round={round} awards={awardList} />
+          <RoundAwards label={`Awards in the ${roundTitle(round)} Round`} awards={awardList} />
+          {otherAwards.length > 0 && (
+            <>
+              <span aria-hidden="true" className="pt-1 text-xs text-muted-foreground">Also in this Round</span>
+              <RoundAwards label={`Also in the ${roundTitle(round)} Round`} awards={otherAwards} quiet />
+            </>
+          )}
           {/* Only the button itself takes the pointer: the space beside it still opens the round */}
           <span className="flex pt-1 *:pointer-events-auto empty:hidden">
             <RoundApplyButton round={round} always />
@@ -723,7 +706,7 @@ export function AwardsTimeline({
           </div>
         </div>
         {chosen}
-        <Legend bars={wanted.flatMap(({ round }) => stageBars(round, today))} />
+        <TimelineKey bars={wanted.flatMap(({ round }) => stageBars(round, today))} />
 
         <div
           ref={scroller}
@@ -738,7 +721,11 @@ export function AwardsTimeline({
           onFocus={({ target, currentTarget }) => {
             if (target === currentTarget && !target.matches(":focus-visible")) target.blur()
           }}
-          className="overflow-x-auto rounded-2xl border border-border bg-card outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className={cn(
+            // On the page it lifts as the page's other main boxes do. Expanded, it is the page.
+            onExpand && [LIFT, "[--lift:1.0052]"],
+            "overflow-x-auto rounded-2xl border border-border bg-card outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
+          )}
         >
           <div className="min-w-full" style={{ width: infoWidth + axis.width }}>
             {/* What a round is, over the column of them. Then the years, the seasons, which the rounds are named after,

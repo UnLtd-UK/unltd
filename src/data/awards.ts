@@ -11,7 +11,7 @@
  * - ffp = Funding Futures Programme
  */
 
-import { createEmDashClient, referenceChildIds } from '../lib/emdash.ts';
+import { addedAt, createEmDashClient, referenceChildIds } from '../lib/emdash.ts';
 import { programmes, type ProgrammeCriterion } from './programmes.ts';
 import { sortAwards, toAward, toGrant, type AwardGrant } from '../lib/award-entry.ts';
 
@@ -66,10 +66,13 @@ export interface Award {
     eligibility: AwardEligibility;
 }
 
+/** An award as the build reads it, with when it was added (see addedAt). */
+type LoadedAward = Award & { added: string };
+
 const PROGRAMME_RELATION = 'products_programmes';
 const GRANT_RELATION = 'products_grants';
 
-async function fetchAwards(): Promise<Award[]> {
+async function fetchAwards(): Promise<LoadedAward[]> {
     const client = createEmDashClient('awards');
 
     const grantsById = new Map<string, AwardGrant>();
@@ -77,13 +80,13 @@ async function fetchAwards(): Promise<Award[]> {
         grantsById.set(item.id, toGrant(item.data));
     }
 
-    const result: Award[] = [];
+    const result: LoadedAward[] = [];
     for await (const item of client.listAll('products', { status: 'published', limit: 100 })) {
         const [programmeId] = await referenceChildIds(client, 'products', item.id, PROGRAMME_RELATION);
         const [grantId] = await referenceChildIds(client, 'products', item.id, GRANT_RELATION);
         const programme = programmes.find((p) => p.id === programmeId);
         const award = toAward(item, programme, grantId ? grantsById.get(grantId) : undefined);
-        if (award) result.push(award);
+        if (award) result.push({ ...award, added: addedAt(item) });
     }
 
     sortAwards(result);
@@ -93,7 +96,7 @@ async function fetchAwards(): Promise<Award[]> {
 }
 
 /** The awards, one per EmDash product. */
-export const awards: Award[] = await fetchAwards();
+export const awards: LoadedAward[] = await fetchAwards();
 
 /**
  * Helper to get an award by its name

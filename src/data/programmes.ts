@@ -2,6 +2,7 @@ import type { PortableTextBlock } from "emdash";
 import {
   EMDASH_URL,
   absoluteMediaUrls,
+  addedAt,
   createEmDashClient,
   referenceChildIds,
 } from "../lib/emdash.ts";
@@ -69,9 +70,12 @@ export interface ProgrammeEntry {
   content: PortableTextBlock[];
 }
 
+/** A programme as the build reads it, with when it was added (see addedAt). */
+type LoadedProgramme = ProgrammeEntry & { added: string };
+
 const SERVICES_RELATION = "programmes_services";
 
-async function fetchProgrammes(): Promise<ProgrammeEntry[]> {
+async function fetchProgrammes(): Promise<LoadedProgramme[]> {
   const client = createEmDashClient("programmes");
 
   const servicesById = new Map<string, ProgrammeService>();
@@ -89,11 +93,14 @@ async function fetchProgrammes(): Promise<ProgrammeEntry[]> {
     if (item.slug) items.push(item);
   }
 
-  const programmes: ProgrammeEntry[] = [];
+  const programmes: LoadedProgramme[] = [];
   for (const item of items) {
     const slug = String(item.slug).trim();
     const blocks = absoluteMediaUrls(programmeBody(item.data));
-    programmes.push(toProgrammeEntry(item, slug, await fetchServices(item.id), blocks, EMDASH_URL));
+    programmes.push({
+      ...toProgrammeEntry(item, slug, await fetchServices(item.id), blocks, EMDASH_URL),
+      added: addedAt(item),
+    });
   }
 
   programmes.sort((a, b) => a.title.localeCompare(b.title, "en-GB"));

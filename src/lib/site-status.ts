@@ -46,6 +46,8 @@ export interface ShowcaseItem {
    * An empty list means none is planned.
    */
   windows: ApplyWindow[];
+  /** When it was first published (or made, for a draft), as an ISO date and time: the newest are shown. */
+  added: string;
 }
 
 export interface SiteStatus {
@@ -120,8 +122,12 @@ function whenText(state: "open" | "upcoming", days: number, date: string) {
   return `${verb} ${formatShortDate(date)}`;
 }
 
-/** The most promoted things the bar shows at once. */
-export const MAX_SHOWCASE = 4;
+/**
+ * The most promoted things the panel shows, and the most rounds. Two cards are about as tall as two rounds, so the
+ * panel stays small and its two sides end together.
+ */
+export const MAX_SHOWCASE = 2;
+export const MAX_ROUNDS = 2;
 
 /** The round with places that is open now, or the soonest one yet to open, or undefined when there is neither. */
 function nextWindow(windows: ApplyWindow[], now: Date): { window: ApplyWindow; open: boolean } | undefined {
@@ -192,25 +198,40 @@ export function currentTime(): Date {
   return pretendDate ? new Date(pretendDate) : new Date();
 }
 
+/** The promoted items, the newest first. Items that tie keep their order. */
+export function sortShowcase(items: ShowcaseItem[]): ShowcaseItem[] {
+  return [...items].sort((a, b) => Date.parse(b.added) - Date.parse(a.added));
+}
+
 /**
- * The promoted items in the order they can be applied for: those that can be now first, then by the day
- * applications open, soonest first, and those with no round planned last. Items that tie keep their order.
+ * How much a round needs attention, from the days until it closes and the share of its places that are left (1 when
+ * it doesn't track them).
  */
-export function sortShowcase(items: ShowcaseItem[], now: Date = currentTime()): ShowcaseItem[] {
-  const rank = (item: ShowcaseItem) => {
-    const next = nextWindow(item.windows, now);
-    return next ? (next.open ? 0 : new Date(next.window.opens).getTime()) : Infinity;
-  };
-  return items
-    .map((item) => ({ item, rank: rank(item) }))
-    .sort((a, b) => (a.rank === b.rank ? 0 : a.rank < b.rank ? -1 : 1))
-    .map(({ item }) => item);
+export function urgencyOf(state: "open" | "upcoming" | "closed", days: number, share: number): Urgency {
+  if (state !== "open") return "normal";
+  if (days <= 3 || share <= 0.1) return "urgent";
+  return days <= 14 || share <= 1 / 3 ? "soon" : "normal";
+}
+
+interface Relevance {
+  state: "open" | "upcoming" | "closed";
+  days: number;
+  urgency: Urgency;
+}
+
+/**
+ * Sorts rounds by how much they matter right now: the most urgent first, then those open, then those opening, the
+ * soonest first, and last those that have closed. The bar and the panel's timeline both go by it, so they show the same ones.
+ */
+export function byRelevance(a: Relevance, b: Relevance): number {
+  const urgency = { urgent: 0, soon: 1, normal: 2 };
+  const state = { open: 0, upcoming: 1, closed: 2 };
+  return urgency[a.urgency] - urgency[b.urgency] || state[a.state] - state[b.state] || a.days - b.days;
 }
 
 /**
  * The rounds worth a mention: those taking applications, and those opening within LOOKAHEAD_DAYS.
- * A round with no places left has effectively closed, so it is left out. The most urgent comes
- * first, then those open before those opening, then the soonest.
+ * A round with no places left has effectively closed, so it is left out. The most relevant comes first.
  */
 export function roundStatusItems(rounds: StatusRound[], now: Date = currentTime()): RoundStatusItem[] {
   const today = londonDay(now);
@@ -234,12 +255,7 @@ export function roundStatusItems(rounds: StatusRound[], now: Date = currentTime(
     if (state === "upcoming" && days > LOOKAHEAD_DAYS) continue;
 
     const share = tracked && left !== null ? left / round.capacity : 1;
-    const urgency: Urgency =
-      state === "open" && (days <= 3 || share <= 0.1)
-        ? "urgent"
-        : state === "open" && (days <= 14 || share <= 1 / 3)
-          ? "soon"
-          : "normal";
+    const urgency = urgencyOf(state, days, share);
 
     items.push({
       round,
@@ -255,11 +271,5 @@ export function roundStatusItems(rounds: StatusRound[], now: Date = currentTime(
     });
   }
 
-  const rank = { urgent: 0, soon: 1, normal: 2 };
-  return items.sort(
-    (a, b) =>
-      rank[a.urgency] - rank[b.urgency] ||
-      Number(a.state === "upcoming") - Number(b.state === "upcoming") ||
-      a.days - b.days,
-  );
+  return items.sort(byRelevance);
 }

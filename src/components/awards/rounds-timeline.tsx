@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots"
 
 import { TEXT_LINK } from "@lib/actions"
-import { getRoundStatus, type RoundGroup } from "@lib/awards"
+import { getRoundStatus, type Award, type RoundGroup } from "@lib/awards"
 import { cn } from "@lib/utils"
 import { AwardsTimeline, type TimelineRound } from "./awards-timeline"
 import { DialogShell, showDialog } from "./dialog-shell"
@@ -15,11 +15,14 @@ import { openRound } from "./sheet-link"
 // (rounds-widget.tsx), which draws its stages the same way (timeline-stages.ts) and opens the same sheet for a round.
 export function RoundsTimeline({
   groups,
+  matching,
   shownPast,
   onShowPast,
   filters,
 }: {
   groups: RoundGroup[]
+  /** The awards the filters are for: all of them when nothing is chosen. */
+  matching: Award[]
   /** The past rounds that have been asked for, by id. */
   shownPast: string[]
   onShowPast: (ids: string[]) => void
@@ -35,7 +38,8 @@ export function RoundsTimeline({
     const status = getRoundStatus(round)
     return {
       round,
-      awardList: rows,
+      awardList: rows.filter((award) => matching.includes(award)),
+      otherAwards: rows.filter((award) => !matching.includes(award)),
       past: status.state === "closed" && !status.full,
     }
   })

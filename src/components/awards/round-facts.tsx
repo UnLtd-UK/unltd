@@ -2,11 +2,11 @@ import {
   applicationsLeft,
   capacityTier,
   getRoundStatus,
+  getRoundUrgency,
   isNearlyFull,
   type AwardRound,
 } from "@lib/awards"
 import { roundTone } from "@lib/round-tone"
-import type { Urgency } from "@lib/site-status"
 import { cn } from "@lib/utils"
 import { statusText } from "./timeline-stages"
 
@@ -14,19 +14,9 @@ import { statusText } from "./timeline-stages"
 // (awards-timeline.tsx) and the compact one (rounds-widget.tsx). The bar at the top of every page, which is drawn
 // without React, follows it (SiteStatus.astro).
 
-// Closing within three days or almost out of places is urgent, within two weeks or running low is soon. These are the
-// bar's own rules (lib/site-status.ts).
-function urgencyOf(round: AwardRound): Urgency {
-  const status = getRoundStatus(round)
-  if (status.state !== "open") return "normal"
-  const share = round.applicationLimit > 0 ? applicationsLeft(round) / round.applicationLimit : 1
-  if (status.days <= 3 || share <= 0.1) return "urgent"
-  return status.days <= 14 || share <= 1 / 3 ? "soon" : "normal"
-}
-
 /** Where a round has got to: "Open, 21 days left". */
 export function RoundStatus({ round }: { round: AwardRound }) {
-  const urgency = urgencyOf(round)
+  const urgency = getRoundUrgency(round)
   const tone = roundTone(getRoundStatus(round).state, urgency)
   return (
     <span className={cn("inline-flex items-baseline gap-1.5 text-xs font-semibold", tone.text)}>

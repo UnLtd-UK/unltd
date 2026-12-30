@@ -13,8 +13,10 @@ import {
   type Catalogue,
   type RoundGroup,
 } from "@lib/awards"
+import { JOINED_FIRST, JOINED_LAST, LIFT } from "@lib/actions"
 import { grantName, programmeName } from "@lib/names"
 import type { TermCardData } from "@lib/term-cards"
+import { cn } from "@lib/utils"
 import { AwardIntro, AwardQuestions } from "./award-terms"
 import { HowApplyingWorks } from "./how-applying-works"
 import { AwardsSidebarExtras, type InfoSession } from "./awards-sidebar"
@@ -95,10 +97,9 @@ export default function AwardsPage({
   // Every round, whatever the filters leave showing, for the rounds that wait for the one before them
   const everything = groupRounds(catalogue)
   const everyRound = everything.groups.map(({ round }) => round)
-  const { groups } = groupRounds({
-    rounds: catalogue.rounds,
-    awards: matching,
-  })
+  // The filters choose which rounds are shown. Each still has all its awards, as one application is for every award in a
+  // round, and a round with some of them missing would look like a smaller one.
+  const groups = everything.groups.filter(({ rows }) => rows.some((award) => matching.includes(award)))
   // Checking eligibility and where the rounds stand are for the page as a whole, so the filters leave them alone
   const status = roundsStatus(everything.available, everything.upcoming)
 
@@ -180,12 +181,12 @@ export default function AwardsPage({
       {/* What most people come to do is first, so that it is on show however short the screen is: how applying works,
           and the check that starts it, which are one box as the one leads to the other. Then the words it all uses,
           then who to speak to. */}
-      <div className="flex flex-col">
-        <HowApplyingWorks className="relative rounded-b-none border-b-0 hover:z-10 focus-visible:z-10" />
+      <div className={cn("flex flex-col", LIFT)}>
+        <HowApplyingWorks className={JOINED_FIRST} />
         <StartApplication
           groups={everything.groups}
           status={status}
-          className="relative rounded-t-none rounded-b-xl bg-clip-border hover:z-10 focus-visible:z-10"
+          className={cn("rounded-b-xl bg-clip-border", JOINED_LAST)}
         />
       </div>
       <AwardQuestions cards={cards} />
@@ -209,7 +210,7 @@ export default function AwardsPage({
           </div>
         </div>
         <div id="timeline" className="order-2 flex min-w-0 scroll-mt-6 flex-col gap-6 lg:col-start-2 lg:row-start-1">
-          <RoundsTimeline groups={groups} shownPast={shownPast} onShowPast={showPast} filters={filters} />
+          <RoundsTimeline groups={groups} matching={matching} shownPast={shownPast} onShowPast={showPast} filters={filters} />
         </div>
       </section>
     </RoundsContext.Provider>

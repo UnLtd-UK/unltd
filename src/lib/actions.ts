@@ -9,6 +9,25 @@ export const PRESS =
 /** A card that opens something or goes somewhere. */
 export const CARD_LINK = `rounded-xl border border-border bg-action ${PRESS}`;
 
+/**
+ * Boxes that go together are one box, with a line between them. The one that is pointed at comes forward, so that its
+ * outline is whole.
+ */
+export const JOINED_FIRST = "relative rounded-b-none hover:z-10 focus-visible:z-10";
+export const JOINED_BETWEEN = "relative -mt-px rounded-none hover:z-10 focus-visible:z-10";
+export const JOINED_LAST = "relative -mt-px rounded-t-none hover:z-10 focus-visible:z-10";
+
+/**
+ * The main boxes of a page stand a little off it, and all answer the pointer in the same way: the box comes up a touch more,
+ * growing by about 4px across without moving anything round it, and its shadow spreads. This goes round what can be
+ * pressed, and is slower than the outline of that (PRESS), so that the shadow swells rather than switches on. For someone
+ * who has asked for less motion nothing grows, and only the shadow fades. Scaling is by a share of the width, so a box
+ * wider than the column beside the timeline sets a smaller `--lift`, to grow by as much as the others. The banner has this too, while it is closed
+ * (SiteStatus.astro).
+ */
+export const LIFT =
+  "rounded-xl shadow-raised transition-[scale,box-shadow] duration-500 ease-lift [--lift:1.012] hover:shadow-lifted motion-safe:hover:scale-(--lift)";
+
 /** Words that are a link: bold, with an amber line under them, which thickens. (A dotted line is a key term's, which only explains.) */
 export const TEXT_LINK =
   "rounded-sm font-bold underline decoration-highlight decoration-2 underline-offset-4 outline-none transition-[text-decoration-thickness] hover:decoration-4 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none";

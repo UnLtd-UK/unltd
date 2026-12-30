@@ -15,12 +15,18 @@ import {
 } from "@/lib/awards"
 import { cn } from "@/lib/utils"
 import { LinkButton } from "./link-button"
-import { CHECK_HOVER, weekdayDate, weekdayDateTime } from "./round-apply-button"
+import { weekdayDate, weekdayDateTime } from "./round-apply-button"
 import { useRounds } from "./rounds-context"
 
 // As wide as the page's other actions, and as tall as its two lines need
 const BIG =
   "h-auto min-h-14 w-full justify-between gap-3 px-5 py-4 text-left text-base font-bold whitespace-normal has-data-[icon=inline-end]:pr-5"
+
+// It is joined to the box above it, so it answers the pointer as that does, with an outline on its own edge. (The outline of
+// the other "Check your eligibility" buttons stands off them.) It only goes part of the way to the outline's amber, or the
+// outline wouldn't show on it. Pressing it doesn't move it, which would open a gap between them.
+const HOVER =
+  "hover:border-highlight hover:bg-[color-mix(in_oklab,var(--primary),var(--primary-hover)_45%)] hover:ring-1 hover:ring-highlight active:not-aria-[haspopup]:translate-y-0"
 
 /** Where the rounds stand, said on the button. */
 export interface RoundsStatus {
@@ -102,7 +108,7 @@ export function StartApplication({
       <LinkButton
         href={round.route!.url}
         size="lg"
-        className={cn(BIG, CHECK_HOVER, className)}
+        className={cn(BIG, HOVER, className)}
         target="_blank"
         rel="noopener noreferrer"
       >
@@ -118,7 +124,7 @@ export function StartApplication({
 
   return (
     <Menu.Root>
-      <Menu.Trigger render={<Button size="lg" className={cn("group/start", BIG, CHECK_HOVER, className)} />}>
+      <Menu.Trigger render={<Button size="lg" className={cn("group/start", BIG, HOVER, className)} />}>
         <Label status={status} />
         <CaretDownIcon
           aria-hidden="true"

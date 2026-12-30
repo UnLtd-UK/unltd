@@ -7,7 +7,7 @@ import { EnvelopeSimpleIcon } from "@phosphor-icons/react/dist/ssr/EnvelopeSimpl
 import { MapPinIcon } from "@phosphor-icons/react/dist/ssr/MapPin"
 import { VideoCameraIcon } from "@phosphor-icons/react/dist/ssr/VideoCamera"
 
-import { CARD_LINK } from "@lib/actions"
+import { CARD_LINK, JOINED_BETWEEN, JOINED_FIRST, JOINED_LAST, LIFT } from "@lib/actions"
 import { ENQUIRIES_EMAIL } from "@lib/enquiries"
 import { dateParts } from "@lib/site-status"
 import { cn } from "@lib/utils"
@@ -56,23 +56,19 @@ export function InformationSessionLink({ sessions }: { sessions: InfoSession[] }
   const [next] = upcomingSessions(sessions)
   const date = next && dateParts(next.start.utc)
   return (
-    <Way href="#awards-sessions" icon={VideoCameraIcon} title="Come to an information session" onThisPage>
-      Anyone can come
-      <span className="sr-only">. </span>
-      <span className="block">
-        {date
-          ? `Next one: ${date.weekday} ${date.day} ${date.month}, ${next.start.local.slice(11, 16)}`
-          : "New dates are coming soon"}
-      </span>
-    </Way>
+    <div className={LIFT}>
+      <Way href="#awards-sessions" icon={VideoCameraIcon} title="Come to an information session" onThisPage>
+        Anyone can come
+        <span className="sr-only">. </span>
+        <span className="block">
+          {date
+            ? `Next one: ${date.weekday} ${date.day} ${date.month}, ${next.start.local.slice(11, 16)}`
+            : "New dates are coming soon"}
+        </span>
+      </Way>
+    </div>
   )
 }
-
-// Ways that go together are one box, with a line between them. The one that is pointed at comes forward, so that its
-// outline is whole.
-const FIRST = "relative rounded-b-none hover:z-10 focus-visible:z-10"
-const BETWEEN = "relative -mt-px rounded-none hover:z-10 focus-visible:z-10"
-const LAST = "relative -mt-px rounded-t-none hover:z-10 focus-visible:z-10"
 
 // Who to talk to, by who each is for, so that nobody has to open one to find out it isn't for them
 export function SpeakToSomeone({ walesLogo }: { walesLogo: Logo }) {
@@ -85,13 +81,13 @@ export function SpeakToSomeone({ walesLogo }: { walesLogo: Logo }) {
       <h2 id="awards-support" className="font-heading text-lg font-semibold">
         Speak to someone
       </h2>
-      <ul className="flex flex-col">
+      <ul className={cn("flex flex-col", LIFT)}>
         <li>
           <Way
             href="/resources/additional-support/assistance-for-those-with-additional-support-needs"
             icon={ChatsTeardropIcon}
             title="One to one pre-application assistance"
-            className={FIRST}
+            className={JOINED_FIRST}
           >
             If you have additional support needs or face barriers to applying
           </Way>
@@ -101,7 +97,7 @@ export function SpeakToSomeone({ walesLogo }: { walesLogo: Logo }) {
             href="/resources/additional-support/assistance-for-those-living-in-wales"
             icon={MapPinIcon}
             title="Support if you live in Wales"
-            className={BETWEEN}
+            className={JOINED_BETWEEN}
           >
             Help to find funding, advice and signposting with Social Business Wales, especially if you're
             not ready for an UnLtd Award
@@ -119,7 +115,7 @@ export function SpeakToSomeone({ walesLogo }: { walesLogo: Logo }) {
           </Way>
         </li>
         <li>
-          <Way href={`mailto:${ENQUIRIES_EMAIL}`} icon={EnvelopeSimpleIcon} title="Any other Award enquiry" className={LAST}>
+          <Way href={`mailto:${ENQUIRIES_EMAIL}`} icon={EnvelopeSimpleIcon} title="Any other Award enquiry" className={JOINED_LAST}>
             Email <span className="font-medium break-words text-foreground">{ENQUIRIES_EMAIL}</span>
           </Way>
         </li>

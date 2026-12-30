@@ -1,4 +1,4 @@
-import { createEmDashClient, emdashRequest, referenceChildIds } from "../lib/emdash.ts";
+import { addedAt, createEmDashClient, emdashRequest, referenceChildIds } from "../lib/emdash.ts";
 import { accentFor } from "../lib/accent.ts";
 import { toGrant } from "../lib/award-entry.ts";
 import { toPartner, type Partner } from "../lib/partners.ts";
@@ -125,6 +125,7 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
       accentDark: programme.accent[800],
       partners: ids.flatMap((id) => organisations.get(id) ?? []),
       windows: windowsFor((award) => award.programme.slug === programme.slug),
+      added: programme.added,
     };
   };
   const programmeItems = await Promise.all(noticeProgrammes.map(programmeItem));
@@ -145,6 +146,7 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
         accentDark: accent[800],
         partners: [],
         windows: windowsByAward.get(award.slug) ?? [],
+        added: award.added,
       };
     });
 
@@ -166,10 +168,11 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
       accentDark: violet[800],
       partners: [],
       windows: windowsFor((award) => award.grantSlug === grant.slug),
+      added: addedAt(item),
     });
   }
 
-  // Every promoted item: the bar puts them in order of when they open and keeps the first few (see sortShowcase)
+  // Every promoted item: the bar keeps the newest two (see sortShowcase), leaving out the one whose page it is on
   const showcase = [...programmeItems, ...awardItems, ...grantItems];
   console.log(`Loaded the status bar: ${rounds.length} open or upcoming rounds, ${showcase.length} promoted`);
   return { rounds, timeline: catalogueFromCms(awards, catalogueRounds), showcase };

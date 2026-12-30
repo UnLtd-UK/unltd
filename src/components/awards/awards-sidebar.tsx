@@ -6,7 +6,9 @@ import { VideoCameraIcon } from "@phosphor-icons/react/dist/ssr/VideoCamera"
 import { LinkButton } from "./link-button"
 import EmbedLoader from "@components/EmbedLoader"
 import type { Event } from "@data/eventCollections"
+import { LIFT } from "@lib/actions"
 import { dateParts, currentTime } from "@lib/site-status"
+import { cn } from "@lib/utils"
 
 export type InfoSession = Pick<Event, "id" | "start" | "end" | "url"> & {
   title: string
@@ -43,7 +45,7 @@ function Video() {
       <h2 id="awards-video" className="font-heading text-lg font-semibold">
         <Terms>Hear from Award winners</Terms>
       </h2>
-      <div className="relative aspect-video min-h-52 overflow-hidden rounded-xl border bg-muted">
+      <div className={cn("relative aspect-video min-h-52 overflow-hidden border bg-muted", LIFT)}>
         <EmbedLoader
           src={`https://www.youtube.com/watch?v=${VIDEO_ID}`}
           title="UnLtd Awards: how they can help you on your social entrepreneurship journey"

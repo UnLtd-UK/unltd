@@ -60,6 +60,15 @@
     /* What the page is seen through behind anything that opens over it (see page-behind): frosted in light, dimmed in dark */
     --overlay: color-mix(in oklab, var(--color-violet-50) 55%, transparent);
 
+    /* What lifts the main boxes of a page a little off it (shadow-raised): a tight edge, then a wide soft one. It is a deep
+       violet rather than black, which would look grey on a violet page. */
+    --raised: 0 1px 3px color-mix(in oklab, var(--color-violet-950) 8%, transparent), 0 10px 30px -8px color-mix(in oklab, var(--color-violet-950) 20%, transparent);
+    /* The same, pointed at. Only a little more, so that it grows out of the shadow that is there. */
+    --lifted: 0 2px 4px color-mix(in oklab, var(--color-violet-950) 8%, transparent), 0 14px 38px -8px color-mix(in oklab, var(--color-violet-950) 27%, transparent);
+
+    /* How they change from one to the other: slow to start and slow to stop */
+    --lift-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
     /* EmDash's image, video, embed and gallery captions default to #666 */
     --emdash-caption-color: var(--muted-foreground);
 }
@@ -91,6 +100,11 @@
     --destructive: var(--color-red-300);
 
     --overlay: color-mix(in oklab, var(--color-violet-990) 65%, transparent);
+
+    /* A shadow hardly shows on a dark page, so there a box is raised by being lighter than the page, with a lighter edge,
+       as it already is. This only deepens the page round it, so it has to be black and stronger than in light. */
+    --raised: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 32px -8px rgb(0 0 0 / 0.55);
+    --lifted: 0 2px 4px rgb(0 0 0 / 0.4), 0 16px 40px -8px rgb(0 0 0 / 0.75);
 }
 
 @theme inline {
@@ -119,6 +133,16 @@
     --color-overlay: var(--overlay);
     --color-action: var(--action);
     --color-action-hover: var(--action-hover);
+    --shadow-raised: var(--raised);
+    --shadow-lifted: var(--lifted);
+    --ease-lift: var(--lift-ease);
+}
+
+/* What a part of the timeline is drawn on (awards/awards-timeline.tsx). It is declared as a colour so that it can fade from one to another. */
+@property --surface {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: transparent;
 }
 
 /* The page behind a drawer, a dialog or the open banner. One look for all of them. */

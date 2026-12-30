@@ -115,6 +115,10 @@ export function absoluteMediaUrls(blocks: PortableTextBlock[]): PortableTextBloc
   });
 }
 
+/** When an entry was first published, which publishing a change to it doesn't alter, or made if it is a draft. */
+export const addedAt = (item: { publishedAt?: string | null; createdAt?: string }): string =>
+  item.publishedAt ?? item.createdAt ?? "";
+
 /** Client for reading content. `what` names the content in the error if no token is set. */
 export function createEmDashClient(what: string): EmDashClient {
   if (!EMDASH_TOKEN && !isLocal) {
