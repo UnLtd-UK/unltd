@@ -15,18 +15,15 @@ import {
 } from "@/lib/awards"
 import { cn } from "@/lib/utils"
 import { LinkButton } from "./link-button"
-import { weekdayDate, weekdayDateTime } from "./round-apply-button"
+import { CHECK_HOVER, weekdayDate, weekdayDateTime } from "./round-apply-button"
 import { useRounds } from "./rounds-context"
 
 // As wide as the page's other actions, and as tall as its two lines need
 const BIG =
   "h-auto min-h-14 w-full justify-between gap-3 px-5 py-4 text-left text-base font-bold whitespace-normal has-data-[icon=inline-end]:pr-5"
 
-// It is joined to the box above it, so it answers the pointer as that does, with an outline on its own edge. (The outline of
-// the other "Check your eligibility" buttons stands off them.) It only goes part of the way to the outline's amber, or the
-// outline wouldn't show on it. Pressing it doesn't move it, which would open a gap between them.
-const HOVER =
-  "hover:border-highlight hover:bg-[color-mix(in_oklab,var(--primary),var(--primary-hover)_45%)] hover:ring-1 hover:ring-highlight active:not-aria-[haspopup]:translate-y-0"
+// It is joined to the box above it, so pressing it doesn't move it, which would open a gap between them
+const HOVER = cn(CHECK_HOVER, "active:not-aria-[haspopup]:translate-y-0")
 
 /** Where the rounds stand, said on the button. */
 export interface RoundsStatus {
@@ -148,7 +145,7 @@ export function StartApplication({
                   href={round.route!.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex cursor-pointer items-center gap-3 rounded-xl bg-primary px-3 py-2.5 text-primary-foreground outline-none transition-colors data-highlighted:bg-primary-hover data-highlighted:ring-2 data-highlighted:ring-highlight data-highlighted:ring-offset-2 data-highlighted:ring-offset-card"
+                  className="flex cursor-pointer items-center gap-3 rounded-xl border border-transparent bg-primary bg-clip-border px-3 py-2.5 text-primary-foreground outline-none transition-[background-color,border-color,box-shadow] data-highlighted:border-highlight data-highlighted:bg-primary-hover data-highlighted:ring-1 data-highlighted:ring-highlight"
                 >
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="font-heading text-sm leading-snug font-bold">

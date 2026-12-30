@@ -3,8 +3,8 @@ import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import {
-  formatMoney,
   getRoundStatus,
+  grantAmount,
   groupRounds,
   mostRelevant,
   plural,
@@ -72,7 +72,7 @@ function AwardsCount({ awards, onPick }: { awards: Award[]; onPick?: () => void 
             <li key={award.id} className="flex flex-col">
               <span>{award.name}</span>
               {award.maximum > 0 && (
-                <span className="text-muted-foreground">Up to {formatMoney(award.maximum)}</span>
+                <span className="text-muted-foreground">{grantAmount(award.minimum, award.maximum)}</span>
               )}
             </li>
           ))}

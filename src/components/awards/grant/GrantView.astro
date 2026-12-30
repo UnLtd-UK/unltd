@@ -2,8 +2,7 @@
 // A grant as shown in the sheet, which is also what opens at
 // /awards/grants/<slug>. SheetLayout is the template it shares with the
 // programme. It shows what the grant gives and can be used for, the awards that
-// have it, and the eligibility criteria that are its own. The least it
-// gives (the "Minimum" field) is not shown yet.
+// have it, and the eligibility criteria that are its own.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import Availability from "@components/awards/sheet/Availability.astro";
 import Criteria from "@components/awards/sheet/Criteria.astro";
@@ -13,7 +12,7 @@ import type { Award } from "@data/awards";
 import AwardLink from "@components/awards/sheet/AwardLink.astro";
 import SheetPanel from "@components/awards/sheet/SheetPanel.astro";
 import { TERM_ICONS } from "@lib/term-cards";
-import { formatMoney } from "@lib/awards";
+import { grantAmount } from "@lib/awards";
 import { grantName } from "@lib/names";
 import type { AwardGrant } from "@lib/award-entry";
 import { withAwards, type CompareColumn } from "@lib/criteria-compare";
@@ -47,7 +46,7 @@ const tabs = [
         {
             grant.maximum > 0 && (
                 <p class="flex flex-col gap-1">
-                    <span class="font-heading text-2xl/tight font-bold tabular-nums">Up to {formatMoney(grant.maximum)}</span>
+                    <span class="font-heading text-2xl/tight font-bold tabular-nums">{grantAmount(grant.minimum, grant.maximum)}</span>
                     <span class="text-sm text-muted-foreground">Money you don't pay back</span>
                 </p>
             )
@@ -82,7 +81,7 @@ const tabs = [
                         <ul class="mt-4 flex flex-col gap-2">
                             {awards.map((award) => (
                                 <li class="flex flex-col">
-                                    <AwardLink slug={award.slug} name={award.name} amount={award.grant} />
+                                    <AwardLink slug={award.slug} name={award.name} amount={grantAmount(award.minimum, award.grant)} />
                                 </li>
                             ))}
                         </ul>

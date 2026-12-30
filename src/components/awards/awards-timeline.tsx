@@ -27,8 +27,8 @@ import {
 import { TimelineKey } from "./timeline-key"
 import { CARD_LINK, LIFT } from "@lib/actions"
 import {
-  formatMoney,
   getRoundStatus,
+  grantAmount,
   roundTitle,
   type Award,
   type AwardRound,
@@ -187,8 +187,7 @@ function RoundAwards({ label, awards, quiet }: { label: string; awards: Award[];
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-xs leading-snug font-semibold text-balance">{award.name}</span>
               <span className="text-[11px] text-muted-foreground tabular-nums">
-                {/* The minimum isn't shown until it has been signed off */}
-                Up to {formatMoney(award.maximum)}
+                {grantAmount(award.minimum, award.maximum)}
               </span>
             </span>
           </a>

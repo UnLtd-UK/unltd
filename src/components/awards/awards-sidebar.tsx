@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react"
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr/ArrowSquareOut"
 import { Terms } from "@/components/glossary/terms"
 import { ClockIcon } from "@phosphor-icons/react/dist/ssr/Clock"
@@ -62,14 +63,57 @@ function Video() {
   )
 }
 
+// How long the line round the sessions stays once a link has led to them, which is long enough to see it after the page
+// has moved
+const POINTED_OUT_MS = 4000
+
+// Whether to point something out, as a link on the page or the address has just led to it. That is only for a moment, or
+// until something else is pressed. (`:target` in CSS lasts for as long as the address ends in it, and pressing the same
+// link again doesn't start it over.)
+function usePointedOut(id: string) {
+  const [pointedOut, setPointedOut] = useState(false)
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>
+    const stop = () => {
+      clearTimeout(timer)
+      setPointedOut(false)
+    }
+    const start = () => {
+      clearTimeout(timer)
+      setPointedOut(true)
+      timer = setTimeout(stop, POINTED_OUT_MS)
+    }
+    const onAddress = () => (location.hash === `#${id}` ? start() : stop())
+    const onClick = (event: MouseEvent) => {
+      if ((event.target as Element).closest?.(`a[href$="#${id}"]`)) start()
+    }
+    if (location.hash === `#${id}`) start()
+    window.addEventListener("hashchange", onAddress)
+    // A press comes before its click, so pressing the link again stops it and then starts it over
+    document.addEventListener("pointerdown", stop)
+    document.addEventListener("click", onClick)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener("hashchange", onAddress)
+      document.removeEventListener("pointerdown", stop)
+      document.removeEventListener("click", onClick)
+    }
+  }, [id])
+  return pointedOut
+}
+
 function InfoSessions({ sessions }: { sessions: InfoSession[] }) {
   const upcoming = upcomingSessions(sessions)
+  const pointedOut = usePointedOut("awards-sessions")
   return (
-    // An amber line goes round it when a link has led here, to say that this is where
+    // An amber line goes round it when a link has led here, to say that this is where, and then fades
     <section
       id="awards-sessions"
       aria-labelledby="awards-sessions-title"
-      className="flex scroll-mt-10 flex-col gap-3 rounded-2xl outline-offset-14 target:outline-2 target:outline-highlight target:outline-solid"
+      className={cn(
+        "flex scroll-mt-10 flex-col gap-3 rounded-2xl outline-2 outline-offset-14 transition-[outline-color] duration-700",
+        pointedOut ? "outline-highlight" : "outline-transparent",
+      )}
     >
       <div className="flex flex-col gap-1">
         <h2 id="awards-sessions-title" className="font-heading text-lg font-semibold">

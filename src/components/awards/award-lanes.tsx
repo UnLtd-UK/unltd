@@ -79,8 +79,6 @@ export default function AwardsPage({
     if (target === "how-applying-works") document.getElementById(target)?.click()
     else if (["timeline", "our-award-winners", "application-assistance", "awards-sessions"].includes(target)) {
       document.getElementById(target)?.scrollIntoView({ behavior: "instant" })
-      // Going there again marks it as what the address points at, which it wasn't there to be at first
-      if (target === "awards-sessions") location.replace(`#${target}`)
     }
   }, [])
 

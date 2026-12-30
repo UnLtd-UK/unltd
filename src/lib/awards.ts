@@ -352,4 +352,14 @@ export function capacityTier(round: AwardRound): CapacityTier {
 export const isNearlyFull = (round: AwardRound) =>
   round.applicationLimit > 0 && capacityTier(round) === "low"
 
-export const formatMoney = (n: number) => `£${n.toLocaleString("en-GB")}`
+const formatMoney = (n: number) => `£${n.toLocaleString("en-GB")}`
+
+/**
+ * What a grant gives, said the same way everywhere: "£500 to £8,000", or "Up to £8,000" when it has no minimum. "" when
+ * it has no maximum.
+ */
+export function grantAmount(minimum: number, maximum: number) {
+  if (maximum <= 0) return ""
+  if (minimum <= 0) return `Up to ${formatMoney(maximum)}`
+  return minimum < maximum ? `${formatMoney(minimum)} to ${formatMoney(maximum)}` : formatMoney(maximum)
+}

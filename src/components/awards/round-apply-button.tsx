@@ -30,9 +30,9 @@ export function weekdayDate(value: string | Date) {
 }
 
 // How every "Check your eligibility" button answers the pointer: as everything else that can be pressed does
-// (lib/actions.ts). The button is amber itself, so its outline stands a little way off it.
+// (PRESS in lib/actions.ts), with an amber outline on its own edge. The button is amber itself, so it goes lighter for that to show.
 export const CHECK_HOVER =
-  "hover:bg-primary-hover hover:outline-2 hover:outline-offset-2 hover:outline-highlight hover:outline-solid"
+  "hover:border-highlight hover:bg-primary-hover hover:ring-1 hover:ring-highlight"
 
 // The way into applying for a round. Awards in a round are applied for together, so the button
 // belongs to the round and leads to that round's own application route: the eligibility check is

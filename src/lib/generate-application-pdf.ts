@@ -29,6 +29,7 @@ import type {
     ApplicationSection,
 } from "../data/applications.ts";
 import { APPLICATION_PORTAL_URL } from "../config/links.ts";
+import { grantAmount } from "./awards.ts";
 
 // ─── Types ──────────────────────────────────────────────────────────────
 
@@ -40,6 +41,7 @@ interface ResourceData {
 
 interface AwardData {
     name: string;
+    minimum: number;
     grant: number;
     stage: string;
     programme: { name: string; code?: string };
@@ -1479,7 +1481,7 @@ export async function generateApplicationPdf(
         cursor.y -= 2;
 
         for (const award of awards) {
-            const grantFormatted = award.grant ? `up to \u00A3${award.grant.toLocaleString("en-GB")}` : "";
+            const grantFormatted = grantAmount(award.minimum, award.grant);
             const awardLine = `\u2022  ${award.name}${grantFormatted ? ` (${grantFormatted})` : ""}`;
             cursor.drawWrappedText(
                 sanitiseForPdf(awardLine),

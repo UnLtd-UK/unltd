@@ -45,11 +45,12 @@
     --border: var(--color-violet-300);
     --input: var(--color-violet-400);
 
-    /* The accent. `primary` fills buttons and is the same in both themes; `highlight` is for icons, rules and
-       underlines. Amber is too light to read as small text on a light page, so `accent-text` is
-       only amber in dark: in light it is the strongest text, and an amber underline or icon marks it. */
+    /* The accent. `primary` fills buttons and is the same in both themes. Pointed at, they go lighter, which makes the
+       dark words on them easier to read rather than harder. `highlight` is for icons, rules and underlines. Amber is
+       too light to read as small text on a light page, so `accent-text` is only amber in dark: in light it is the
+       strongest text, and an amber underline or icon marks it. */
     --primary: var(--color-amber-500);
-    --primary-hover: var(--color-amber-600);
+    --primary-hover: var(--color-amber-400);
     --primary-foreground: var(--color-violet-950);
     --highlight: var(--color-amber-600);
     --accent-text: var(--color-violet-950);
@@ -92,7 +93,8 @@
     --border: var(--color-violet-800);
     --input: var(--color-violet-500);
 
-    --primary-hover: var(--color-amber-400);
+    /* Not all the way to the amber of the outline that goes round it, or that wouldn't show */
+    --primary-hover: color-mix(in oklab, var(--color-amber-500), var(--color-amber-400) 45%);
     --highlight: var(--color-amber-400);
     --accent-text: var(--color-amber-400);
     --ring: var(--color-amber-400);

@@ -4,7 +4,7 @@ import { toGrant } from "../lib/award-entry.ts";
 import { toPartner, type Partner } from "../lib/partners.ts";
 import { awardSummary, grantName, programmeName } from "../lib/names.ts";
 import { roundName } from "../lib/round-name.ts";
-import { separateEligibility } from "../lib/awards.ts";
+import { grantAmount, separateEligibility } from "../lib/awards.ts";
 import { catalogueFromCms, type CatalogueRound } from "../lib/awards-from-cms.ts";
 import { currentTime, type ApplyWindow, type ShowcaseItem, type SiteStatus, type StatusRound } from "../lib/site-status.ts";
 import { awards } from "./awards.ts";
@@ -18,8 +18,6 @@ import { programmes } from "./programmes.ts";
 
 const PROGRAMME_ORGANISATIONS = "programmes_organisations";
 const ROUTE_ROUNDS = "application_routes_rounds";
-
-const money = (amount: number) => `£${amount.toLocaleString("en-GB")}`;
 
 async function fetchSiteStatus(): Promise<SiteStatus> {
   const client = createEmDashClient("the site status");
@@ -140,7 +138,7 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
         name: award.name,
         href: `/awards/${award.slug}`,
         summary: awardSummary(award.grantTitle, award.programme.name),
-        amount: award.grant ? money(award.grant) : "",
+        amount: grantAmount(award.minimum, award.grant),
         accent: accent[500],
         accentLight: accent[300],
         accentDark: accent[800],
@@ -162,7 +160,7 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
       name: grantName(grant.title),
       href: `/awards/grants/${grant.slug}`,
       summary: grant.subtitle,
-      amount: grant.maximum ? money(grant.maximum) : "",
+      amount: grantAmount(grant.minimum, grant.maximum),
       accent: violet[500],
       accentLight: violet[300],
       accentDark: violet[800],

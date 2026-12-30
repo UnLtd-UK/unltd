@@ -12,6 +12,7 @@ import AwardLink from "@components/awards/sheet/AwardLink.astro";
 import SheetPanel from "@components/awards/sheet/SheetPanel.astro";
 import { TERM_ICONS } from "@lib/term-cards";
 import { CARD_LINK, TEXT_LINK } from "@lib/actions";
+import { grantAmount } from "@lib/awards";
 import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import DateTile from "@components/awards/programme/DateTile.astro";
 import type { Award } from "@data/awards";
@@ -62,7 +63,7 @@ const awards = allAwards
         return {
             slug: award.slug,
             name: award.name,
-            amount: award.grant ?? 0,
+            amount: grantAmount(award.minimum, award.grant),
             uses: Object.entries(award.grantUsability ?? {})
                 .filter(([, included]) => included)
                 .map(([label]) => label),

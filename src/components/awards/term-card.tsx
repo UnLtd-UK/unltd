@@ -7,7 +7,7 @@ import { PersonArmsSpreadIcon } from "@phosphor-icons/react/dist/ssr/PersonArmsS
 import { Terms } from "@/components/glossary/terms"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CARD_LINK, TEXT_LINK } from "@lib/actions"
-import { ROUND_PHASES, formatMoney } from "@lib/awards"
+import { ROUND_PHASES, grantAmount } from "@lib/awards"
 import { grantName, programmeName } from "@lib/names"
 import type { CurrentProgramme } from "@lib/programmes-runtime"
 import { cardAddress, termInHash, termWeight, termsOn, type CardId, type CardRef, type CardStage, type TermCardData } from "@lib/term-cards"
@@ -321,7 +321,7 @@ export default function TermCard({
                       <li key={id} className="flex flex-wrap justify-between gap-x-4 py-2.5">
                         <span className="font-semibold">{grantName(name)}</span>
                         <span className="tabular-nums">
-                          {formatMoney(minimum)} to {formatMoney(maximum)}
+                          {grantAmount(minimum, maximum)}
                         </span>
                       </li>
                     ))}

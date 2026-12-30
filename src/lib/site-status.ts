@@ -34,7 +34,7 @@ export interface ShowcaseItem {
   name: string;
   href: string;
   summary: string;
-  /** The most it gives, for example "£8,000", or "" when it has no amount. */
+  /** What it gives, for example "£500 to £8,000", or "" when it has no amount. */
   amount: string;
   /** CSS colours: the colour itself, and a light and a dark shade of it. */
   accent: string;

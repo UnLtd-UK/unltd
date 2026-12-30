@@ -2,13 +2,12 @@
 // An award in a sheet: the card the timeline draws, which opens the award in its place.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import { CARD_LINK } from "@lib/actions";
-import { formatMoney } from "@lib/awards";
 
 interface Props {
     slug: string;
     name: string;
-    /** The most it gives. */
-    amount: number;
+    /** What it gives, such as "£500 to £8,000" (see grantAmount). */
+    amount: string;
     inviteOnly?: boolean;
     /** What it can be spent on, such as "Social Venture costs". */
     uses?: string[];
@@ -22,7 +21,7 @@ const { slug, name, amount, inviteOnly = false, uses = [] } = Astro.props;
     <span class="flex min-w-0 flex-1 flex-col gap-1">
         <span class="text-base/snug font-semibold text-balance">{name}</span>
         <span class="text-sm text-muted-foreground tabular-nums">
-            {amount > 0 && `Up to ${formatMoney(amount)}`}
+            {amount}
             {inviteOnly && <span class="ml-2 rounded-full border border-border px-2 py-0.5 text-xs font-medium">By invitation</span>}
         </span>
         {uses.length > 0 && <span class="text-sm text-muted-foreground">Can be used for: {uses.join(", ")}</span>}
