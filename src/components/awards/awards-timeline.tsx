@@ -145,6 +145,8 @@ function Legend({ bars }: { bars: ReturnType<typeof stageBars> }) {
 type Side = "left" | "right"
 // How much of a round has to show for it to count as in view. Less than this is a sliver, with its words cut off.
 const IN_VIEW = 64
+// How far the axis is scrolled from an end before it has fully faded out there
+const FADE_GROWS = 160
 
 // In place of a round that is out of view, at the edge it is beyond, so that its row doesn't look empty: when it
 // opens or ends, and an arrow the way it is. Pressing it goes there.
@@ -386,14 +388,9 @@ export function AwardsTimeline({
   // The rounds that are out of view, and which way each is. It is only set when one comes or goes, so that
   // scrolling doesn't draw the whole timeline again.
   const [outOfView, setOutOfView] = useState<Record<string, Side>>({})
-  // Whether there is more of the axis to scroll to, each way
-  const [more, setMore] = useState({ left: false, right: false })
   const findOutOfView = () => {
     const el = scroller.current
     if (!el || width === 0) return
-    const left = el.scrollLeft > 1
-    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
-    setMore((last) => (last.left === left && last.right === right ? last : { left, right }))
     const from = el.scrollLeft + IN_VIEW
     const to = el.scrollLeft + width - infoWidth - IN_VIEW
     const next: Record<string, Side> = {}
@@ -413,6 +410,19 @@ export function AwardsTimeline({
     })
   }
 
+  // How far the axis is faded out at each edge, from 0 to 1, by how much of it is past there. It is written to the
+  // element, as it changes with every bit of scrolling and nothing else has to be drawn again for it.
+  const fadeEdges = () => {
+    const el = scroller.current
+    if (!el || width === 0) return
+    const past = { left: el.scrollLeft, right: el.scrollWidth - el.clientWidth - el.scrollLeft }
+    for (const [side, distance] of Object.entries(past)) {
+      const t = Math.min(Math.max((distance - 1) / FADE_GROWS, 0), 1)
+      // Eased at both ends, so that it neither starts nor stops suddenly
+      el.style.setProperty(`--fade-${side}`, (t * t * (3 - 2 * t)).toFixed(3))
+    }
+  }
+
   // When the axis grows or shrinks, the day at its left edge stays where it is
   const drawn = useRef(axis)
   useLayoutEffect(() => {
@@ -424,6 +434,7 @@ export function AwardsTimeline({
     }
     drawn.current = axis
     findOutOfView()
+    fadeEdges()
   }, [axis])
 
   // Choosing a past round takes the view back to it. Once none are left, the view goes forward to the start of this
@@ -453,13 +464,16 @@ export function AwardsTimeline({
     const underWay = rounds
       .filter((r) => dayOf(r.round.stages.result.closes) >= today)
       .map((r) => dayOf(r.round.opens))
-    scrollTo(x(monthStart(Math.min(today, ...underWay))), false)
+    const start = x(monthStart(Math.min(today, ...underWay)))
+    // Just past the line that month starts with, which would double the edge of the column beside it
+    scrollTo(start > 0 ? start + 1 : 0, false)
   }, [width])
 
-  // The lines the bars are read against: the start of each month, and today
+  // The lines the bars are read against: the start of each month, and today. Here and in the header, nothing is drawn at
+  // the very start of the axis, as the edge of the column beside it is already a line there.
   const guides = (
     <>
-      {axis.months.map(({ day }) => (
+      {axis.months.slice(1).map(({ day }) => (
         <span
           key={day}
           aria-hidden="true"
@@ -475,24 +489,28 @@ export function AwardsTimeline({
     </>
   )
 
-  // A soft violet glow at each edge that has more of the axis past it. It is in the header and in every row, over the
-  // axis alone, so together they are one glow that starts beside the pinned column.
-  const edges = (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-11">
-      <div className="sticky flex h-full justify-between" style={{ left: infoWidth, width: width - infoWidth }}>
-        {(["left", "right"] as const).map((side) => (
-          <span
-            key={side}
-            className={cn(
-              "w-10 from-violet-500/25 to-transparent transition-opacity duration-300 motion-reduce:transition-none dark:from-violet-400/25",
-              side === "left" ? "bg-linear-to-r" : "bg-linear-to-l",
-              !more[side] && "opacity-0",
-            )}
-          />
-        ))}
+  // The axis fades into what it is drawn on (--surface) at each edge that has more of it past there, and more so the
+  // further it is scrolled from that end (fadeEdges). This is in the header and in every row, over the axis alone. The
+  // words that stay in view beside the pinned column are over the fade on that side, so they can still be read.
+  const fade = "absolute inset-y-0 w-16 from-(--surface) via-[color-mix(in_oklab,var(--surface)_55%,transparent)] via-45% to-transparent"
+  const edges = (["left", "right"] as const).map((side) => (
+    <div
+      key={side}
+      aria-hidden="true"
+      className={cn("pointer-events-none absolute inset-0", side === "left" ? "z-11" : "z-13")}
+    >
+      <div className="sticky h-full" style={{ left: infoWidth, width: width - infoWidth }}>
+        <span
+          className={cn(
+            fade,
+            side === "left"
+              ? "left-0 origin-left transform-[scaleX(var(--fade-left,0))] bg-linear-to-r opacity-(--fade-left,0)"
+              : "right-0 origin-right transform-[scaleX(var(--fade-right,0))] bg-linear-to-l opacity-(--fade-right,0)",
+          )}
+        />
       </div>
     </div>
-  )
+  ))
 
   // The column on the left keeps its place while the axis is scrolled past beside it. Above the bars,
   // on a narrow screen, it is as wide as the screen and keeps its place there too.
@@ -500,7 +518,6 @@ export function AwardsTimeline({
   // The strip down its left covers the part of a pixel that some screens leave between it and the edge.
   const infoEdge =
     wide &&
-    scrolls &&
     "border-r border-border before:absolute before:inset-y-0 before:-left-px before:w-px before:bg-inherit"
 
   const renderRound = ({ round, awardList }: TimelineRound) => {
@@ -518,7 +535,7 @@ export function AwardsTimeline({
         onPointerEnter={() => preloadRound(round.slug)}
         className={cn(
           // The row lights up as an award does, only while the pointer is on something that opens the round
-          "group/round relative flex bg-card text-left text-foreground transition-colors has-[[data-opens-round]:hover]:bg-[color-mix(in_oklab,var(--card),var(--muted)_70%)] has-[>button:focus-visible]:bg-muted motion-reduce:transition-none",
+          "group/round relative flex bg-(--surface) text-left text-foreground transition-colors [--surface:var(--card)] has-[[data-opens-round]:hover]:[--surface:color-mix(in_oklab,var(--card),var(--muted)_70%)] has-[>button:focus-visible]:[--surface:var(--muted)] motion-reduce:transition-none",
           !wide && "flex-col",
         )}
       >
@@ -578,7 +595,7 @@ export function AwardsTimeline({
           {guides}
           {edges}
           {outOfView[round.roundId] && (
-            <div className="absolute inset-0 z-12">
+            <div className="absolute inset-0 z-14">
               <div
                 className={cn(
                   "sticky flex h-full items-center px-3",
@@ -646,7 +663,7 @@ export function AwardsTimeline({
                     />
                   </Tooltip>
                   <span
-                    className="absolute inset-y-0 z-11 text-xs/4"
+                    className="absolute inset-y-0 z-12 text-xs/4"
                     style={{ left: stage.left, width: room }}
                   >
                     <span
@@ -675,7 +692,7 @@ export function AwardsTimeline({
 
   return (
     <TooltipProvider delay={150}>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center gap-2">
           {filters}
           <div className="ml-auto flex items-center gap-2">
@@ -711,7 +728,10 @@ export function AwardsTimeline({
 
         <div
           ref={scroller}
-          onScroll={findOutOfView}
+          onScroll={() => {
+            findOutOfView()
+            fadeEdges()
+          }}
           // Something that scrolls has to be reachable with the keyboard, to be scrolled with its arrow keys
           {...(scrolls && { tabIndex: 0, role: "region", "aria-label": "Timeline of Rounds" })}
           // A click in it gives it focus too, or in Safari a click on any button in it. It doesn't keep that, or a drawer
@@ -725,7 +745,7 @@ export function AwardsTimeline({
             {/* What a round is, over the column of them. Then the years, the seasons, which the rounds are named after,
                 and the months, over the same column as the bars, with today beneath them. None of it can be pressed, so
                 it is the colour of the page. */}
-            <div className={cn("flex border-b border-border bg-background", !wide && "flex-col")}>
+            <div className={cn("flex border-b border-border bg-(--surface) [--surface:var(--background)]", !wide && "flex-col")}>
               <div
                 style={infoStyle}
                 className={cn(
@@ -749,7 +769,7 @@ export function AwardsTimeline({
                     style={span(axis.years, i)}
                   >
                     <span
-                      className="sticky flex h-full w-fit items-center px-2 text-sm font-bold tabular-nums"
+                      className="sticky z-12 flex h-full w-fit items-center px-2 text-sm font-bold tabular-nums"
                       style={{ left: infoWidth }}
                     >
                       {year}
@@ -761,11 +781,12 @@ export function AwardsTimeline({
                   return (
                     <span
                       key={day}
-                      className="absolute top-8 h-9 border-b border-l border-border"
+                      className="absolute top-8 h-9 border-b border-border not-data-first:border-l"
+                      data-first={i === 0 || undefined}
                       style={span(axis.seasons, i)}
                     >
                       <span
-                        className="sticky flex h-full w-fit items-center gap-1.5 px-2 text-sm font-semibold"
+                        className="sticky z-12 flex h-full w-fit items-center gap-1.5 px-2 text-sm font-semibold"
                         style={{ left: infoWidth }}
                       >
                         <SeasonIcon weight="bold" className="size-4 shrink-0 text-highlight" />
@@ -777,11 +798,12 @@ export function AwardsTimeline({
                 {axis.months.map(({ day, label }, i) => (
                   <span
                     key={day}
-                    className="absolute top-17 bottom-0 border-l border-border pt-2"
+                    className="absolute top-17 bottom-0 border-border pt-2 not-data-first:border-l"
+                    data-first={i === 0 || undefined}
                     style={span(axis.months, i)}
                   >
                     <span
-                      className="sticky flex w-fit items-baseline gap-1.5 px-2 text-base/tight font-semibold"
+                      className="sticky z-12 flex w-fit items-baseline gap-1.5 px-2 text-base/tight font-semibold"
                       style={{ left: infoWidth }}
                     >
                       {label}

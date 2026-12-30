@@ -189,7 +189,7 @@ function RoundsWidget({
   return (
     <TooltipProvider delay={150}>
       <div className="flex flex-col gap-3">
-        <div className="rounded-2xl border border-border bg-card px-1 py-1">
+        <div className="rounded-2xl border border-border bg-card px-1 pt-1">
           {/* The months, over the same column as the bars */}
           <div className={cn("grid px-3 pt-2 sm:gap-x-5", columns)} aria-hidden="true">
             <span className="max-sm:hidden" />
@@ -206,7 +206,8 @@ function RoundsWidget({
               {todayAt >= 0 && todayAt <= 100 && (
                 <span
                   className={cn(
-                    "absolute top-0.5 z-10 rounded bg-destructive px-1.5 py-0.5 text-[10px] leading-none font-medium text-background",
+                    // Joined to the line below it, where that comes up to it
+                    "absolute bottom-0 z-10 rounded sm:rounded-b-none bg-destructive px-1.5 py-0.5 text-[10px] leading-none font-medium text-background",
                     pillBeforeLine ? "-translate-x-full" : "-translate-x-1/2",
                   )}
                   style={{ left: `${todayAt}%` }}
@@ -220,14 +221,15 @@ function RoundsWidget({
           {/* Three rounds are as tall as this gets; any more are scrolled to, under a fade that says so */}
           <ul
             ref={list}
-            className="scroll-fade max-h-80 overflow-x-hidden sm:max-h-64 overflow-y-auto overscroll-contain"
+            className="scroll-fade max-h-80 overflow-x-hidden pb-1 sm:max-h-64 overflow-y-auto overscroll-contain"
           >
             {timeline.map(({ round, rows, stages }) => {
               return (
                 <li
                   key={round.roundId}
                   onPointerEnter={onSelect && (() => preloadRound(round.slug))}
-                  className="relative rounded-xl border border-transparent transition-colors has-[[data-opens-round]:hover]:border-highlight has-[[data-opens-round]:hover]:bg-action-hover has-[[data-opens-round]:hover]:ring-1 has-[[data-opens-round]:hover]:ring-highlight has-[>button:focus-visible]:border-highlight motion-reduce:transition-none"
+                  // One line, all of it inside the row: the list cuts off anything that is outside
+                  className="relative rounded-xl outline-2 -outline-offset-2 outline-transparent transition-colors has-[[data-opens-round]:hover]:bg-action-hover has-[[data-opens-round]:hover]:outline-highlight has-[>button:focus-visible]:outline-highlight motion-reduce:transition-none"
                 >
                   {/* The whole row selects the round, as a card does on the full timeline. */}
                   {onSelect && (
@@ -315,12 +317,24 @@ function RoundsWidget({
                       })}
                       {todayAt >= 0 && todayAt <= 100 && (
                         <span
-                          className="absolute -inset-y-1.5 z-10 w-px bg-destructive/80 sm:-inset-y-3"
+                          className="absolute -inset-y-1.5 z-10 w-px bg-destructive/80 sm:hidden"
                           style={{ left: `${todayAt}%` }}
                         />
                       )}
                     </div>
                   </div>
+                  {/* Today, all the way down from its label. On a phone what a round is sits above its bar, where this
+                      would go through the words, so there it only crosses the bar. */}
+                  {todayAt >= 0 && todayAt <= 100 && (
+                    <div aria-hidden="true" className={cn("pointer-events-none absolute inset-0 grid gap-x-5 px-3 max-sm:hidden", columns)}>
+                      <span className="relative col-start-2">
+                        <span
+                          className="absolute inset-y-0 w-px bg-destructive/80 in-[li:last-child]:-bottom-1"
+                          style={{ left: `${todayAt}%` }}
+                        />
+                      </span>
+                    </div>
+                  )}
                 </li>
               )
             })}

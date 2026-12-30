@@ -49,7 +49,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
     data-showcase={showcase ? "" : undefined}
     data-rounds-count={roundCount}
     style={accentStyle("violet")}
-    class="site-status group/status pointer-events-none relative isolate z-40 mx-auto block w-full max-w-7xl px-2 pt-3 text-foreground lg:px-4"
+    class="site-status group/status pointer-events-none relative isolate z-40 mx-auto block w-full max-w-7xl px-2 pt-3 text-foreground"
 >
     <script is:inline type="application/json" data-status set:html={data} />
 
@@ -80,7 +80,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
         </div>
 
         <!-- Two things at a glance: the rounds, and what is new. The whole of it opens the panel, so there are no links or key terms in it. -->
-        <div data-no-terms class="flex h-14.5 items-center gap-x-4 px-[calc(1rem-1px)] py-2">
+        <div data-no-terms class="flex h-14.5 items-center gap-x-4 px-[calc(var(--pad)-1px)] py-2">
             <!-- The rounds: filled in by the script; before then it says what the bar is for -->
             <div data-lead class="site-status-lane @container flex min-w-0 flex-1 items-center gap-4 text-sm">
                 <span class="font-semibold text-foreground">Award applications</span>
@@ -89,31 +89,39 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
             <!-- What is new: the promoted thing that opens soonest. Filled in by the script -->
             <div data-bar class="site-status-lane min-w-0 shrink-0 basis-80 border-l border-border pl-4 max-lg:hidden empty:hidden"></div>
 
-            <button
-                type="button"
-                data-toggle
-                aria-expanded="false"
-                aria-controls="site-status-panel"
-                hidden
-                class:list={["group/toggle relative z-10 ml-auto", BAR_BUTTON]}
-            >
-                <!-- Says how many more there is to see than the bar shows, or "Details" when it is the same things in full -->
-                <span data-label class="max-sm:sr-only group-aria-expanded/toggle:hidden">Details</span>
-                <PhosphorIcon name="caret-down" weight="bold" class="group-aria-expanded/toggle:hidden" />
-                <!-- Closed the same way as a drawer or a dialog is -->
-                <PhosphorIcon name="x" weight="bold" class="hidden group-aria-expanded/toggle:block" />
-                <span class="hidden group-aria-expanded/toggle:inline">Close</span>
-            </button>
+            <!-- Moves in from the corner as the panel opens, to keep in line with its headings -->
+            <div class="site-status-toggle relative z-10 ml-auto shrink-0">
+                <button
+                    type="button"
+                    data-toggle
+                    aria-expanded="false"
+                    aria-controls="site-status-panel"
+                    hidden
+                    class:list={[
+                        "group/toggle",
+                        BAR_BUTTON,
+                        // Closed, the whole bar is what is pressed and lights up, so this is only an arrow in it. It is still the button for the keyboard and a screen reader, and shows where to press on a phone.
+                        "aria-[expanded=false]:-mr-1.5 aria-[expanded=false]:px-1.5 aria-[expanded=false]:not-focus-visible:border-transparent aria-[expanded=false]:bg-transparent aria-[expanded=false]:hover:ring-0",
+                    ]}
+                >
+                    <!-- Says how many more there is to see than the bar shows. When it is the same things in full, only a screen reader hears "Details". -->
+                    <span data-label class="sr-only group-aria-expanded/toggle:hidden">Details</span>
+                    <PhosphorIcon name="caret-down" weight="bold" class="group-aria-expanded/toggle:hidden" />
+                    <!-- Closed the same way as a drawer or a dialog is -->
+                    <PhosphorIcon name="x" weight="bold" class="hidden group-aria-expanded/toggle:block" />
+                    <span class="hidden group-aria-expanded/toggle:inline">Close</span>
+                </button>
+            </div>
         </div>
 
         <!-- Opens by growing from nothing to the height its content needs, over the lanes, so that its headings are beside "Close" (see the styles below) -->
         <div data-panel id="site-status-panel" class="site-status-panel grid">
             <div class="min-h-0 overflow-hidden" data-inner inert>
-                <div class="px-[calc(1rem-1px)]">
-                    <div data-grid class="grid gap-x-12 gap-y-10 pt-3.25 pb-6">
+                <div class="px-[calc(var(--pad)+var(--in-x)-1px)]">
+                    <div data-grid class="grid gap-x-12 gap-y-10 pt-[calc(0.8125rem+var(--in-y))] pb-[calc(1.25rem+var(--in-y))]">
                         <div data-rounds hidden>
                             <div data-rounds-head class="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-1 max-lg:pr-26">
-                                <h2 data-rounds-heading class="text-2xl font-bold text-foreground">Coming up</h2>
+                                <h2 data-rounds-heading class="text-xl/8 font-bold text-foreground">Coming up</h2>
                                 <!-- Where the page has the full timeline, it goes down to that rather than to another page -->
                                 <a href="/awards#timeline" data-full-timeline class={ICON_LINK}>
                                     <span class={ICON_LINK_TEXT}>See the full timeline</span>
@@ -132,6 +140,33 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
 </site-status>
 
 <style is:global>
+    /*
+     * --pad is the room at each end of the bar. It is as much as the bar is wider than the page's content, so that what it
+     * says starts in line with the rest of the page. --in-x and --in-y are how much more room there is round the open panel.
+     */
+    .site-status {
+        --pad: 1rem;
+        --in-x: 0.25rem;
+        --in-y: 0.375rem;
+    }
+    @media (min-width: 40rem) {
+        .site-status {
+            --in-x: 1rem;
+            --in-y: 0.875rem;
+        }
+    }
+    @media (min-width: 64rem) {
+        .site-status {
+            --pad: 1.5rem;
+            --in-x: 0.75rem;
+        }
+    }
+    .site-status-toggle {
+        transition: translate 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .site-status[data-open] .site-status-toggle {
+        translate: calc(-1 * var(--in-x)) var(--in-y);
+    }
     .site-status-panel {
         grid-template-rows: 0fr;
         opacity: 0;
@@ -154,6 +189,11 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
     .site-status[data-open] .site-status-lane {
         opacity: 0;
         visibility: hidden;
+    }
+
+    /* Folded out of view (see the script) */
+    .site-status[data-instant] :is(.site-status-panel, .site-status-toggle, .site-status-lane) {
+        transition: none;
     }
 
     /* A scrolling list fades out at an edge where there is more of it out of sight (see lib/scroll-fade) */
@@ -200,6 +240,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
 
     @media (prefers-reduced-motion: reduce) {
         .site-status-panel,
+        .site-status-toggle,
         .site-status-lane {
             transition-duration: 0.01ms;
         }
@@ -227,7 +268,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
     const escapeHtml = (text: string) =>
         text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-    const SECTION_HEADING = "text-2xl font-bold text-foreground";
+    const SECTION_HEADING = "text-xl/8 font-bold text-foreground";
 
     // The card's eyebrow, like "Award Grant" above a drawer's title: it says what is new, and the name below says which
     const KIND_LABEL: Record<ShowcaseItem["kind"], string> = {
@@ -282,6 +323,10 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
                     this.#toggle.focus();
                 }
             });
+            // Scrolled right past it, there would only be a blurred page and nothing to say how to get back to it
+            new IntersectionObserver(([entry]) => {
+                if (!entry.isIntersecting && this.hasAttribute("data-open")) this.#closeOutOfView();
+            }).observe(this.querySelector("[data-pill]")!);
             // Down to the full timeline when it is on this page, once the panel has folded (it takes 350ms)
             const full = this.querySelector<HTMLAnchorElement>("[data-full-timeline]")!;
             const here = () => full.toggleAttribute("data-here", document.getElementById("timeline") !== null);
@@ -437,7 +482,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
 
             host.innerHTML = `
                 <h2 class="${SECTION_HEADING}">New from UnLtd</h2>
-                <div data-scroll class="scroll-fade -mx-1 mt-3 max-h-[max(20rem,100dvh-12rem)] overflow-x-hidden overflow-y-auto overscroll-contain px-1 py-1">
+                <div data-scroll class="scroll-fade -mx-1 mt-3 max-h-[max(20rem,100dvh-14rem)] overflow-x-hidden overflow-y-auto overscroll-contain px-1 py-1">
                     <ul class="flex flex-col gap-3">${cards.join("")}</ul>
                 </div>`;
             host.hidden = false;
@@ -455,7 +500,22 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
             const news = Math.max(0, this.#showcase.length - (this.#inBar ? 1 : 0));
             const more = rounds + news;
             this.#label.textContent = more === 0 ? "Details" : news === 0 ? `${more} more ${more === 1 ? "Round" : "Rounds"}` : `${more} more`;
-            this.#label.classList.toggle("max-sm:sr-only", more === 0);
+            this.#label.classList.toggle("sr-only", more === 0);
+        }
+
+        // It folds at once, as nobody can see it. What is being read stays where it is as the page moves up: browsers can
+        // see to that themselves (scroll anchoring), and if this one hasn't, the page is scrolled by as much.
+        #closeOutOfView() {
+            const focused = this.#inner.contains(document.activeElement);
+            const page = document.querySelector("main");
+            const top = () => page?.getBoundingClientRect().top ?? 0;
+            const before = top();
+            this.setAttribute("data-instant", "");
+            this.#setOpen(false);
+            const moved = top() - before;
+            if (Math.abs(moved) > 1) window.scrollBy({ top: moved, behavior: "instant" });
+            if (focused) this.#toggle.focus({ preventScroll: true });
+            requestAnimationFrame(() => this.removeAttribute("data-instant"));
         }
 
         #setOpen(open: boolean) {

@@ -14,7 +14,7 @@ import { cardAddress, termInHash, termWeight, termsOn, type CardId, type CardRef
 import { cn } from "@lib/utils"
 import { StageDetails } from "./application-stages"
 import { AwardParts, Pair, QUESTIONS } from "./award-terms"
-import { DialogShell } from "./dialog-shell"
+import { DialogShell, showDialog } from "./dialog-shell"
 import type { CardView } from "./term-cards"
 import { stageOf } from "./timeline-stages"
 
@@ -229,7 +229,7 @@ export default function TermCard({
   useEffect(() => {
     const box = dialog.current
     if (!box) return
-    if (!box.open) box.showModal()
+    if (!box.open) showDialog(box)
     // Moving from one card to another: what was pressed has gone, so it is read from the top again
     else title.current?.focus({ preventScroll: true })
     scroller.current?.scrollTo(0, 0)

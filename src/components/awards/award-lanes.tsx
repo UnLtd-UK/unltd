@@ -159,21 +159,24 @@ export default function AwardsPage({
   ]
 
   const header = (
-    <header className="flex flex-col gap-3">
-      <div className="flex items-center gap-3.5">
-        <MedalIcon
-          weight="fill"
-          aria-hidden="true"
-          className="-ml-1.5 size-9 shrink-0 text-highlight sm:size-11"
-        />
-        <h1
-          id="awards-lane"
-          className="font-heading text-4xl leading-none font-bold tracking-tight sm:text-5xl"
-        >
-          Awards
-        </h1>
+    // In sections with room between them: what an Award is, how to get one, what the words mean and who to speak to
+    <header className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-3.5">
+          <MedalIcon
+            weight="fill"
+            aria-hidden="true"
+            className="-ml-1.5 size-9 shrink-0 text-highlight sm:size-11"
+          />
+          <h1
+            id="awards-lane"
+            className="font-heading text-4xl leading-none font-bold tracking-tight sm:text-5xl"
+          >
+            Awards
+          </h1>
+        </div>
+        <AwardIntro subtitle={subtitle} />
       </div>
-      <AwardIntro subtitle={subtitle} />
       {/* What most people come to do is first, so that it is on show however short the screen is: how applying works,
           and the check that starts it, which are one box as the one leads to the other. Then the words it all uses,
           then who to speak to. */}
@@ -186,7 +189,7 @@ export default function AwardsPage({
         />
       </div>
       <AwardQuestions cards={cards} />
-      <div className="flex flex-col gap-3 pt-3">
+      <div className="flex flex-col gap-3">
         <InformationSessionLink sessions={sessions} />
         <SpeakToSomeone walesLogo={walesLogo} />
       </div>

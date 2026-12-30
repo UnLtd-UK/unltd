@@ -122,7 +122,7 @@ export function AwardIntro({ subtitle }: { subtitle?: string }) {
 // page (AwardFaqs.astro) and not on a card, so it has an arrow that says so.
 export function AwardQuestions({ cards }: { cards: TermCardData }) {
   return (
-    <div className="flex flex-col gap-4 pt-1">
+    <div className="flex flex-col gap-4">
       {QUESTIONS.map((group) => (
         <ul
           key={group[0].id}

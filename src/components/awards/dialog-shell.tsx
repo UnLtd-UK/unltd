@@ -34,10 +34,20 @@ function CopyLink({ address }: { address: string }) {
 }
 
 /**
+ * Opens one of these dialogs in place of any other that is open, so there is only ever one and closing it goes back to
+ * the page. A drawer is not one of them, so it stays open underneath.
+ */
+export function showDialog(dialog: HTMLDialogElement | null) {
+  if (!dialog || dialog.open) return
+  // Closed first, so that focus goes back to what opened that one, and from there to this one's return
+  for (const other of document.querySelectorAll<HTMLDialogElement>("dialog[data-shell][open]")) other.close()
+  dialog.showModal()
+}
+
+/**
  * A dialog in the middle of the page, with the same bar along its top as the drawer for an award, a round, a grant or
  * a programme (sheet/Sheet.astro) and the page behind it treated the same way. It is a <dialog> of the browser's own,
- * so it opens over anything, an open drawer included, and closing it goes back to that. Open it with
- * `dialog.current.showModal()`.
+ * so it opens over anything, an open drawer included, and closing it goes back to that. Open it with `showDialog`.
  */
 export function DialogShell({
   dialog,

@@ -5,7 +5,7 @@ import { TEXT_LINK } from "@lib/actions"
 import { getRoundStatus, type RoundGroup } from "@lib/awards"
 import { cn } from "@lib/utils"
 import { AwardsTimeline, type TimelineRound } from "./awards-timeline"
-import { DialogShell } from "./dialog-shell"
+import { DialogShell, showDialog } from "./dialog-shell"
 import { ChosenFilters, FilterMenus, type Filter } from "./round-filters"
 import { openRound } from "./sheet-link"
 
@@ -28,7 +28,7 @@ export function RoundsTimeline({
   const [expanded, setExpanded] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
-    if (expanded && !dialog.current?.open) dialog.current?.showModal()
+    if (expanded) showDialog(dialog.current)
   }, [expanded])
 
   const all: TimelineRound[] = groups.map(({ round, rows }) => {

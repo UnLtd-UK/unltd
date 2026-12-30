@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { CARD_LINK, ICON_LINK, ICON_LINK_ARROW, ICON_LINK_TEXT } from "@lib/actions"
 import { explainTerm } from "@lib/term-cards"
 import { AwardParts } from "./award-terms"
-import { DialogShell } from "./dialog-shell"
+import { DialogShell, showDialog } from "./dialog-shell"
 import { STAGES, type StageId } from "./timeline-stages"
 
 // Applying from start to finish, as the person applying goes through it. It is written to be read before
@@ -44,7 +44,7 @@ const STEPS: { title: string; text: string; stage: StageId; extra?: ReactNode }[
 ]
 
 // It opens in a dialog from wherever it's named. (The side drawer is kept for awards, grants, programmes and
-// rounds.) A key term in it is explained on a card of its own, which opens over this.
+// rounds.) A key term in it is explained on a card of its own, which opens in place of this.
 export function HowApplyingWorks({ className }: { className?: string }) {
   const dialog = useRef<HTMLDialogElement>(null)
   return (
@@ -53,7 +53,7 @@ export function HowApplyingWorks({ className }: { className?: string }) {
         type="button"
         id="how-applying-works"
         aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
+        onClick={() => showDialog(dialog.current)}
         className={cn(CARD_LINK, "flex w-full cursor-pointer items-center justify-between gap-3 px-5 py-4 text-left", className)}
       >
         <span className="flex flex-col gap-1">
@@ -81,7 +81,8 @@ export function HowApplyingWorks({ className }: { className?: string }) {
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "flex size-9 shrink-0 items-center justify-center rounded-full font-heading text-base font-bold text-foreground",
+                    // Dark in both themes, as the stages' colours are the same bright ones in both
+                    "flex size-9 shrink-0 items-center justify-center rounded-full font-heading text-base font-bold text-violet-950",
                     STAGES[stage].solid,
                   )}
                 >
