@@ -27,17 +27,19 @@ function Way({
   icon: WayIcon,
   title,
   onThisPage = false,
+  className,
   children,
 }: {
   href: string
   icon: Icon
   title: string
   onThisPage?: boolean
+  className?: string
   children: ReactNode
 }) {
   const Arrow = onThisPage ? ArrowDownIcon : ArrowRightIcon
   return (
-    <a href={href} className={cn(CARD_LINK, "flex items-start gap-3 px-4 py-3.5")}>
+    <a href={href} className={cn(CARD_LINK, "flex items-start gap-3 px-4 py-3.5", className)}>
       <WayIcon aria-hidden="true" weight="fill" className="mt-px size-4.5 shrink-0 text-highlight" />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-sm/snug font-semibold">{title}</span>
@@ -66,6 +68,12 @@ export function InformationSessionLink({ sessions }: { sessions: InfoSession[] }
   )
 }
 
+// Ways that go together are one box, with a line between them. The one that is pointed at comes forward, so that its
+// outline is whole.
+const FIRST = "relative rounded-b-none hover:z-10 focus-visible:z-10"
+const BETWEEN = "relative -mt-px rounded-none hover:z-10 focus-visible:z-10"
+const LAST = "relative -mt-px rounded-t-none hover:z-10 focus-visible:z-10"
+
 // Who to talk to, by who each is for, so that nobody has to open one to find out it isn't for them
 export function SpeakToSomeone({ walesLogo }: { walesLogo: Logo }) {
   return (
@@ -77,12 +85,13 @@ export function SpeakToSomeone({ walesLogo }: { walesLogo: Logo }) {
       <h2 id="awards-support" className="font-heading text-lg font-semibold">
         Speak to someone
       </h2>
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col">
         <li>
           <Way
             href="/resources/additional-support/assistance-for-those-with-additional-support-needs"
             icon={ChatsTeardropIcon}
             title="One to one pre-application assistance"
+            className={FIRST}
           >
             If you have additional support needs or face barriers to applying
           </Way>
@@ -92,6 +101,7 @@ export function SpeakToSomeone({ walesLogo }: { walesLogo: Logo }) {
             href="/resources/additional-support/assistance-for-those-living-in-wales"
             icon={MapPinIcon}
             title="Support if you live in Wales"
+            className={BETWEEN}
           >
             Help to find funding, advice and signposting with Social Business Wales, especially if you're
             not ready for an UnLtd Award
@@ -109,7 +119,7 @@ export function SpeakToSomeone({ walesLogo }: { walesLogo: Logo }) {
           </Way>
         </li>
         <li>
-          <Way href={`mailto:${ENQUIRIES_EMAIL}`} icon={EnvelopeSimpleIcon} title="Any other Award enquiry">
+          <Way href={`mailto:${ENQUIRIES_EMAIL}`} icon={EnvelopeSimpleIcon} title="Any other Award enquiry" className={LAST}>
             Email <span className="font-medium break-words text-foreground">{ENQUIRIES_EMAIL}</span>
           </Way>
         </li>

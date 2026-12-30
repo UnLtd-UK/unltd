@@ -24,7 +24,8 @@ import type { AwardRound, RoundGroup } from "@lib/awards";
 import { grantName, programmeName } from "@lib/names";
 import { currentTime } from "@lib/site-status";
 import { TERM_ICONS, termWeight } from "@lib/term-cards";
-import { BAR, BAR_BUTTON } from "@lib/actions";
+import { BAR, BAR_BUTTON, ICON_LINK, ICON_LINK_ARROW, ICON_LINK_TEXT } from "@lib/actions";
+import { cn } from "@lib/utils";
 import type { AwardGrant } from "@lib/award-entry";
 import type { CompareColumn } from "@lib/criteria-compare";
 import type { PostMention } from "@lib/posts-runtime";
@@ -119,6 +120,13 @@ const KIND_LABELS = [
                     <button type="button" data-action="close" class={BAR_BUTTON}>
                         <PhosphorIcon name="x" weight="bold" />
                         <span>Close</span>
+                    </button>
+                </div>
+                <!-- The way back to what this was opened from, when that was in the drawer too. It is part of the bar, so it stays in view, and it moves the content down by its own height. -->
+                <div class="hidden h-10 items-start px-5 group-data-from/sheet:flex sm:px-7">
+                    <button type="button" data-action="back" class={cn(ICON_LINK, "max-w-full py-1")}>
+                        <PhosphorIcon name="arrow-left" weight="bold" class={cn(ICON_LINK_ARROW, "group-hover/link:-translate-x-1")} />
+                        <span class:list={[ICON_LINK_TEXT, "min-w-0 truncate pb-1.5 -mb-1.5"]}>Back to <span data-from-title></span></span>
                     </button>
                 </div>
             </div>
@@ -268,10 +276,14 @@ const KIND_LABELS = [
     const loadCompare = () => (compareLoaded ??= import("./compare.ts"));
 
     type Kind = "programme" | "grant" | "award" | "round";
-    type Ref = { kind: Kind; slug: string; tab?: string };
+    /** `scroll` is how far down it had been read, when it is being gone back to. */
+    type Ref = { kind: Kind; slug: string; tab?: string; scroll?: number };
 
-    /** `base` is the page the sheet sits on, and `landed` marks a sheet that was open when the page was loaded. */
-    type SheetState = { kind?: Kind; sheet: string; expanded: boolean; base: string; landed?: boolean; tab?: string; depth?: number };
+    /**
+     * `base` is the page the sheet sits on, and `landed` marks a sheet that was open when the page was loaded. `from` is
+     * the name of what this was opened from in the sheet, which is the entry before it.
+     */
+    type SheetState = { kind?: Kind; sheet: string; expanded: boolean; base: string; landed?: boolean; tab?: string; depth?: number; scroll?: number; from?: string };
 
     // What differs between the things the sheet can show. To show something new, add it here and give it a
     // fragment route, a view and a page of its own. `hash` is how the older addresses say it.
@@ -376,7 +388,7 @@ const KIND_LABELS = [
                 if (!this.#isHere(state?.sheet ? state.base : location.href)) return location.reload();
                 if (state?.sheet) {
                     this.#base = state.base;
-                    void this.#open({ kind: state.kind ?? "programme", slug: state.sheet, tab: state.tab }, state.expanded);
+                    void this.#open({ kind: state.kind ?? "programme", slug: state.sheet, tab: state.tab, scroll: state.scroll }, state.expanded);
                     return;
                 }
                 const ref = this.#hashRef();
@@ -394,9 +406,10 @@ const KIND_LABELS = [
                 const expanded = wantsFullView() && hasRoom();
                 const tab = location.hash.slice(1);
                 history.replaceState(
-                    { kind: ref.kind, sheet: ref.slug, tab, expanded, base: this.#base, landed: true } satisfies SheetState,
+                    { kind: ref.kind, sheet: ref.slug, tab, expanded, base: this.#base, landed: true, from: (history.state as SheetState | null)?.from } satisfies SheetState,
                     "",
                 );
+                this.#showFrom();
                 this.#dialog.removeAttribute("data-landed");
                 void loadCompare();
                 this.#setExpanded(expanded);
@@ -530,12 +543,22 @@ const KIND_LABELS = [
         #show(ref: Ref) {
             // From a link inside the sheet (to a programme from a grant, say) it stays as open or expanded as it is
             const switching = this.#dialog.open;
+            if (switching && this.#shown === keyOf(ref)) return this.#showTab(ref);
             const expanded = switching && this.#dialog.dataset.expanded === "true";
             if (!switching) this.#base = location.pathname + location.search;
             this.#leaving = false;
-            const depth = switching ? ((history.state as SheetState | null)?.depth ?? 0) + 1 : 1;
+            const state = history.state as SheetState | null;
+            const depth = switching ? (state?.depth ?? 0) + 1 : 1;
+            let from: string | undefined;
+            if (switching && state?.sheet && this.#ref) {
+                const view = this.#body.querySelector<HTMLElement>("[data-sheet-view]");
+                from = view?.dataset.title ?? `the ${KINDS[this.#ref.kind].name}`;
+                // Going back returns to the same place in it: the tab that was open, and as far down
+                const tab = view?.querySelector<HTMLElement>("[data-tab][aria-selected=true]")?.dataset.tab ?? state.tab;
+                history.replaceState({ ...state, tab, scroll: this.#scroller.scrollTop } satisfies SheetState, "");
+            }
             history.pushState(
-                { kind: ref.kind, sheet: ref.slug, tab: ref.tab, expanded, base: this.#base, depth } satisfies SheetState,
+                { kind: ref.kind, sheet: ref.slug, tab: ref.tab, expanded, base: this.#base, depth, from } satisfies SheetState,
                 "",
                 addressOf(ref, expanded),
             );
@@ -547,6 +570,11 @@ const KIND_LABELS = [
             const action = target.closest<HTMLElement>("[data-action]")?.dataset.action;
             if (action === "close") return this.#requestClose();
             if (action === "expand") return this.#setExpanded(this.#dialog.dataset.expanded !== "true", true);
+            if (action === "back") {
+                // The button goes if there is nothing before that, so focus is left somewhere that stays
+                this.#scroller.focus({ preventScroll: true });
+                return history.back();
+            }
             if (action === "copy") return void this.#copyLink();
 
             const tab = target.closest<HTMLElement>("[data-tab], [data-tab-target]");
@@ -565,7 +593,7 @@ const KIND_LABELS = [
             if (!updateUrl || !this.#ref) return;
             const state = history.state as SheetState | null;
             history.replaceState(
-                { kind: this.#ref.kind, sheet: this.#ref.slug, tab: this.#ref.tab, expanded, base: this.#base, landed: state?.landed, depth: state?.depth } satisfies SheetState,
+                { kind: this.#ref.kind, sheet: this.#ref.slug, tab: this.#ref.tab, expanded, base: this.#base, landed: state?.landed, depth: state?.depth, from: state?.from } satisfies SheetState,
                 "",
                 addressOf(this.#ref, expanded),
             );
@@ -576,6 +604,7 @@ const KIND_LABELS = [
             this.#stopClosing();
             this.#ref = ref;
             this.#dialog.dataset.kind = ref.kind;
+            this.#showFrom();
             this.#setExpanded(expanded && hasRoom());
             if (!this.#dialog.open) this.#dialog.showModal();
             if (this.#shown === keyOf(ref)) {
@@ -597,13 +626,20 @@ const KIND_LABELS = [
             this.#body.innerHTML =
                 html ??
                 `<div class="px-5 pt-25 pb-12 sm:px-7 @4xl:px-10"><p class="text-lg text-foreground">This ${KINDS[ref.kind].name} could not be loaded.</p>
-                <a class="mt-4 inline-block font-semibold text-muted-foreground underline" href="${pageOf(ref)}">Open its page</a></div>`;
+                <a class="mt-4 inline-block font-bold underline decoration-highlight decoration-2 underline-offset-4 hover:decoration-4" href="${pageOf(ref)}">Open its page</a></div>`;
             this.#showTab(ref);
         }
 
         #showTab(ref: Ref) {
             this.#activate(ref.tab ?? "");
-            this.#scroller.scrollTop = 0;
+            this.#scroller.scrollTop = ref.scroll ?? 0;
+        }
+
+        /** Names what this was opened from, and offers the way back to it. */
+        #showFrom() {
+            const from = (history.state as SheetState | null)?.from;
+            this.#dialog.toggleAttribute("data-from", Boolean(from));
+            this.querySelector("[data-from-title]")!.textContent = from ?? "";
         }
 
         #load(ref: Ref) {

@@ -47,7 +47,7 @@ const slug = faqAnchor(question);
   </dt>
   <dd class="mt-2 pr-12" id={`faq-${i + 1}`} x-show="open" x-cloak x-collapse>
     <div
-      class="leading-7 text-muted-foreground prose lg:prose-md prose-img:rounded-md prose-img:shadow-xs prose-img:w-full prose-a:font-bold prose-a:underline-offset-4 prose-a:decoration-highlight prose-a:decoration-1 hover:prose-a:decoration-2"
+      class="leading-7 text-muted-foreground prose lg:prose-md prose-img:rounded-md prose-img:shadow-xs prose-img:w-full prose-a:font-bold prose-a:underline-offset-4 prose-a:decoration-highlight prose-a:decoration-2 prose-a:hover:decoration-4"
       set:html={marked.parse(answer)}
     />
   </dd>

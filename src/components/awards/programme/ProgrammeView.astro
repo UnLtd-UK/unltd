@@ -1,7 +1,7 @@
 ---
 // A programme as shown in the sheet, which is also what opens at
 // /awards/programmes/<slug>. SheetLayout is the template it shares with the grant;
-// The programme's own colour, from its "Colour" field, marks its title and how far through its run it is.
+// The programme's own colour, from its "Colour" field, marks how far through its run it is.
 import PortableContent from "@components/emdash/PortableContent.astro";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import Video from "@components/awards/programme/content/Video.astro";
@@ -133,7 +133,6 @@ const comingSoon = {
     subtitle={subtitle}
     tabsLabel="About this Programme"
     tabs={tabs}
-    colour={colour}
 >
     <Fragment slot="header">
         <Availability
@@ -420,7 +419,7 @@ const comingSoon = {
                         </li>
                     ))}
                 </ul>
-                {morePosts && <p class="mt-4 text-sm/6 text-muted-foreground">There are more. <a href="/blog" class:list={[TEXT_LINK, "font-semibold text-foreground"]}>Browse the blog</a> to find them.</p>}
+                {morePosts && <p class="mt-4 text-sm/6 text-muted-foreground">There are more. <a href="/blog" class:list={[TEXT_LINK, "text-foreground"]}>Browse the blog</a> to find them.</p>}
             </SheetPanel>
         )
     }

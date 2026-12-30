@@ -131,7 +131,7 @@ export function ChosenFilters({ filters }: { filters: Filter[] }) {
         <button
           type="button"
           onClick={() => filters.forEach((filter) => filter.chosen.length > 0 && filter.onChange([]))}
-          className={cn(TEXT_LINK, "cursor-pointer font-semibold")}
+          className={cn(TEXT_LINK, "cursor-pointer")}
         >
           Clear all
         </button>

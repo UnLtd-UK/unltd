@@ -15,8 +15,8 @@ export const proseClasses = `prose
     prose-a:font-bold
     prose-a:underline-offset-4
     prose-a:decoration-highlight
-    prose-a:decoration-1
-    prose-a:hover:decoration-2
+    prose-a:decoration-2
+    prose-a:hover:decoration-4
     [&_a[href^='#']]:scroll-mt-20
     prose-p:text-body
     prose-li:text-body

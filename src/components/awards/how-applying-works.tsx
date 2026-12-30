@@ -4,7 +4,7 @@ import { PathIcon } from "@phosphor-icons/react/dist/ssr/Path"
 
 import { Terms } from "@/components/glossary/terms"
 import { cn } from "@/lib/utils"
-import { CARD_LINK, TEXT_LINK } from "@lib/actions"
+import { CARD_LINK, ICON_LINK, ICON_LINK_ARROW, ICON_LINK_TEXT } from "@lib/actions"
 import { explainTerm } from "@lib/term-cards"
 import { AwardParts } from "./award-terms"
 import { DialogShell } from "./dialog-shell"
@@ -110,10 +110,10 @@ export function HowApplyingWorks({ className }: { className?: string }) {
             type="button"
             aria-haspopup="dialog"
             onClick={() => explainTerm("round-stage")}
-            className={cn(TEXT_LINK, "inline-flex cursor-pointer items-center gap-1.5 text-left text-sm font-semibold")}
+            className={ICON_LINK}
           >
-            Learn more about each Round Stage
-            <ArrowRightIcon aria-hidden="true" weight="bold" className="size-3.5 shrink-0 text-highlight" />
+            <span className={ICON_LINK_TEXT}>Learn more about each Round Stage</span>
+            <ArrowRightIcon aria-hidden="true" weight="bold" className={ICON_LINK_ARROW} />
           </button>
         </div>
       </DialogShell>

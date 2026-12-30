@@ -63,9 +63,11 @@ const earlyNote = (round: AwardRound) => `You can't apply until ${weekdayDate(ro
 export function StartApplication({
   groups,
   status,
+  className,
 }: {
   groups: RoundGroup[]
   status?: RoundsStatus
+  className?: string
 }) {
   const rounds = groups.map(({ round }) => round)
   const every = useRounds()
@@ -87,7 +89,7 @@ export function StartApplication({
       )
       .sort()[0]
     return (
-      <Button variant="outline" size="lg" disabled className={cn(BIG, "justify-center")}>
+      <Button variant="outline" size="lg" disabled className={cn(BIG, "justify-center", className)}>
         {next && <CalendarBlankIcon aria-hidden="true" data-icon="inline-start" />}
         {next ? `Check eligibility from ${weekdayDate(next)}` : "No Round is open right now"}
       </Button>
@@ -100,7 +102,7 @@ export function StartApplication({
       <LinkButton
         href={round.route!.url}
         size="lg"
-        className={cn(BIG, CHECK_HOVER)}
+        className={cn(BIG, CHECK_HOVER, className)}
         target="_blank"
         rel="noopener noreferrer"
       >
@@ -116,7 +118,7 @@ export function StartApplication({
 
   return (
     <Menu.Root>
-      <Menu.Trigger render={<Button size="lg" className={cn("group/start", BIG, CHECK_HOVER)} />}>
+      <Menu.Trigger render={<Button size="lg" className={cn("group/start", BIG, CHECK_HOVER, className)} />}>
         <Label status={status} />
         <CaretDownIcon
           aria-hidden="true"

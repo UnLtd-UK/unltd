@@ -1,3 +1,4 @@
+import { ICON_LINK, ICON_LINK_TEXT } from "./actions";
 import { definitionId, glossaryTerm, splitTerms } from "./glossary";
 import { cardAddress, cardFor, explainTerm } from "./term-cards";
 
@@ -59,6 +60,10 @@ function markTerms(root: Element) {
   }
 }
 
+// An icon that Glossary.astro has drawn, if there is one
+const drawn = (selector: string) =>
+  document.querySelector<HTMLTemplateElement>(`template${selector}`)?.content.cloneNode(true) ?? "";
+
 const SHOW_AFTER = 200;
 // Long enough to move the pointer from the word onto the tooltip, over another key term on the way
 const HIDE_AFTER = 250;
@@ -79,7 +84,11 @@ function watchTerms() {
   tip.appendChild(definition);
   // A real address, so it can be opened in a new tab, and still goes somewhere if there are no cards here yet
   const more = document.createElement("a");
-  more.textContent = "Learn more";
+  more.className = ICON_LINK;
+  const words = document.createElement("span");
+  words.className = ICON_LINK_TEXT;
+  words.textContent = "Learn more";
+  more.append(words, drawn("[data-term-arrow]"));
   tip.appendChild(more);
 
   let shown: HTMLElement | null = null;
@@ -130,7 +139,8 @@ function watchTerms() {
     const term = glossaryTerm(mention.dataset.term);
     if (!term || shown === mention) return;
     hide();
-    name.textContent = term.term;
+    // With the icon that stands for it, if it has one
+    name.replaceChildren(drawn(`[data-term-icon="${term.id}"]`), term.term);
     definition.textContent = term.definition;
     tip.setAttribute("aria-label", term.term);
     more.href = cardAddress(term.id);

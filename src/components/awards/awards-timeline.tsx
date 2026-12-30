@@ -386,9 +386,14 @@ export function AwardsTimeline({
   // The rounds that are out of view, and which way each is. It is only set when one comes or goes, so that
   // scrolling doesn't draw the whole timeline again.
   const [outOfView, setOutOfView] = useState<Record<string, Side>>({})
+  // Whether there is more of the axis to scroll to, each way
+  const [more, setMore] = useState({ left: false, right: false })
   const findOutOfView = () => {
     const el = scroller.current
     if (!el || width === 0) return
+    const left = el.scrollLeft > 1
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+    setMore((last) => (last.left === left && last.right === right ? last : { left, right }))
     const from = el.scrollLeft + IN_VIEW
     const to = el.scrollLeft + width - infoWidth - IN_VIEW
     const next: Record<string, Side> = {}
@@ -470,6 +475,25 @@ export function AwardsTimeline({
     </>
   )
 
+  // A soft violet glow at each edge that has more of the axis past it. It is in the header and in every row, over the
+  // axis alone, so together they are one glow that starts beside the pinned column.
+  const edges = (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-11">
+      <div className="sticky flex h-full justify-between" style={{ left: infoWidth, width: width - infoWidth }}>
+        {(["left", "right"] as const).map((side) => (
+          <span
+            key={side}
+            className={cn(
+              "w-10 from-violet-500/25 to-transparent transition-opacity duration-300 motion-reduce:transition-none dark:from-violet-400/25",
+              side === "left" ? "bg-linear-to-r" : "bg-linear-to-l",
+              !more[side] && "opacity-0",
+            )}
+          />
+        ))}
+      </div>
+    </div>
+  )
+
   // The column on the left keeps its place while the axis is scrolled past beside it. Above the bars,
   // on a narrow screen, it is as wide as the screen and keeps its place there too.
   const infoStyle = { width: wide ? INFO_WIDTH : width || undefined }
@@ -534,7 +558,7 @@ export function AwardsTimeline({
           </span>
           <Applications round={round} />
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <SealCheckIcon aria-hidden="true" className="size-3.5 shrink-0 text-highlight" />
+            <SealCheckIcon aria-hidden="true" weight="fill" className="size-4 shrink-0 text-violet-600 dark:text-violet-400" />
             Every applicant hears back by {formatShortDate(round.stages.result.closes)}
           </span>
           <RoundAwards round={round} awards={awardList} />
@@ -552,6 +576,7 @@ export function AwardsTimeline({
           style={{ width: axis.width }}
         >
           {guides}
+          {edges}
           {outOfView[round.roundId] && (
             <div className="absolute inset-0 z-12">
               <div
@@ -689,6 +714,11 @@ export function AwardsTimeline({
           onScroll={findOutOfView}
           // Something that scrolls has to be reachable with the keyboard, to be scrolled with its arrow keys
           {...(scrolls && { tabIndex: 0, role: "region", "aria-label": "Timeline of Rounds" })}
+          // A click in it gives it focus too, or in Safari a click on any button in it. It doesn't keep that, or a drawer
+          // that was opened from it would give focus back to it on closing, and the whole timeline would be outlined.
+          onFocus={({ target, currentTarget }) => {
+            if (target === currentTarget && !target.matches(":focus-visible")) target.blur()
+          }}
           className="overflow-x-auto rounded-2xl border border-border bg-card outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <div className="min-w-full" style={{ width: infoWidth + axis.width }}>
@@ -764,6 +794,7 @@ export function AwardsTimeline({
                 >
                   Today
                 </span>
+                {edges}
               </div>
             </div>
 

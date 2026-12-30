@@ -1,15 +1,15 @@
 import type { Icon } from "@phosphor-icons/react"
 import { ArrowDownIcon } from "@phosphor-icons/react/dist/ssr/ArrowDown"
+import { BuildingOfficeIcon } from "@phosphor-icons/react/dist/ssr/BuildingOffice"
 import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots"
 import { CoinsIcon } from "@phosphor-icons/react/dist/ssr/Coins"
 import { HandshakeIcon } from "@phosphor-icons/react/dist/ssr/Handshake"
 import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 import { PersonArmsSpreadIcon } from "@phosphor-icons/react/dist/ssr/PersonArmsSpread"
-import { PlantIcon } from "@phosphor-icons/react/dist/ssr/Plant"
 import { PlusIcon } from "@phosphor-icons/react/dist/ssr/Plus"
 import { QuestionIcon } from "@phosphor-icons/react/dist/ssr/Question"
 
-import { TEXT_LINK } from "@lib/actions"
+import { ICON_LINK, ICON_LINK_ARROW, ICON_LINK_TEXT } from "@lib/actions"
 import { explainTerm, termWeight, type CardId, type TermCardData } from "@lib/term-cards"
 import { cn } from "@lib/utils"
 import TermCards from "./term-cards"
@@ -49,12 +49,13 @@ export const QUESTIONS: Question[][] = [
       question: "What is a Social Entrepreneur?",
       icon: PersonArmsSpreadIcon,
     },
-    { id: "social-venture", tab: "Social Venture", question: "What is a Social Venture?", icon: PlantIcon },
+    { id: "social-venture", tab: "Social Venture", question: "What is a Social Venture?", icon: BuildingOfficeIcon },
   ],
 ]
 
 // Two things side by side, with what joins them in between if anything does. They are only there to be read, so they
-// are the colour of the page: what can be pressed never is (lib/actions.ts).
+// are the colour of the page: what can be pressed never is (lib/actions.ts). Their dotted outline says the same, as the
+// dotted line under a key term does.
 export function Pair({
   parts,
   joiner: Joiner,
@@ -72,7 +73,7 @@ export function Pair({
           <div
             key={id}
             className={cn(
-              "flex flex-col gap-1.5 rounded-xl border bg-background p-3",
+              "flex flex-col gap-1.5 rounded-xl border-2 border-dotted bg-background p-3",
               Joiner && "first:pr-5 last:pl-5",
               name === current && "border-highlight",
             )}
@@ -121,11 +122,11 @@ export function AwardIntro({ subtitle }: { subtitle?: string }) {
 // page (AwardFaqs.astro) and not on a card, so it has an arrow that says so.
 export function AwardQuestions({ cards }: { cards: TermCardData }) {
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col gap-4 pt-1">
       {QUESTIONS.map((group) => (
         <ul
           key={group[0].id}
-          className="mt-2 flex flex-col items-start border-t pt-2 first:mt-0 first:border-t-0 first:pt-0"
+          className="flex flex-col items-start"
         >
           {group.map(({ id, question, icon: TermIcon }) => (
             <li key={id} className={cn((id === "grant" || id === "programme") && "ml-2 border-l pl-3.5")}>
@@ -133,26 +134,26 @@ export function AwardQuestions({ cards }: { cards: TermCardData }) {
                 type="button"
                 aria-haspopup="dialog"
                 onClick={() => explainTerm(id)}
-                className={cn(TEXT_LINK, "flex cursor-pointer items-center gap-2 py-1 text-sm font-semibold")}
+                className={cn(ICON_LINK, "flex gap-2 py-1")}
               >
                 <TermIcon aria-hidden="true" weight={termWeight(id)} className="size-4.5 shrink-0 text-highlight" />
-                {question}
+                <span className={ICON_LINK_TEXT}>{question}</span>
               </button>
             </li>
           ))}
         </ul>
       ))}
-      <div className="mt-2 flex border-t pt-2">
+      <div className="flex">
         <a
           href="#faq"
-          className={cn(TEXT_LINK, "group/faqs flex items-center gap-2 py-1 text-sm font-semibold")}
+          className={cn(ICON_LINK, "flex gap-2 py-1")}
         >
           <QuestionIcon aria-hidden="true" weight="fill" className="size-4.5 shrink-0 text-highlight" />
-          Frequently asked questions
+          <span className={ICON_LINK_TEXT}>Frequently asked questions</span>
           <ArrowDownIcon
             aria-hidden="true"
             weight="bold"
-            className="size-3.5 text-highlight transition-transform group-hover/faqs:translate-y-0.5 motion-reduce:transition-none"
+            className={cn(ICON_LINK_ARROW, "group-hover/link:translate-x-0 group-hover/link:translate-y-0.5")}
           />
           <span className="sr-only">, further down this page</span>
         </a>

@@ -56,7 +56,7 @@ export function RoundsTimeline({
             <button
               type="button"
               onClick={() => onShowPast(past.map(({ round }) => round.roundId))}
-              className={cn(TEXT_LINK, "cursor-pointer font-semibold text-foreground")}
+              className={cn(TEXT_LINK, "cursor-pointer text-foreground")}
             >
               Show the past ones that do
             </button>

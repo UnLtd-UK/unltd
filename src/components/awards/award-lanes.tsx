@@ -99,6 +99,24 @@ export default function AwardsPage({
   // Checking eligibility and where the rounds stand are for the page as a whole, so the filters leave them alone
   const status = roundsStatus(everything.available, everything.upcoming)
 
+  // The programmes and grants to choose from are the ones in the rounds that are shown, so one that has only been in
+  // past rounds is only there once one of those is
+  const past = new Set(everything.pastRounds.map(({ round }) => round.roundId))
+  const awardsIn = (rounds: RoundGroup[]) => new Set(rounds.flatMap(({ rows }) => rows))
+  const current = awardsIn(everything.groups.filter(({ round }) => !past.has(round.roundId)))
+  const choicesWith = (shown: string[]) => {
+    const inPast = awardsIn(everything.groups.filter(({ round }) => shown.includes(round.roundId)))
+    return [...current, ...[...inPast].filter((award) => !current.has(award))]
+  }
+  const choices = choicesWith(shownPast)
+  // Taking a past round away takes what only it had out of the other filters too
+  const showPast = (shown: string[]) => {
+    const left = choicesWith(shown)
+    setShownPast(shown)
+    setProgrammes((chosen) => chosen.filter((id) => left.some(({ programme }) => programme.id === id)))
+    setGrants((chosen) => chosen.filter((id) => left.some(({ grant }) => grant.id === id)))
+  }
+
   const unique = (options: FilterOption[]) => [...new Map(options.map((option) => [option.value, option])).values()]
   const filters: Filter[] = [
     {
@@ -106,7 +124,7 @@ export default function AwardsPage({
       label: "All Programmes",
       name: "Programmes",
       options: unique(
-        catalogue.awards.map(({ programme: { id, name, colour } }) => ({ value: id, label: programmeName(name), colour })),
+        choices.map(({ programme: { id, name, colour } }) => ({ value: id, label: programmeName(name), colour })),
       ),
       chosen: programmes,
       onChange: setProgrammes,
@@ -115,7 +133,7 @@ export default function AwardsPage({
       id: "grant",
       label: "All Grants",
       name: "Grants",
-      options: unique(catalogue.awards.map(({ grant: { id, name } }) => ({ value: id, label: grantName(name) }))),
+      options: unique(choices.map(({ grant: { id, name } }) => ({ value: id, label: grantName(name) }))),
       chosen: grants,
       onChange: setGrants,
     },
@@ -130,7 +148,7 @@ export default function AwardsPage({
         note: `Closed ${formatShortDate(round.closes)}`,
       })),
       chosen: shownPast,
-      onChange: setShownPast,
+      onChange: showPast,
     },
   ]
 
@@ -150,10 +168,17 @@ export default function AwardsPage({
         </h1>
       </div>
       <AwardIntro subtitle={subtitle} />
-      {/* What most people come to do is first, so that it is on show however short the screen is. Then how it all
-          works, then the words it uses, then who to speak to. */}
-      <StartApplication groups={everything.groups} status={status} />
-      <HowApplyingWorks />
+      {/* What most people come to do is first, so that it is on show however short the screen is: how applying works,
+          and the check that starts it, which are one box as the one leads to the other. Then the words it all uses,
+          then who to speak to. */}
+      <div className="flex flex-col">
+        <HowApplyingWorks className="relative rounded-b-none border-b-0 hover:z-10 focus-visible:z-10" />
+        <StartApplication
+          groups={everything.groups}
+          status={status}
+          className="relative rounded-t-none rounded-b-xl bg-clip-border hover:z-10 focus-visible:z-10"
+        />
+      </div>
       <AwardQuestions cards={cards} />
       <div className="flex flex-col gap-3 pt-3">
         <InformationSessionLink sessions={sessions} />
@@ -175,7 +200,7 @@ export default function AwardsPage({
           </div>
         </div>
         <div id="timeline" className="order-2 flex min-w-0 scroll-mt-6 flex-col gap-6 lg:col-start-2 lg:row-start-1">
-          <RoundsTimeline groups={groups} shownPast={shownPast} onShowPast={setShownPast} filters={filters} />
+          <RoundsTimeline groups={groups} shownPast={shownPast} onShowPast={showPast} filters={filters} />
         </div>
       </section>
     </RoundsContext.Provider>

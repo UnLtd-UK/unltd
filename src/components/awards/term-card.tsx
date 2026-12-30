@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react"
+import { BuildingOfficeIcon } from "@phosphor-icons/react/dist/ssr/BuildingOffice"
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight"
 import { CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr/CalendarBlank"
 import { PersonArmsSpreadIcon } from "@phosphor-icons/react/dist/ssr/PersonArmsSpread"
-import { PlantIcon } from "@phosphor-icons/react/dist/ssr/Plant"
 
 import { Terms } from "@/components/glossary/terms"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -21,7 +21,7 @@ import { stageOf } from "./timeline-stages"
 // The person and the business, which are easy to take for each other
 const WHO: React.ComponentProps<typeof Pair>["parts"] = [
   { id: "social-entrepreneur", name: "Social Entrepreneur", meaning: "The person", icon: PersonArmsSpreadIcon },
-  { id: "social-venture", name: "Social Venture", meaning: "The business", icon: PlantIcon },
+  { id: "social-venture", name: "Social Venture", meaning: "The business", icon: BuildingOfficeIcon },
 ]
 
 const partnerList = new Intl.ListFormat("en-GB", { type: "conjunction" })
@@ -57,7 +57,7 @@ function ProgrammeList({
               // Tinted with the programme's own colour, which its drawer has too
               className={cn(
                 CARD_LINK,
-                "flex items-center gap-3 border-l-4 border-l-(--tint) bg-[color-mix(in_oklab,var(--tint)_14%,transparent)] px-4 py-3 hover:border-l-(--tint) hover:bg-[color-mix(in_oklab,var(--tint)_26%,transparent)]",
+                "flex items-center gap-3 bg-[color-mix(in_oklab,var(--tint)_14%,transparent)] px-4 py-3 hover:bg-[color-mix(in_oklab,var(--tint)_26%,transparent)]",
               )}
               style={{ "--tint": programme.colour } as React.CSSProperties}
             >
@@ -184,7 +184,7 @@ function Waiting({ failed, what }: { failed: boolean; what: string }) {
   if (failed) {
     return (
       <p>
-        <a href="/awards" className={cn(TEXT_LINK, "font-semibold")}>
+        <a href="/awards" className={TEXT_LINK}>
           See {what} on the Awards page
         </a>
       </p>
@@ -448,7 +448,7 @@ export default function TermCard({
                 href="https://www.socialenterprise.org.uk/all-about-social-enterprise/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className={cn(TEXT_LINK, "font-semibold text-foreground")}
+                className={cn(TEXT_LINK, "text-foreground")}
               >
                 Social Enterprise UK
                 <span className="sr-only"> (opens in a new tab)</span>

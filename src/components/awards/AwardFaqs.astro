@@ -33,7 +33,7 @@ const topics = groupFaqs(faqs);
                             <PhosphorIcon name="caret-down" weight="bold" class="size-4 shrink-0 text-highlight transition-transform duration-200 group-open/faq:rotate-180 motion-reduce:transition-none" />
                         </summary>
                         <div
-                            class="prose prose-sm max-w-prose px-4 pt-3 pb-4 text-muted-foreground prose-a:font-semibold prose-a:text-foreground"
+                            class="prose prose-sm max-w-prose px-4 pt-3 pb-4 text-muted-foreground prose-a:font-bold prose-a:text-foreground"
                             set:html={marked.parse(answer)}
                         />
                     </details>
@@ -43,7 +43,7 @@ const topics = groupFaqs(faqs);
     ))}
     {/* Last, for whoever has looked through them all */}
     <p class="text-sm text-muted-foreground">
-        Can't find your answer? Email <a href={`mailto:${ENQUIRIES_EMAIL}`} class:list={[TEXT_LINK, "font-semibold text-foreground"]}>{ENQUIRIES_EMAIL}</a>
+        Can't find your answer? Email <a href={`mailto:${ENQUIRIES_EMAIL}`} class:list={[TEXT_LINK, "text-foreground"]}>{ENQUIRIES_EMAIL}</a>
     </p>
 </section>
 

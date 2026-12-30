@@ -4,7 +4,8 @@
 // 1rem at each side. Its ends are round, like the logo's, and stay so as it opens. Closed, it is two lanes: the
 // rounds, side by side, each with what the timeline inside says of it (its name, where it has got to, how many awards
 // and how many applications are left), and what is new (whichever promoted thing opens soonest). Open,
-// it grows into a panel with every round on a shared timeline (so rounds running at the same time can
+// (a click anywhere on it does that, and a click anywhere off it closes it again) the lanes give way to what they are
+// short for, so that nothing is said twice: it grows into a panel with every round on a shared timeline (so rounds running at the same time can
 // be seen overlapping) beside every promoted programme, grant and award.
 //
 // What it shows is read from EmDash when the site is built (see data/siteStatus.ts) and sent with every
@@ -21,7 +22,7 @@ import PhosphorIcon from "@components/PhosphorIcon.astro";
 import RoundsWidget from "@components/awards/rounds-widget-with-sheet";
 import { accentStyle } from "@lib/accent";
 import { groupRounds, upcomingGroups } from "@lib/awards";
-import { BAR_BUTTON, TEXT_LINK } from "@lib/actions";
+import { BAR_BUTTON, ICON_LINK, ICON_LINK_ARROW, ICON_LINK_TEXT } from "@lib/actions";
 import type { SiteStatus } from "@lib/site-status";
 
 interface Props {
@@ -65,7 +66,11 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
     <template data-calendar><PhosphorIcon name="calendar-blank" weight="bold" /></template>
 
     <!-- The pill. Its corners are a little more than half its height when closed, so its ends are fully round. It has its own background, above the scrim, so that only the page is dimmed. -->
-    <section aria-label="Applications and news" class="pointer-events-auto relative isolate overflow-hidden rounded-4xl border border-border bg-background">
+    <section
+        data-pill
+        aria-label="Applications and news"
+        class="pointer-events-auto relative isolate overflow-hidden rounded-4xl border border-border bg-background transition-[border-color,box-shadow,background-color] group-data-closed/status:cursor-pointer group-data-closed/status:hover:border-highlight group-data-closed/status:hover:bg-[color-mix(in_oklab,var(--background),var(--color-violet-500)_12%)] group-data-closed/status:hover:ring-1 group-data-closed/status:hover:ring-highlight motion-reduce:transition-none"
+    >
         <!-- The sheet's glow: the colour at the top right, a deeper shade at the bottom left, fading out downwards -->
         <div
             aria-hidden="true"
@@ -74,15 +79,15 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
         >
         </div>
 
-        <!-- Two things at a glance: the rounds, and what is new (two lines, ruled in its own colour) -->
-        <div class="flex min-h-14.5 items-center gap-x-4 px-[calc(1rem-1px)] py-2">
+        <!-- Two things at a glance: the rounds, and what is new. The whole of it opens the panel, so there are no links or key terms in it. -->
+        <div data-no-terms class="flex h-14.5 items-center gap-x-4 px-[calc(1rem-1px)] py-2">
             <!-- The rounds: filled in by the script; before then it says what the bar is for -->
-            <div data-lead class="@container flex min-w-0 flex-1 items-center gap-4 text-sm">
+            <div data-lead class="site-status-lane @container flex min-w-0 flex-1 items-center gap-4 text-sm">
                 <span class="font-semibold text-foreground">Award applications</span>
             </div>
 
             <!-- What is new: the promoted thing that opens soonest. Filled in by the script -->
-            <div data-bar class="min-w-0 shrink-0 basis-80 border-l-2 border-l-(--a-400) pl-4 max-lg:hidden empty:hidden"></div>
+            <div data-bar class="site-status-lane min-w-0 shrink-0 basis-80 border-l border-border pl-4 max-lg:hidden empty:hidden"></div>
 
             <button
                 type="button"
@@ -90,7 +95,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
                 aria-expanded="false"
                 aria-controls="site-status-panel"
                 hidden
-                class:list={["group/toggle", BAR_BUTTON]}
+                class:list={["group/toggle relative z-10 ml-auto", BAR_BUTTON]}
             >
                 <!-- Says how many more there is to see than the bar shows, or "Details" when it is the same things in full -->
                 <span data-label class="max-sm:sr-only group-aria-expanded/toggle:hidden">Details</span>
@@ -101,18 +106,18 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
             </button>
         </div>
 
-        <!-- Opens by growing from nothing to the height its content needs (see the styles below) -->
+        <!-- Opens by growing from nothing to the height its content needs, over the lanes, so that its headings are beside "Close" (see the styles below) -->
         <div data-panel id="site-status-panel" class="site-status-panel grid">
             <div class="min-h-0 overflow-hidden" data-inner inert>
                 <div class="px-[calc(1rem-1px)]">
-                    <div data-grid class="grid gap-x-12 gap-y-10 pt-6 pb-6">
+                    <div data-grid class="grid gap-x-12 gap-y-10 pt-3.25 pb-6">
                         <div data-rounds hidden>
-                            <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                            <div data-rounds-head class="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-1 max-lg:pr-26">
                                 <h2 data-rounds-heading class="text-2xl font-bold text-foreground">Coming up</h2>
                                 <!-- Where the page has the full timeline, it goes down to that rather than to another page -->
-                                <a href="/awards#timeline" data-full-timeline class="group/full inline-flex items-center gap-1.5 text-sm font-semibold">
-                                    <span class:list={[TEXT_LINK, "group-hover/full:decoration-4"]}>See the full timeline</span>
-                                    <PhosphorIcon name="arrow-right" weight="bold" class="shrink-0 text-highlight group-data-here/full:rotate-90" />
+                                <a href="/awards#timeline" data-full-timeline class={ICON_LINK}>
+                                    <span class={ICON_LINK_TEXT}>See the full timeline</span>
+                                    <PhosphorIcon name="arrow-right" weight="bold" class={`${ICON_LINK_ARROW} group-data-here/link:rotate-90 group-data-here/link:group-hover/link:translate-x-0 group-data-here/link:group-hover/link:translate-y-0.5`} />
                                 </a>
                             </div>
                             <!-- Hydrates when the browser is idle, so it is ready by the time the panel is opened -->
@@ -129,10 +134,26 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
 <style is:global>
     .site-status-panel {
         grid-template-rows: 0fr;
-        transition: grid-template-rows 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+        opacity: 0;
+        transition:
+            grid-template-rows 0.35s cubic-bezier(0.32, 0.72, 0, 1),
+            margin-top 0.35s cubic-bezier(0.32, 0.72, 0, 1),
+            opacity 0.25s;
     }
+    /* Up over the lanes, which are as tall as the bar is (h-14.5) */
     .site-status[data-open] .site-status-panel {
         grid-template-rows: 1fr;
+        margin-top: -3.625rem;
+        opacity: 1;
+    }
+    .site-status-lane {
+        transition:
+            opacity 0.2s,
+            visibility 0.2s;
+    }
+    .site-status[data-open] .site-status-lane {
+        opacity: 0;
+        visibility: hidden;
     }
 
     /* A scrolling list fades out at an edge where there is more of it out of sight (see lib/scroll-fade) */
@@ -178,7 +199,8 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .site-status-panel {
+        .site-status-panel,
+        .site-status-lane {
             transition-duration: 0.01ms;
         }
     }
@@ -239,6 +261,10 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
             this.#bar = this.querySelector("[data-bar]")!;
 
             this.#toggle.addEventListener("click", () => this.#setOpen(!this.hasAttribute("data-open")));
+            // Anywhere on the bar opens it. The button does the same, and is what the keyboard and a screen reader use.
+            this.querySelector("[data-pill]")!.addEventListener("click", (event) => {
+                if (this.hasAttribute("data-closed") && !(event.target as Element).closest("[data-toggle]")) this.#setOpen(true);
+            });
             // A programme, grant or award opens in its sheet, which would otherwise sit over an open panel
             this.addEventListener("click", (event) => {
                 if ((event.target as Element).closest("[data-programme-sheet], [data-grant-sheet], [data-award-sheet]")) this.#setOpen(false);
@@ -249,8 +275,9 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
                 const target = event.target as Element;
                 if (this.hasAttribute("data-open") && (!this.contains(target) || target.hasAttribute("data-scrim")) && !target.closest("[data-slot^='sheet'], dialog")) this.#setOpen(false);
             });
-            this.addEventListener("keydown", (event) => {
-                if (event.key === "Escape" && this.hasAttribute("data-open")) {
+            // Wherever focus is, as a click on the bar leaves it on the page. A card open over the panel closes first.
+            document.addEventListener("keydown", (event) => {
+                if (event.key === "Escape" && this.hasAttribute("data-open") && !(event.target as Element).closest("dialog, [role=dialog]")) {
                     this.#setOpen(false);
                     this.#toggle.focus();
                 }
@@ -316,6 +343,9 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
             this.#renderShowcase(now);
             // Side by side when there is something new beside the rounds; otherwise the rounds have the whole width
             this.querySelector("[data-grid]")!.classList.add(this.#showcase.length > 0 ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "lg:grid-cols-1");
+            // Then "Close" is beside their heading
+            this.querySelector("[data-rounds-head]")!.classList.toggle("pr-26", this.#showcase.length === 0);
+            this.toggleAttribute("data-closed", true);
             this.#toggle.hidden = false;
             this.#renderLabel();
         }
@@ -358,17 +388,10 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
             }
 
             if (!news) return;
-            const arrow = this.querySelector<HTMLTemplateElement>("template[data-arrow]")!.innerHTML;
             const when = applyStatus(news.windows, now).short;
             this.#bar.style.setProperty("--a-text", accentText(news.accentDark, news.accentLight));
-            this.#bar.style.setProperty("--a-400", news.accent);
-            this.#bar.innerHTML = `<a href="${escapeHtml(news.href)}" ${SHEET_ATTRIBUTE[news.kind]}="${escapeHtml(news.id)}" class="group -mx-2 flex items-center gap-3 rounded-lg border border-transparent px-2 py-1 ${PRESS}">
-                    <span class="min-w-0 flex-1">
-                        <span class="flex items-baseline gap-2 text-xs/4"><span class="shrink-0 font-semibold text-(--a-text)">${escapeHtml(KIND_LABEL[news.kind])}</span>${when ? `<span class="truncate text-muted-foreground">${escapeHtml(when)}</span>` : ""}</span>
-                        <span class="block truncate text-sm/5 font-semibold text-foreground">${escapeHtml(news.name)}</span>
-                    </span>
-                    <span aria-hidden="true" class="shrink-0 text-base text-(--a-text) transition-transform group-hover:translate-x-0.5">${arrow}</span>
-                </a>`;
+            this.#bar.innerHTML = `<span class="block truncate text-sm/5 font-semibold text-foreground">${escapeHtml(news.name)}</span>
+                <span class="flex items-baseline gap-2 text-xs/4"><span class="shrink-0 font-semibold text-(--a-text)">${escapeHtml(KIND_LABEL[news.kind])}</span>${when ? `<span class="truncate text-muted-foreground">${escapeHtml(when)}</span>` : ""}</span>`;
         }
 
         // The timeline itself is the shared component in the panel; what is left to do here is to say what the
@@ -414,7 +437,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
 
             host.innerHTML = `
                 <h2 class="${SECTION_HEADING}">New from UnLtd</h2>
-                <div data-scroll class="scroll-fade -mx-1 mt-4 max-h-[max(20rem,100dvh-15rem)] overflow-x-hidden overflow-y-auto overscroll-contain px-1 py-1">
+                <div data-scroll class="scroll-fade -mx-1 mt-3 max-h-[max(20rem,100dvh-12rem)] overflow-x-hidden overflow-y-auto overscroll-contain px-1 py-1">
                     <ul class="flex flex-col gap-3">${cards.join("")}</ul>
                 </div>`;
             host.hidden = false;
@@ -437,6 +460,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
 
         #setOpen(open: boolean) {
             this.toggleAttribute("data-open", open);
+            this.toggleAttribute("data-closed", !open);
             this.#toggle.setAttribute("aria-expanded", String(open));
             this.#inner.toggleAttribute("inert", !open);
         }

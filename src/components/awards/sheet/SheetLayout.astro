@@ -2,7 +2,7 @@
 // The template for what the award sheet shows (Sheet.astro is the panel that
 // slides in; this is its content). A programme, a grant, an award and a round all use it, so they
 // look and behave alike, and like the awards page they open over: the same type, cards and tabs, with amber for
-// what can be pressed. A programme's own colour only marks what is that programme's (see `colour`).
+// what can be pressed.
 //
 // It is laid out with container queries, so it follows the width of the sheet it sits in (the .@container
 // wrapper in Sheet.astro) rather than the width of the screen. Narrow, it is one column. Wide (the expanded
@@ -31,11 +31,9 @@ interface Props {
     tabsLabel?: string;
     /** With none, everything is on show. */
     tabs?: Tab[];
-    /** A programme's own colour, which marks its title. */
-    colour?: string;
 }
 
-const { kind, slug, title, subtitle, tabsLabel, tabs = [], colour } = Astro.props;
+const { kind, slug, title, subtitle, tabsLabel, tabs = [] } = Astro.props;
 const headingId = `${kind}-title`;
 
 // The tabs are always on one line, which they share equally when their names leave room for that. Where there are
@@ -56,12 +54,11 @@ const sheetStyle = `${accentStyle("amber")}; --a-text: var(--accent-text)`;
     class="px-5 pb-12 sm:px-7 @4xl:px-10"
 >
     <div class="grid grid-cols-1 @4xl:grid-cols-[23rem_minmax(0,1fr)] @4xl:items-start @4xl:gap-x-12">
-        <header class="flex flex-col gap-5 pt-25 pb-8 sm:pt-21 @4xl:pt-23 @4xl:[@media(min-height:52rem)]:sticky @4xl:[@media(min-height:52rem)]:top-0">
+        <header class="flex flex-col gap-5 pt-25 pb-8 sm:pt-21 @4xl:pt-23 @4xl:[@media(min-height:52rem)]:sticky @4xl:[@media(min-height:52rem)]:top-0 group-data-from/sheet:@4xl:[@media(min-height:52rem)]:top-10">
             <div class="flex flex-col gap-3">
                 <h1
                     id={headingId}
-                    class:list={["font-heading text-3xl/tight font-bold tracking-tight text-balance", colour && "border-l-4 pl-4"]}
-                    style={colour && `border-color: ${colour}`}
+                    class="font-heading text-3xl/tight font-bold tracking-tight text-balance"
                 >
                     {title}
                 </h1>
@@ -73,7 +70,7 @@ const sheetStyle = `${accentStyle("amber")}; --a-text: var(--accent-text)`;
         <div class="min-w-0 @4xl:pt-23">
             {
                 tabs.length > 0 && (
-                    <div role="tablist" aria-label={tabsLabel} class="mb-7 flex max-w-3xl scroll-mt-20 gap-1 overflow-x-auto rounded-xl bg-muted p-1 [scrollbar-width:none]">
+                    <div role="tablist" aria-label={tabsLabel} class="mb-7 flex max-w-3xl scroll-mt-20 group-data-from/sheet:scroll-mt-30 gap-1 overflow-x-auto rounded-xl bg-muted p-1 [scrollbar-width:none]">
                         {tabs.map((tab, index) => (
                             <button
                                 type="button"

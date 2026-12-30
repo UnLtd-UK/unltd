@@ -1,7 +1,7 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight"
 
 import { Terms } from "@/components/glossary/terms"
-import { TEXT_LINK } from "@lib/actions"
+import { ICON_LINK, ICON_LINK_ARROW, ICON_LINK_TEXT } from "@lib/actions"
 import { explainTerm } from "@lib/term-cards"
 import { cn } from "@lib/utils"
 
@@ -22,10 +22,10 @@ export function RoundsIntro() {
         aria-haspopup="dialog"
         aria-label="Learn more about Rounds"
         onClick={() => explainTerm("round")}
-        className={cn(TEXT_LINK, "mt-1 inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold")}
+        className={cn(ICON_LINK, "mt-1")}
       >
-        Learn more
-        <ArrowRightIcon aria-hidden="true" weight="bold" className="size-3.5 text-highlight" />
+        <span className={ICON_LINK_TEXT}>Learn more</span>
+        <ArrowRightIcon aria-hidden="true" weight="bold" className={ICON_LINK_ARROW} />
       </button>
     </div>
   )

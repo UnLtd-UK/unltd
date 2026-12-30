@@ -64,7 +64,10 @@ function AwardsCount({ awards, onPick }: { awards: Award[]; onPick?: () => void 
         </span>
       </TooltipTrigger>
       <TooltipContent className="max-w-80">
-        <p className="font-semibold">{plural(awards.length, "Award")} in this Round</p>
+        <p className="flex items-center gap-1.5 font-semibold">
+          <MedalIcon aria-hidden="true" weight="fill" className="size-4 shrink-0 text-highlight" />
+          {plural(awards.length, "Award")} in this Round
+        </p>
         <ul className="mt-1.5 flex flex-col gap-1.5">
           {awards.map((award) => (
             <li key={award.id} className="flex flex-col">

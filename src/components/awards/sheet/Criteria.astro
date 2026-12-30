@@ -4,7 +4,7 @@
 // The icon is the group's, the same one the comparison table uses.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { ProgrammeCriterion } from "@data/programmes.ts";
-import { TEXT_LINK } from "@lib/actions";
+import { ICON_LINK, ICON_LINK_ARROW, ICON_LINK_TEXT } from "@lib/actions";
 
 interface Props {
     id: string;
@@ -40,9 +40,9 @@ const answerKind = (answer: string) => (/^yes$/i.test(answer) ? "yes" : /^no$/i.
                         <dt>
                             {label}
                             {learnMore(label) && (
-                                <a href={learnMore(label)} class="group/more mt-0.5 flex w-fit items-center gap-1.5 font-semibold">
-                                    <span class:list={[TEXT_LINK, "group-hover/more:decoration-4"]}>Learn more</span>
-                                    <PhosphorIcon name="arrow-right" weight="bold" class="shrink-0 text-highlight" />
+                                <a href={learnMore(label)} class:list={[ICON_LINK, "mt-0.5"]}>
+                                    <span class={ICON_LINK_TEXT}>Learn more</span>
+                                    <PhosphorIcon name="arrow-right" weight="bold" class={ICON_LINK_ARROW} />
                                 </a>
                             )}
                         </dt>

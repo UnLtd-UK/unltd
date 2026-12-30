@@ -16,7 +16,7 @@ export const TERM_ICONS = {
   programme: "handshake",
   round: "calendar-dots",
   "social-entrepreneur": "person-arms-spread",
-  "social-venture": "plant",
+  "social-venture": "building-office",
 } satisfies Record<CardId, string>;
 
 /** A Grant and a Programme are the parts of an Award, so theirs are outlines and the rest are filled in. */

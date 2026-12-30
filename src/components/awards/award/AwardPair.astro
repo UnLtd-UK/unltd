@@ -3,6 +3,7 @@
 // award-terms.tsx). Here they are this award's own, and each opens in its place.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import { CARD_LINK } from "@lib/actions";
+import { cn } from "@lib/utils";
 import type { Award } from "@data/awards";
 import { accentFor } from "@lib/accent";
 import { formatMoney } from "@lib/awards";
@@ -44,15 +45,17 @@ const parts = [
                         <a
                             href={part.href}
                             {...part.sheet}
-                            class:list={[
+                            class={cn(
                                 CARD_LINK,
                                 "flex w-full flex-col gap-1.5 p-4",
                                 parts.length > 1 && (index === 0 ? "pr-6" : "pl-6"),
-                            ]}
+                                // Tinted with the programme's own colour, as in the list of them (term-card.tsx)
+                                part.colour && "bg-[color-mix(in_oklab,var(--tint)_14%,transparent)] hover:bg-[color-mix(in_oklab,var(--tint)_26%,transparent)]",
+                            )}
+                            style={part.colour && `--tint: ${part.colour}`}
                         >
                             <span
-                                class:list={["flex items-start gap-2 font-heading text-base/tight font-bold", part.colour && "border-l-3 pl-2.5"]}
-                                style={part.colour && `border-color: ${part.colour}`}
+                                class="flex items-start gap-2 font-heading text-base/tight font-bold"
                             >
                                 <PhosphorIcon name={part.icon} weight={termWeight("grant")} class="shrink-0 text-lg text-highlight" />
                                 <span class="min-w-0 text-balance">{part.name}</span>
