@@ -3,7 +3,7 @@ import AwardView from "@components/awards/award/AwardView.astro";
 import { getAwards } from "@lib/awards-runtime";
 import { catalogueFromCms } from "@lib/awards-from-cms";
 import { getRounds } from "@lib/rounds-runtime";
-import { CMS_PAGE_CACHE } from "@lib/route-cache";
+import { TIMED_PAGE_CACHE } from "@lib/route-cache";
 
 // The award as shown in the sheet on the awards page: just the award, without
 // the site's header and footer, fetched when a visitor opens it. Not for search
@@ -24,7 +24,7 @@ if (Astro.cache?.enabled) {
     if (editing) Astro.cache.set(false);
     else {
         [...awardHints, ...roundHints].forEach((hint) => Astro.cache.set(hint));
-        Astro.cache.set(CMS_PAGE_CACHE);
+        Astro.cache.set(TIMED_PAGE_CACHE);
     }
 }
 ---

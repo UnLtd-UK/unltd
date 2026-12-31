@@ -10,12 +10,8 @@ interface Props {
 }
 
 const { round } = Astro.props;
-const { state, full } = getRoundStatus(round);
-const when = full
-    ? "It's full, so the Application Stage finished early"
-    : state === "open"
-      ? `Open until ${dayAndTime(round.closes)}`
-      : `Opens ${dayAndTime(round.opens)}`;
+const { state } = getRoundStatus(round);
+const when = state === "open" ? `Open until ${dayAndTime(round.closes)}` : `Opens ${dayAndTime(round.opens)}`;
 ---
 
 <a href={`/awards/rounds/${round.slug}`} data-round-link={round.slug} class:list={[CARD_LINK, "flex items-center gap-3 px-4 py-3"]}>
@@ -24,7 +20,7 @@ const when = full
         <span class:list={["flex items-center gap-1.5 text-sm font-medium tabular-nums", state === "open" ? "text-emerald-800 dark:text-emerald-300" : "text-muted-foreground"]}>
             <span
                 aria-hidden="true"
-                class:list={["size-2 shrink-0 rounded-full", state === "open" ? "bg-emerald-500" : full ? "bg-muted-foreground/50" : "bg-primary"]}
+                class:list={["size-2 shrink-0 rounded-full", state === "open" ? "bg-emerald-500" : "bg-primary"]}
             />
             {when}
         </span>

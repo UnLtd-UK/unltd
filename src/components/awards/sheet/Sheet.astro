@@ -519,7 +519,7 @@ const KIND_LABELS = [
             if (!link) return null;
             for (const kind of Object.keys(KINDS) as Kind[]) {
                 const slug = link.dataset[KINDS[kind].trigger];
-                if (slug) return { kind, slug, tab: link.dataset.sheetTab };
+                if (slug) return { kind, slug };
             }
             return null;
         }
@@ -613,6 +613,8 @@ const KIND_LABELS = [
         async #open(ref: Ref, expanded: boolean) {
             // Opened again while it was still sliding out: bring it back
             this.#stopClosing();
+            // What was pressed in it is about to go, so the focus is moved to what stays
+            if (this.#dialog.open && this.#shown !== keyOf(ref)) this.#scroller.focus({ preventScroll: true });
             this.#ref = ref;
             this.#dialog.dataset.kind = ref.kind;
             this.#showFrom();

@@ -17,7 +17,7 @@ import { TERM_ICONS } from "@lib/term-cards";
 import BeforeYouApply from "@components/awards/sheet/BeforeYouApply.astro";
 import AwardPair from "@components/awards/award/AwardPair.astro";
 import RoundLink from "@components/awards/sheet/RoundLink.astro";
-import type { AwardRound } from "@lib/awards";
+import { getRoundStatus, type AwardRound } from "@lib/awards";
 import { awardColumns } from "@lib/criteria-compare";
 import { programmeName } from "@lib/names";
 import { currentTime } from "@lib/site-status";
@@ -26,14 +26,15 @@ interface Props {
     award: Award;
     /** Every award, so this one can be compared with the others. */
     awards?: Award[];
-    /** Every round; the ones that hold this award and haven't closed are shown. */
+    /** Every round; the ones this award can be applied for in, now or later, are shown. */
     rounds?: AwardRound[];
 }
 
 const { award, awards = [], rounds: every = [] } = Astro.props;
 
 const now = currentTime();
-const rounds = every.filter((round) => round.awardIds.includes(award.slug) && now <= new Date(round.closes));
+// A full one can't be applied in any more. With no others, Availability says so.
+const rounds = every.filter((round) => round.awardIds.includes(award.slug) && getRoundStatus(round, now).state !== "closed");
 
 const uses = Object.entries(award.grantUsability)
     .filter(([, included]) => included)

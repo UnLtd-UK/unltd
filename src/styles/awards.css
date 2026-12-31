@@ -1,6 +1,6 @@
-/* The filters and round sheets are portalled outside the page by Base UI. The colours are the site's (theme.css). */
+/* The dialogs of awards/dialog-shell.tsx have these on every page, wherever they are. The colours are the site's (theme.css). */
 @layer base {
-    :where(.awards-theme, [data-slot="select-content"], [data-slot="sheet-content"], [data-slot="dialog-content"]) {
+    :where(.awards-theme, [data-slot="dialog-content"]) {
         --radius-sm: 0.525rem;
         --radius-md: 0.7rem;
         --radius-lg: 0.875rem;

@@ -70,13 +70,8 @@ export interface RoundStatusItem {
   /** Places left, or null when the round does not track them. */
   left: number | null;
   urgency: Urgency;
-  /** A short phrase, for example "closes tomorrow". */
-  when: string;
   /** The same as the timelines say it, for example "Open, 3 days left". */
   status: string;
-  /** Days from today to when it opens and closes, for drawing it on the timeline. */
-  startDay: number;
-  endDay: number;
 }
 
 /** How far ahead, in days, the status bar looks for rounds that have not opened. */
@@ -114,14 +109,6 @@ export function statusWords(state: "open" | "upcoming", days: number) {
   return state === "open" ? `Open, ${plural(days, "day")} left` : `Opens in ${plural(days, "day")}`;
 }
 
-function whenText(state: "open" | "upcoming", days: number, date: string) {
-  const verb = state === "open" ? "closes" : "opens";
-  if (days <= 0) return `${verb} today`;
-  if (days === 1) return `${verb} tomorrow`;
-  if (days <= 14) return `${verb} in ${days} days`;
-  return `${verb} ${formatShortDate(date)}`;
-}
-
 /**
  * The most promoted things the panel shows, and the most rounds. Two cards are about as tall as two rounds, so the
  * panel stays small and its two sides end together.
@@ -150,7 +137,10 @@ export interface ApplyStatus {
  */
 export function applyStatus(windows: ApplyWindow[], now: Date = currentTime()): ApplyStatus {
   const next = nextWindow(windows, now);
-  if (!next) return { kind: "none", text: "Not open for applications yet", short: "" };
+  if (!next) {
+    const full = windows.some((w) => w.full && now >= new Date(w.opens) && now <= new Date(w.closes));
+    return { kind: "none", text: full ? "Not taking applications, as the Round is full" : "Not open for applications yet", short: "" };
+  }
   const closes = formatShortDate(next.window.closes);
   const opens = formatShortDate(next.window.opens);
   return next.open
@@ -249,9 +239,7 @@ export function roundStatusItems(rounds: StatusRound[], now: Date = currentTime(
     const left = tracked ? Math.max(0, round.capacity - round.applications) : null;
     if (state === "open" && left === 0) continue;
 
-    const startDay = londonDay(opens) - today;
-    const endDay = londonDay(closes) - today;
-    const days = Math.max(0, state === "open" ? endDay : startDay);
+    const days = Math.max(0, londonDay(state === "open" ? closes : opens) - today);
     if (state === "upcoming" && days > LOOKAHEAD_DAYS) continue;
 
     const share = tracked && left !== null ? left / round.capacity : 1;
@@ -264,10 +252,7 @@ export function roundStatusItems(rounds: StatusRound[], now: Date = currentTime(
       days,
       left,
       urgency,
-      when: whenText(state, days, state === "open" ? round.closes : round.opens),
       status: statusWords(state, days),
-      startDay,
-      endDay,
     });
   }
 

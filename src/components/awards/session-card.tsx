@@ -61,7 +61,7 @@ export function SessionCard({
           rel="noreferrer"
           variant="outline"
           size="sm"
-          aria-label={`Reserve a spot: ${long}`}
+          aria-label={`Reserve spot: ${long}`}
         >
           Reserve spot
           <ArrowSquareOutIcon data-icon="inline-end" />

@@ -4,6 +4,7 @@ import { getAwards } from "@lib/awards-runtime";
 import { loadAwardsPageData } from "@lib/awards-page";
 import { catalogueFromCms } from "@lib/awards-from-cms";
 import { groupRounds } from "@lib/awards";
+import { TIMED_PAGE_CACHE } from "@lib/route-cache";
 
 // A round's own address, to send to someone: the awards page, which goes to the
 // round on the timeline and outlines it. Rendered on demand so an edited round
@@ -22,8 +23,7 @@ if (Astro.cache?.enabled) {
   if (editing) Astro.cache.set(false);
   else {
     [...awardHints, ...data.cacheHints].forEach((hint) => Astro.cache.set(hint));
-    // What it says depends on the time (open, or opening soon), so it is kept for a minute and not ten
-    Astro.cache.set({ maxAge: 60 });
+    Astro.cache.set(TIMED_PAGE_CACHE);
   }
 }
 ---

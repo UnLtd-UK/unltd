@@ -56,6 +56,8 @@ function AwardsCount({ awards }: { awards: Award[] }) {
         <span className="underline decoration-current/60 decoration-dotted underline-offset-4 transition-colors group-hover/count:text-foreground">
           {plural(awards.length, "Award")}
         </span>
+        {/* The tooltip is only for a mouse, as this isn't something to press */}
+        <span className="sr-only">: {awards.map(({ name }) => name).join(", ")}</span>
       </TooltipTrigger>
       <TooltipContent className="max-w-80">
         <p className="flex items-center gap-1.5 font-semibold">

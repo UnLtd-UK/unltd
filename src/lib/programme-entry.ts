@@ -63,6 +63,9 @@ export function toCriteria(rows: unknown): ProgrammeCriterion[] {
   });
 }
 
+/** The criteria that say something. One with no requirement takes it from the layer under it (see mergeCriteria), so there is nothing to show for it. */
+export const statedCriteria = (rows: ProgrammeCriterion[]) => rows.filter((row) => row.requirement !== "");
+
 // EmDash stores a media field as { id, filename, width, height, alt, meta: { storageKey } }
 // and serves the file from /_emdash/api/media/file/<storageKey>.
 function toImage(field: any, origin: string): ProgrammeImage | null {

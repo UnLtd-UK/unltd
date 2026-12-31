@@ -1,6 +1,5 @@
 import {
-  formatShortDate,
-  getRoundPhase,
+  closedPhase,
   getRoundStatus,
   type AwardRound,
   type RoundPhaseStep,
@@ -16,15 +15,7 @@ import { cn } from "@/lib/utils"
 export function statusText(round: AwardRound) {
   const status = getRoundStatus(round)
   if (status.state !== "closed") return statusWords(status.state, status.days)
-  return `${status.full ? "It's full, so the Application Stage finished early" : "Closed"}. ${getRoundPhase(round).short}`
-}
-
-// "11–29 Jan" when both days are in one month, otherwise "17 Feb – 4 Mar".
-export function dateRange(from: string, to: string) {
-  const [fromDay, fromMonth] = formatShortDate(from).split(" ")
-  const [toDay, toMonth] = formatShortDate(to).split(" ")
-  if (fromMonth !== toMonth) return `${fromDay} ${fromMonth} – ${toDay} ${toMonth}`
-  return fromDay === toDay ? `${fromDay} ${fromMonth}` : `${fromDay}–${toDay} ${toMonth}`
+  return `${status.full ? "It's full, so the Application Stage finished early" : "Closed"}. ${closedPhase(round)}`
 }
 
 export { dayAndTime } from "@/lib/site-status"

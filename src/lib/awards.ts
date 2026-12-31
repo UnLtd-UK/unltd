@@ -1,5 +1,5 @@
 import type { CssVariables } from "./accent.ts"
-import { byRelevance, currentTime, londonDay, urgencyOf } from "./site-status.ts"
+import { byRelevance, currentTime, formatShortDate, londonDay, urgencyOf } from "./site-status.ts"
 export { formatShortDate, plural } from "./site-status.ts"
 
 interface Offering {
@@ -68,7 +68,7 @@ export const separateEligibility = (data: Record<string, unknown>) => {
  * It can while the round is open. Where the check is a step of its own (see separateEligibility) it can
  * also be done before the round opens, but only in the next round on that route: while an earlier round
  * on the same route is open or yet to open, people check for that one, so a later round's check waits
- * until applications close in the earlier one (or it fills up and closes early). `from` is the moment
+ * until applications close in the earlier one (or it fills up). `from` is the moment
  * that happens, when it is known.
  */
 export function eligibilityCheck(
@@ -160,10 +160,6 @@ export function groupRounds({ rounds, awards }: Catalogue, now = currentTime()) 
 
 export interface RoundPhaseStep {
   id: "apply" | "review" | "panel" | "result"
-  // What happens at this stage, in a line.
-  tagline: string
-  // Where a round is in this stage, said when it's the one it has reached.
-  summary: string
   items: { id: string; title: string; text: string }[]
   // What an applicant can expect if they don't go any further.
   ifUnsuccessful?: string
@@ -174,8 +170,6 @@ export interface RoundPhaseStep {
 export const ROUND_PHASES: RoundPhaseStep[] = [
   {
     id: "apply",
-    tagline: "Prepare your application",
-    summary: "Applications are taken",
     items: [
       {
         id: "eligibility",
@@ -191,8 +185,6 @@ export const ROUND_PHASES: RoundPhaseStep[] = [
   },
   {
     id: "review",
-    tagline: "We review your application",
-    summary: "Suitability check, then Support Managers assess each application",
     items: [
       {
         id: "suitability",
@@ -210,8 +202,6 @@ export const ROUND_PHASES: RoundPhaseStep[] = [
   },
   {
     id: "panel",
-    tagline: "Meet with our Panel",
-    summary: "Strong applications meet the Panel, and recommendations go to the Awards Committee",
     items: [
       {
         id: "meeting",
@@ -229,8 +219,6 @@ export const ROUND_PHASES: RoundPhaseStep[] = [
   },
   {
     id: "result",
-    tagline: "Receive your decision",
-    summary: "Awards are approved and every applicant is told the decision",
     items: [
       {
         id: "approval",
@@ -270,66 +258,15 @@ export function getRoundStatus(
   return { state: "open", days: londonDay(round.closes) - londonDay(now) }
 }
 
-function closedPhase({ stages }: AwardRound, now: Date) {
+/** Where a round that no longer takes applications has got to, in a few words. */
+export function closedPhase({ stages }: AwardRound, now: Date = currentTime()): string {
   const day = londonDay(now)
-  if (day > londonDay(stages.result.closes)) return "complete"
-  if (day >= londonDay(stages.result.opens)) return "result"
-  if (day >= londonDay(stages.panel.opens)) return "panel"
-  return "review"
-}
-
-// Where a round is in its journey: taking applications, or one of the stages after it closes.
-export function getRoundPhase(
-  round: AwardRound,
-  now: Date = currentTime(),
-): { step: RoundPhaseStep["id"]; done: boolean; text: string; short: string } {
-  const status = getRoundStatus(round, now)
-  if (status.state === "upcoming") {
-    return {
-      step: "apply",
-      done: false,
-      text: "Not open yet",
-      short: "Opening soon",
-    }
-  }
-  if (status.state === "open") {
-    return {
-      step: "apply",
-      done: false,
-      text: "Taking applications",
-      short: "Open",
-    }
-  }
-  switch (closedPhase(round, now)) {
-    case "review":
-      return {
-        step: "review",
-        done: false,
-        text: "Closed. Applications are being reviewed",
-        short: "In review",
-      }
-    case "panel":
-      return {
-        step: "panel",
-        done: false,
-        text: "Closed. Strong applications are with the Panel",
-        short: "At Panel",
-      }
-    case "result":
-      return {
-        step: "result",
-        done: false,
-        text: "Closed. Award decisions are being sent out",
-        short: "Sending decisions",
-      }
-    case "complete":
-      return {
-        step: "result",
-        done: true,
-        text: "Complete. Every decision has been made",
-        short: "Complete",
-      }
-  }
+  if (day > londonDay(stages.result.closes)) return "Complete"
+  if (day >= londonDay(stages.result.opens)) return "Sending decisions"
+  if (day >= londonDay(stages.panel.opens)) return "At Panel"
+  if (day >= londonDay(stages.review.opens)) return "In review"
+  // The review keeps to its date, even when the round filled up well before it
+  return `Review Stage starts ${formatShortDate(stages.review.opens)}`
 }
 
 export const applicationsLeft = (round: AwardRound) =>

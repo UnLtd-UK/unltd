@@ -1,4 +1,5 @@
 import { TooltipContent } from "@/components/ui/tooltip"
+import { currentTime } from "@/lib/site-status"
 import { cn } from "@/lib/utils"
 import { STAGES, type Progress, type StageId } from "./timeline-stages"
 
@@ -34,6 +35,8 @@ export function StageTooltipContent({
   opens: string
   closes: string
 }) {
+  // The Application Stage of a round that filled up finished before the day it was meant to
+  const early = progress === "done" && currentTime() < new Date(closes)
   return (
     <TooltipContent>
       <p className="flex items-center gap-1.5 font-semibold">
@@ -49,7 +52,7 @@ export function StageTooltipContent({
       <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 tabular-nums">
         <dt className="text-muted-foreground">Opens</dt>
         <dd>{moment.format(new Date(opens))}</dd>
-        <dt className="text-muted-foreground">Closes</dt>
+        <dt className="text-muted-foreground">{early ? "Was due to close" : "Closes"}</dt>
         <dd>{moment.format(new Date(closes))}</dd>
       </dl>
     </TooltipContent>

@@ -77,7 +77,7 @@ export function closeDialog(dialog: HTMLDialogElement | null) {
 }
 
 /**
- * A dialog in the middle of the page, with the same bar along its top as the drawer for an award, a round, a grant or
+ * A dialog in the middle of the page, with the same bar along its top as the drawer for an award, a grant or
  * a programme (sheet/Sheet.astro) and the page behind it treated the same way. It is a <dialog> of the browser's own,
  * so it opens over anything, an open drawer included, and closing it goes back to that. Open it with `showDialog` and
  * close it with `closeDialog`, so that they all come and go as the drawer does when it is expanded: up a little as they

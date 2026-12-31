@@ -13,7 +13,7 @@
 // variant), and above them when it is not. The sheet's width is no guide, as
 // the panel only gets part of it.
 //
-// The markup, which GrantView.astro renders:
+// The markup, which EligibilityCompare.astro renders:
 //   [data-compare-controls]  hidden until this script runs, holds [data-compare-chips]
 //   [data-compare-output]    where the comparison is drawn
 //   [data-compare-default]   what shows when nothing is being compared

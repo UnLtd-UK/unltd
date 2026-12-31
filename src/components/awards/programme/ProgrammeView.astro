@@ -21,6 +21,7 @@ import type { Event } from "@data/eventCollections";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 import { withAwards, type CompareColumn } from "@lib/criteria-compare";
 import { programmeName } from "@lib/names";
+import { statedCriteria } from "@lib/programme-entry";
 import { currentTime, dateParts } from "@lib/site-status";
 import type { PostMention } from "@lib/posts-runtime";
 import { formatShortDate } from "@utils/post-format";
@@ -46,8 +47,8 @@ const FUNDER_PROGRAMME = "millennium-awards-trust";
 const { title, subtitle, partners, services, videos, content } = programme;
 
 const criteria = [
-    { heading: "Social Entrepreneur", icon: TERM_ICONS["social-entrepreneur"], rows: programme.entrepreneurCriteria },
-    { heading: "Social Venture", icon: TERM_ICONS["social-venture"], rows: programme.ventureCriteria },
+    { heading: "Social Entrepreneur", icon: TERM_ICONS["social-entrepreneur"], rows: statedCriteria(programme.entrepreneurCriteria) },
+    { heading: "Social Venture", icon: TERM_ICONS["social-venture"], rows: statedCriteria(programme.ventureCriteria) },
 ].filter((group) => group.rows.length > 0);
 
 // A programme lists only the criteria it changes; the grant sets the rest
@@ -108,11 +109,11 @@ const ended = endsAt !== null && now >= endsAt.getTime();
 // Only what is known is said: a programme can be open-ended, or its end not decided yet
 const dates = [
     startsAt && { label: notStarted ? "Starts" : "Started", value: monthYear(startsAt) },
-    endsAt
-        ? { label: ended ? "Ended" : "Ends", value: monthYear(endsAt) }
-        : programme.runs.indefinitely && { label: "Ends", value: "No end date" },
+    programme.runs.indefinitely
+        ? { label: "Ends", value: "No end date" }
+        : endsAt && { label: ended ? "Ended" : "Ends", value: monthYear(endsAt) },
 ].filter((date) => !!date);
-const hasDurations = services.some((service) => service.duration);
+const hasDurations = services.every((service) => service.duration);
 const empty = "text-muted-foreground";
 const comingSoon = {
     about: "More about this Programme is coming soon.",

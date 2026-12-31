@@ -1,7 +1,7 @@
 import type { Award } from "../data/awards.ts";
 import type { ProgrammeCriterion, ProgrammeService } from "../data/programmes.ts";
 import { awardName, withKind } from "./names.ts";
-import { toCriteria } from "./programme-entry.ts";
+import { statedCriteria, toCriteria } from "./programme-entry.ts";
 
 /** A grant, as an award needs it. */
 export interface AwardGrant {
@@ -109,13 +109,10 @@ export function toAward(
   return {
     id: item.id,
     slug: slugify(name),
-    // Products not ticked "Show on the awards page" are only left out of the cards in the "Our Awards" section
-    listed: isTicked(item.data.show_on_awards_page),
     inNotice: isTicked(item.data.show_in_notice),
     name,
     grantSlug: grant?.slug ?? "",
     grantTitle: grant?.title ?? "",
-    grantDescription: (grant?.usage ?? []).join(", "),
     stage,
     grant: grant?.maximum ?? 0,
     minimum: grant?.minimum ?? 0,
@@ -138,13 +135,10 @@ export function toAward(
         programme: programme?.ventureCriteria ?? [],
         award: toCriteria(item.data.venture_criteria),
       }),
-      award: toCriteria(item.data.award_criteria),
+      award: statedCriteria(toCriteria(item.data.award_criteria)),
     },
   };
 }
-
-/** The awards shown as cards in the "Our Awards" section (see Award.listed). */
-export const listedAwards = (awards: Award[]) => awards.filter((award) => award.listed);
 
 // The programme that tells the story of the endowment that funds UnLtd
 const FUNDER_PROGRAMME = "millennium-awards-trust";

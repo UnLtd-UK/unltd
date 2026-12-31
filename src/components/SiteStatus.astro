@@ -14,11 +14,8 @@
 // countdowns are worked out in the browser, so they are right on the day. Programmes, grants and awards
 // are promoted in the panel by ticking "Show in site notice" on them in EmDash.
 //
-// It is built from the same pieces as the programme, grant and award sheets on the awards page (see
-// sheet/SheetLayout.astro): the violet surface with its softly glowing
-// colour, accent-coloured eyebrows, bold section headings, divided lists, the
-// "Up to" figure, pill buttons and bordered cards. The colours come from the same --a-* variables;
-// the bar itself is violet, as a grant is, and each promoted programme or award brings its own.
+// It is in the site's own colours (styles/theme.css), and looks like the drawers and dialogs that open over the page.
+// What is new brings its programme's colour, as the --a-* variables (lib/accent.ts), in a faint glow on its card.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import RoundsWidget from "@components/awards/rounds-widget";
 import { accentStyle } from "@lib/accent";
@@ -250,7 +247,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
 
     const SECTION_HEADING = "text-xl/8 font-bold text-foreground";
 
-    // The card's eyebrow, like "Award Grant" above a drawer's title: it says what is new, and the name below says which
+    // The words above a card's title: they say what is new, and the name below says which
     const KIND_LABEL: Record<ShowcaseItem["kind"], string> = {
         programme: "New Programme",
         grant: "New Grant",
@@ -288,12 +285,16 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
             });
             // A programme, grant or award opens in its sheet, which would otherwise sit over an open panel
             this.addEventListener("click", (event) => {
-                if ((event.target as Element).closest("[data-programme-sheet], [data-grant-sheet], [data-award-sheet]")) this.#setOpen(false);
+                if ((event.target as Element).closest("[data-programme-sheet], [data-grant-sheet], [data-award-sheet]")) {
+                    // What was pressed can't have the focus once the panel is folded, and closing the sheet gives it back
+                    this.#toggle.focus({ preventScroll: true });
+                    this.#setOpen(false);
+                }
             });
             // A click on the page, away from the bar, folds the panel back up. Its own sheets sit outside it.
             document.addEventListener("pointerdown", (event) => {
                 const target = event.target as Element;
-                if (this.hasAttribute("data-open") && (!this.contains(target) || target.hasAttribute("data-scrim")) && !target.closest("[data-slot^='sheet'], dialog")) this.#setOpen(false);
+                if (this.hasAttribute("data-open") && (!this.contains(target) || target.hasAttribute("data-scrim")) && !target.closest("dialog")) this.#setOpen(false);
             });
             // Wherever focus is, as a click on the bar leaves it on the page. A card open over the panel closes first.
             document.addEventListener("keydown", (event) => {
@@ -318,7 +319,10 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
                 this.#setOpen(false);
                 const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
                 const folding = this.querySelector("[data-panel]")!.getAnimations().map((animation) => animation.finished);
-                void Promise.allSettled(folding).then(() => timeline.scrollIntoView({ behavior, block: "start" }));
+                void Promise.allSettled(folding).then(() => {
+                    timeline.focus({ preventScroll: true });
+                    timeline.scrollIntoView({ behavior, block: "start" });
+                });
             });
             // How many rounds fit in the bar changes with its width, and so how many more there are to see
             new ResizeObserver(() => this.#renderLabel()).observe(this.#lead);

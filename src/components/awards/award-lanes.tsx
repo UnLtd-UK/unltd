@@ -248,7 +248,7 @@ export default function AwardsPage({
             <AwardsSidebarExtras sessions={sessions}>{children}</AwardsSidebarExtras>
           </div>
         </div>
-        <div id="timeline" className="order-2 flex min-w-0 scroll-mt-6 flex-col gap-6 lg:col-start-2 lg:row-start-1">
+        <div id="timeline" tabIndex={-1} className="order-2 flex outline-none min-w-0 scroll-mt-6 flex-col gap-6 lg:col-start-2 lg:row-start-1">
           <RoundsTimeline groups={groups} matching={matching} shownPast={shownPast} onShowPast={showPast} filters={filters} linked={linked} />
         </div>
       </section>

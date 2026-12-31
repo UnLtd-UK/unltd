@@ -1,7 +1,6 @@
 import { ClipboardTextIcon } from "@phosphor-icons/react/dist/ssr/ClipboardText"
 import { EnvelopeOpenIcon } from "@phosphor-icons/react/dist/ssr/EnvelopeOpen"
 import { GavelIcon } from "@phosphor-icons/react/dist/ssr/Gavel"
-import { HourglassMediumIcon } from "@phosphor-icons/react/dist/ssr/HourglassMedium"
 import { InfoIcon } from "@phosphor-icons/react/dist/ssr/Info"
 import { ListChecksIcon } from "@phosphor-icons/react/dist/ssr/ListChecks"
 import { NotePencilIcon } from "@phosphor-icons/react/dist/ssr/NotePencil"
@@ -17,7 +16,6 @@ import { cn } from "@/lib/utils"
 const ITEM_ICONS: Record<string, Icon> = {
   eligibility: ListChecksIcon,
   submit: NotePencilIcon,
-  deadline: HourglassMediumIcon,
   suitability: ClipboardTextIcon,
   assessment: UsersThreeIcon,
   meeting: UsersThreeIcon,

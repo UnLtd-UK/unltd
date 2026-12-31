@@ -38,19 +38,12 @@ export interface Award {
     id: string;
     /** The award's address, from its name, as in /awards/<slug>. */
     slug: string;
-    /**
-     * Whether the award is shown as a card in the "Our Awards" section of the awards page, and nowhere else:
-     * an unlisted award is still in its programme's and grant's Awards tabs, the comparison, the rounds and
-     * the sitemap, and opens at its own address (/awards/<slug>). Set by "Show on the awards page" in EmDash.
-     */
-    listed: boolean;
     /** Ticked "Show in site notice": promoted in the status bar on every page. */
     inNotice: boolean;
     name: string;
     /** The grant's address, as in /awards/grants/<slug>. */
     grantSlug: string;
     grantTitle: string;
-    grantDescription: string;
     stage: 'starting-up' | 'scaling-up';
     /** The most the award's grant gives. */
     grant: number;
@@ -93,10 +86,3 @@ async function fetchAwards(): Promise<LoadedAward[]> {
 
 /** The awards, one per EmDash product. */
 export const awards: LoadedAward[] = await fetchAwards();
-
-/**
- * Helper to get an award by its name
- */
-export const getAwardByName = (name: string): Award | undefined => {
-    return awards.find(award => award.name === name);
-};

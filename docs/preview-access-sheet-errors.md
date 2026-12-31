@@ -52,7 +52,7 @@ which 2 of them also use, is set to `0s` too. If who may see the previews change
 
 ## What not to do
 
-Do not add an Access policy that lets `/award-sheet/*`, `/grant-sheet/*`, `/programme-sheet/*` and `/round-sheet/*`
+Do not add an Access policy that lets `/award-sheet/*`, `/grant-sheet/*` and `/programme-sheet/*`
 through. The preview shows unpublished drafts, so those paths would then be public.
 
 ## What has been done

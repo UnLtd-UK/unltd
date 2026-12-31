@@ -13,6 +13,7 @@ import BeforeYouApply from "@components/awards/sheet/BeforeYouApply.astro";
 import AwardLink from "@components/awards/sheet/AwardLink.astro";
 import SheetPanel from "@components/awards/sheet/SheetPanel.astro";
 import { TERM_ICONS } from "@lib/term-cards";
+import { statedCriteria } from "@lib/programme-entry";
 import { grantAmount } from "@lib/awards";
 import { grantName } from "@lib/names";
 import type { AwardGrant } from "@lib/award-entry";
@@ -32,8 +33,8 @@ const { grant, columns = [], awards: allAwards = [] } = Astro.props;
 const awards = allAwards.filter((award) => award.grantSlug === grant.slug);
 
 const criteria = [
-    { heading: "Social Entrepreneur", icon: TERM_ICONS["social-entrepreneur"], rows: grant.entrepreneurCriteria },
-    { heading: "Social Venture", icon: TERM_ICONS["social-venture"], rows: grant.ventureCriteria },
+    { heading: "Social Entrepreneur", icon: TERM_ICONS["social-entrepreneur"], rows: statedCriteria(grant.entrepreneurCriteria) },
+    { heading: "Social Venture", icon: TERM_ICONS["social-venture"], rows: statedCriteria(grant.ventureCriteria) },
 ].filter((group) => group.rows.length > 0);
 
 const tabs = [
