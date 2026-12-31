@@ -1,5 +1,5 @@
 ---
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 
 interface Link {
   title: string;
@@ -16,28 +16,28 @@ const { previous, next } = Astro.props;
 
 {
   (previous || next) && (
-    <nav aria-label="Previous and next resource" class="mt-12 flex border-t border-violet-800 pt-6">
+    <nav aria-label="Previous and next resource" class="mt-12 flex border-t border-border pt-6">
       {previous && (
         <div>
-          <p class="text-sm font-medium text-violet-100">Previous</p>
+          <p class="text-sm font-medium text-foreground">Previous</p>
           <a
             href={previous.href}
-            class="mt-1 flex flex-row-reverse items-center gap-x-1 text-base font-semibold text-violet-300 transition-colors hover:text-violet-100"
+            class="mt-1 flex flex-row-reverse items-center gap-x-1 text-base font-semibold text-muted-foreground transition-colors hover:text-foreground"
           >
             {previous.title}
-            <Icon name="arrow-right" style="solid" class="h-3 w-3 -scale-x-100" />
+            <PhosphorIcon name="arrow-right" weight="bold" class="h-3 w-3 -scale-x-100" />
           </a>
         </div>
       )}
       {next && (
         <div class="ml-auto text-right">
-          <p class="text-sm font-medium text-violet-100">Next</p>
+          <p class="text-sm font-medium text-foreground">Next</p>
           <a
             href={next.href}
-            class="mt-1 flex items-center gap-x-1 text-base font-semibold text-violet-300 transition-colors hover:text-violet-100"
+            class="mt-1 flex items-center gap-x-1 text-base font-semibold text-muted-foreground transition-colors hover:text-foreground"
           >
             {next.title}
-            <Icon name="arrow-right" style="solid" class="h-3 w-3" />
+            <PhosphorIcon name="arrow-right" weight="bold" class="h-3 w-3" />
           </a>
         </div>
       )}

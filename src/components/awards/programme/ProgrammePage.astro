@@ -1,0 +1,56 @@
+---
+import Template from "@layouts/Template.astro";
+import Breadcrumbs from "@components/Breadcrumbs.astro";
+import Container from "@components/Container.astro";
+import { palette } from "@data/palette.js";
+import { programmeTheme } from "@lib/programme-theme";
+import Intro from "@components/awards/programme/Intro.astro";
+import Content from "@components/awards/programme/Content.astro";
+import Services from "@components/awards/programme/Services.astro";
+import type { ProgrammeEntry } from "@data/programmes.ts";
+
+interface Props {
+  programme: ProgrammeEntry;
+}
+
+const { programme } = Astro.props;
+const breadcrumbs = [
+  { name: "Awards", path: "/awards" },
+  { name: programme.title, path: `/awards/programmes/${programme.slug}` },
+];
+
+// The page is coloured from the programme's "Colour" field. A programme with none
+// uses the default UnLtd theme.
+const coloured = programme.colour ? programmeTheme(programme.accent) : null;
+const theme = coloured?.classes ?? palette["UnLtd"];
+
+const description =
+  programme.summary.length > 160
+    ? `${programme.summary.slice(0, 157).trimEnd()}...`
+    : programme.summary;
+---
+
+<Template
+  name={programme.title}
+  description={description}
+  theme={theme}
+  themeStyle={coloured?.style}
+>
+  <Container bg={theme.bg}>
+    <Breadcrumbs breadcrumbs={breadcrumbs} styles={theme} />
+  </Container>
+
+  <Intro programme={programme} styles={theme} />
+
+  {
+    programme.services.length > 0 && (
+      <Services styles={theme} services={programme.services} />
+    )
+  }
+
+  {
+    (programme.videos.length > 0 || programme.content.length > 0) && (
+      <Content styles={theme} programme={programme} />
+    )
+  }
+</Template>

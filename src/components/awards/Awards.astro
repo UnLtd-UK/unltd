@@ -1,17 +1,23 @@
 ---
 import Award from "@components/awards/Award.astro";
-import { awards } from "@data/awards";
+import type { Award as AwardEntry } from "@data/awards";
+
+interface Props {
+    awards: AwardEntry[];
+}
+
+const { awards } = Astro.props;
 ---
 
 <div class="relative mx-auto max-w-2xl lg:max-w-7xl">
     <div class="text-center mb-16">
         <h2
-            class="text-3xl md:text-4xl font-bold text-violet-900 dark:text-violet-100 mb-4"
+            class="text-3xl md:text-4xl font-bold text-foreground mb-4"
         >
             Our Awards
         </h2>
         <p
-            class="text-lg text-violet-700 dark:text-violet-300 max-w-2xl mx-auto"
+            class="text-lg text-muted-foreground max-w-2xl mx-auto"
         >
             The right Award will help you get started or grow and different
             Awards have eligibility and suitability criteria. For instance, the
@@ -22,6 +28,6 @@ import { awards } from "@data/awards";
     </div>
 
     <div class="grid grid-cols-1 gap-10 lg:grid-cols-4">
-        {awards.map((award) => <Award {...award} />)}
+        {awards.filter((award) => award.listed).map((award) => <Award {...award} />)}
     </div>
 </div>

@@ -1,6 +1,6 @@
 ---
 import { Image } from "astro:assets";
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import PersonCard from "@components/PersonCard.astro";
 const { team, members = [] } = Astro.props;
 
@@ -30,9 +30,9 @@ const memberDisplays = members
 ---
 
 <div class="py-5 sm:py-10">
-  <div class="mx-auto grid max-w-7xl gap-x-8 gap-y-20 px-6 lg:px-8 xl:grid-cols-3 bg-violet-100 dark:bg-violet-900 p-28 rounded-3xl">
+  <div class="mx-auto grid max-w-7xl gap-x-8 gap-y-20 px-6 lg:px-8 xl:grid-cols-3 bg-card p-28 rounded-3xl">
     <div class="max-w-2xl flex flex-col gap-8">
-      <h2 class="text-3xl font-bold tracking-tight text-violet-600 dark:text-violet-200 sm:text-4xl">
+      <h2 class="text-3xl font-bold tracking-tight text-body sm:text-4xl">
         {team?.name}
       </h2>
       <div class="xl:col-span-2 flex flex-col gap-12">
@@ -61,22 +61,21 @@ const memberDisplays = members
                 <div class="flex flex-col gap-1">
                   <div class="flex flex-col items-start gap-2">
                     <div>
-                      <span class="rounded-full bg-violet-200/70 dark:bg-violet-700 px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-wide text-violet-700 dark:text-violet-200">
+                      <span class="rounded-full bg-background px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-wide text-body">
                         Lead
                       </span>
                     </div>
-                    <h3 class="text-base font-semibold leading-7 tracking-tight text-violet-300 dark:text-violet-200">
+                    <h3 class="text-base font-semibold leading-7 tracking-tight text-body">
                       {ownerDisplay.linkedin ? (
                         <a
                           href={ownerDisplay.linkedin}
                           target="_blank"
                           rel="noopener noreferrer"
-                          class="inline-flex items-center gap-2 text-inherit transition-colors duration-150 hover:text-violet-500 dark:hover:text-violet-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500"
+                          class="inline-flex items-center gap-2 text-inherit transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                         >
                           {ownerDisplay.name}
-                          <Icon
-                            name="linkedin"
-                            style="brands"
+                          <PhosphorIcon
+                            name="linkedin-logo" weight="fill"
                             class="text-sm transition-colors duration-150"
                           />
                         </a>
@@ -85,7 +84,7 @@ const memberDisplays = members
                       )}
                     </h3>
                     {ownerDisplay.roleStatus && (
-                      <span class="rounded-full bg-blue-100 dark:bg-blue-900 px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-wide text-blue-700 dark:text-blue-300">
+                      <span class="rounded-full bg-background px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-wide text-body">
                         {ownerDisplay.roleStatus}
                       </span>
                     )}
@@ -93,7 +92,7 @@ const memberDisplays = members
                   {ownerDisplay.pronouns.length > 0 && (
                     <div class="flex flex-wrap gap-1">
                       {ownerDisplay.pronouns.map((item) => (
-                        <span class="text-xs text-violet-400 dark:text-violet-300">
+                        <span class="text-xs text-muted-foreground">
                           {item}
                         </span>
                       ))}
@@ -101,7 +100,7 @@ const memberDisplays = members
                   )}
                   <div class="flex flex-col flex-start gap-1">
                     {ownerDisplay.roleName && (
-                      <p class="text-sm leading-5 text-violet-300 dark:text-violet-200">
+                      <p class="text-sm leading-5 text-body">
                         {ownerDisplay.roleName}
                       </p>
                     )}
@@ -113,7 +112,7 @@ const memberDisplays = members
         )}
       </div>
       {team?.description && (
-        <p class="text-lg leading-8 text-violet-600 dark:text-violet-300">
+        <p class="text-lg leading-8 text-muted-foreground">
           {team.description}
         </p>
       )}

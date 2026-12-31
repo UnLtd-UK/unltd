@@ -42,23 +42,25 @@ Generate the token secret with e.g. `openssl rand -base64 48`.
 | `TURNSTILE_SECRET_KEY`      | runtime secret      |                                                 |
 | `PUBLIC_TURNSTILE_SITE_KEY` | build-time variable |                                                 |
 
-Set runtime secrets per environment, for example:
+The bindings are in [cloudflare.config.ts](../cloudflare.config.ts): each Worker (local dev, previews and production) has its own `NEWSLETTER_CONSENT` Durable Object namespace, declared as the `NewsletterConsent` export. The secrets are declared there for local development only (so they are read from `.dev.vars`), not for deployed Workers, so that a Worker without them still deploys.
+
+Set runtime secrets on each deployed Worker by name, for example:
 
 ```bash
-npx wrangler secret put RESEND_API_KEY --config wrangler.jsonc --env production
+pnpm exec wrangler secret put RESEND_API_KEY --name unltd-production
 ```
 
-Branch previews are separate Workers named from the branch (slashes become hyphens and names are lowercased; for example, `feature/newsletter` becomes `feature-newsletter`). Set the same secrets on that preview worker with `--name`, for example:
+Branch previews are separate Workers named from the branch (slashes become hyphens and names are lowercased; for example, `feature/newsletter` becomes `feature-newsletter`). Set the same secrets on that preview Worker:
 
 ```bash
-npx wrangler secret put RESEND_API_KEY --config wrangler.jsonc --name feature-newsletter
+pnpm exec wrangler secret put RESEND_API_KEY --name feature-newsletter
 ```
 
 Workers missing any required secret respond to the newsletter API with a 503; if the site key is missing at build time the form is not rendered.
 
 ## Local development
 
-Add the variables to `.dev.vars` (see the README). Cloudflare's Turnstile test keys always pass: site key `1x00000000000000000000AA`, secret key `1x0000000000000000000000000000000AA`. Use `delivered@resend.dev`-style test addresses or a real inbox with a test Resend key.
+Add the runtime secrets to `.dev.vars` and `PUBLIC_TURNSTILE_SITE_KEY` to `.env` (Astro does not read it from `.dev.vars`); see the README. Restart `pnpm dev` afterwards. Cloudflare's Turnstile test keys always pass: site key `1x00000000000000000000AA`, secret key `1x0000000000000000000000000000000AA`. Use `delivered@resend.dev`-style test addresses or a real inbox with a test Resend key.
 
 ## Code map
 

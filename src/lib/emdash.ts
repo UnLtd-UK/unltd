@@ -1,5 +1,6 @@
 import type { PortableTextBlock } from "emdash";
 import { EmDashClient } from "emdash/client";
+import { includeDrafts } from "./drafts-mode.ts";
 import { resolveEnvVar } from "./env.ts";
 
 // Content is fetched over EmDash's HTTP API at build time. The prerender step
@@ -122,9 +123,22 @@ export function createEmDashClient(what: string): EmDashClient {
     );
   }
 
-  return new EmDashClient({
+  const client = new EmDashClient({
     baseUrl: EMDASH_URL,
     token: EMDASH_TOKEN,
     devBypass: !EMDASH_TOKEN && isLocal,
   });
+
+  // Drafts mode (pnpm dev:draft, see lib/drafts.ts): a list that asks for the published entries gets the
+  // drafts too. The API returns every status when none is asked for.
+  if (includeDrafts) {
+    const listAll = client.listAll.bind(client);
+    client.listAll = async function* (collection, options) {
+      const { status, ...rest } = options ?? {};
+      for await (const item of listAll(collection, status === "published" ? rest : options)) {
+        if (item.status !== "archived") yield item;
+      }
+    };
+  }
+  return client;
 }

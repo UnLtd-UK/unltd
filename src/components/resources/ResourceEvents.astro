@@ -1,5 +1,5 @@
 ---
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { Event } from "@data/eventCollections";
 
 interface Props {
@@ -20,7 +20,7 @@ const when = (event: Event) => {
 {
   shown.length > 0 && (
     <section aria-label="Upcoming events">
-      <h2 class="text-sm font-medium text-violet-100">Events</h2>
+      <h2 class="text-sm font-medium text-foreground">Events</h2>
       <ul class="mt-4 space-y-3 text-sm">
         {shown.map((event) => {
           const { date, time, iso } = when(event);
@@ -30,9 +30,9 @@ const when = (event: Event) => {
                 href={event.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="group block text-violet-400 transition-colors hover:text-violet-100"
+                class="group block text-muted-foreground transition-colors hover:text-foreground"
               >
-                <p class="text-xs font-medium text-violet-200">
+                <p class="text-xs font-medium text-body">
                   <time datetime={iso}>
                     {date}, {time}
                   </time>
@@ -41,9 +41,8 @@ const when = (event: Event) => {
                 </p>
                 <span class="mt-0.5 block">
                   {event.name.text}
-                  <Icon
-                    name="arrow-up-right-from-square"
-                    style="solid"
+                  <PhosphorIcon
+                    name="arrow-square-out" weight="bold"
                     class="ml-1 inline h-2.5 w-2.5 align-baseline"
                   />
                   <span class="sr-only"> (opens in a new tab)</span>
@@ -58,10 +57,10 @@ const when = (event: Event) => {
           href="https://www.eventbrite.com/o/unltd-3046207224"
           target="_blank"
           rel="noopener noreferrer"
-          class="mt-4 inline-flex items-center gap-1.5 text-xs text-violet-300 underline-offset-4 transition-colors hover:text-violet-100 hover:underline"
+          class="mt-4 inline-flex items-center gap-1.5 text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
         >
           All {events.length} events
-          <Icon name="arrow-up-right-from-square" style="solid" class="h-2.5 w-2.5" />
+          <PhosphorIcon name="arrow-square-out" weight="bold" class="h-2.5 w-2.5" />
         </a>
       )}
     </section>

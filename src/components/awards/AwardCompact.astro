@@ -1,11 +1,8 @@
 ---
 import Award from "./Award.astro";
-import DynamicIcon from "@components/DynamicIcon.astro";
-import Icon from "@components/Icon.astro";
-import { type EligibilityCriteria } from "@data/awards";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 
 interface Programme {
-    icon: string;
     name: string;
     slug: string;
     colour?: "amber" | "purple" | string;
@@ -21,48 +18,48 @@ interface ProgrammeService {
 type GrantUsability = Record<string, boolean>;
 
 interface AwardProps {
-    code: string;
+    slug: string;
+    stage: "starting-up" | "scaling-up";
     name: string;
     description: string;
     grant: number;
     programme: Programme;
     grantUsability: GrantUsability;
     programmeServices: ProgrammeService[];
-    eligibility?: EligibilityCriteria;
 }
 
 const {
-    code,
+    slug,
+    stage,
     name,
     description,
     grant,
     programme,
     grantUsability,
     programmeServices,
-    eligibility,
 } = Astro.props as AwardProps;
 
 // Reuse the same theme logic as Award.astro
 const colourThemes = {
     "amber-light": {
-        badgeBg: "bg-amber-100 dark:bg-amber-100",
-        badgeText: "text-amber-800 dark:text-amber-800",
-        badgeRing: "ring-1 ring-amber-600/20 dark:ring-amber-600/20",
+        badgeBg: "bg-primary/20",
+        badgeText: " text-accent-text",
+        badgeRing: "ring-1 ring-highlight/20",
     },
     "amber-dark": {
-        badgeBg: "bg-amber-500/20 dark:bg-amber-500/20",
-        badgeText: "text-amber-400 dark:text-amber-400",
-        badgeRing: "ring-1 ring-amber-400/30 dark:ring-amber-400/30",
+        badgeBg: " bg-primary/20",
+        badgeText: " text-accent-text",
+        badgeRing: "ring-1 ring-highlight/30",
     },
     "purple-light": {
-        badgeBg: "bg-purple-100 dark:bg-purple-100",
-        badgeText: "text-purple-800 dark:text-purple-800",
-        badgeRing: "ring-1 ring-purple-600/20 dark:ring-purple-600/20",
+        badgeBg: "bg-purple-500/20",
+        badgeText: "text-purple-800 dark:text-purple-300",
+        badgeRing: "ring-1 ring-purple-500/30",
     },
     "purple-dark": {
-        badgeBg: "bg-purple-500/20 dark:bg-purple-500/20",
-        badgeText: "text-purple-300 dark:text-purple-300",
-        badgeRing: "ring-1 ring-purple-400/30 dark:ring-purple-400/30",
+        badgeBg: "bg-purple-500/20",
+        badgeText: "text-purple-800 dark:text-purple-300",
+        badgeRing: "ring-1 ring-purple-500/30",
     },
 } as const;
 
@@ -79,22 +76,22 @@ const grantFormatted = new Intl.NumberFormat("en-GB", {
 }).format(grant ?? 0);
 
 const cardBg = isStartingUp
-    ? "bg-white dark:bg-white"
-    : "bg-slate-900 dark:bg-slate-900";
+    ? "bg-card"
+    : " bg-muted";
 const cardRing = isStartingUp
-    ? "ring-1 ring-black/5 hover:ring-violet-400/50"
-    : "ring-1 ring-white/10 hover:ring-violet-400/40";
+    ? "ring-1 ring-border hover:ring-input"
+    : "ring-1 ring-border hover:ring-input";
 const cardShadow = isStartingUp
     ? "shadow-lg hover:shadow-xl"
-    : "shadow-lg shadow-violet-500/5 hover:shadow-xl hover:shadow-violet-500/10";
+    : "shadow-lg shadow-black/5 hover:shadow-xl hover:shadow-black/10";
 
-const headingText = isStartingUp ? "text-gray-900" : "text-gray-100";
-const labelText = isStartingUp ? "text-gray-500" : "text-gray-400";
-const grantText = isStartingUp ? "text-violet-950" : "text-white";
-const hintText = isStartingUp ? "text-violet-600" : "text-violet-400";
+const headingText = isStartingUp ? "text-foreground" : "text-foreground";
+const labelText = isStartingUp ? "text-muted-foreground" : "text-muted-foreground";
+const grantText = isStartingUp ? "text-foreground" : "text-foreground";
+const hintText = isStartingUp ? "text-muted-foreground" : "text-muted-foreground";
 
-const dialogId = `award-dialog-${code}`;
-const triggerId = `award-trigger-${code}`;
+const dialogId = `award-dialog-${slug}`;
+const triggerId = `award-trigger-${slug}`;
 ---
 
 <div class="award-compact-wrapper">
@@ -140,7 +137,6 @@ const triggerId = `award-trigger-${code}`;
                     theme.badgeRing,
                 ]}
             >
-                <DynamicIcon icon={programme?.icon} />
                 {programme?.name}
             </span>
         </div>
@@ -153,9 +149,8 @@ const triggerId = `award-trigger-${code}`;
             ]}
         >
             View details
-            <Icon
-                name="arrow-right"
-                style="solid"
+            <PhosphorIcon
+                name="arrow-right" weight="bold"
                 class="h-2.5 w-2.5 transition-transform duration-200 group-hover:translate-x-0.5"
             />
         </p>
@@ -164,28 +159,28 @@ const triggerId = `award-trigger-${code}`;
     <!-- Full Award Dialog -->
     <dialog
         id={dialogId}
-        class="award-compact-dialog m-0 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-transparent p-0 backdrop:bg-black/50 backdrop:backdrop-blur-sm open:flex open:items-start open:justify-center"
+        class="award-compact-dialog m-0 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-transparent p-0 backdrop:bg-overlay backdrop:backdrop-blur-sm open:flex open:items-start open:justify-center"
     >
         <div class="relative w-full p-4">
             <!-- Close Button -->
             <button
                 type="button"
-                class="award-compact-close absolute right-6 top-6 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/10 text-gray-500 transition-colors hover:bg-black/20 hover:text-gray-700 dark:bg-white/10 dark:text-gray-400 dark:hover:bg-white/20 dark:hover:text-gray-200"
+                class="award-compact-close absolute right-6 top-6 z-10 flex h-8 w-8 items-center justify-center rounded-full transition-colors bg-foreground/10 text-muted-foreground hover:bg-foreground/20 hover:text-body"
                 aria-label="Close"
             >
-                <Icon name="xmark" style="solid" class="h-4 w-4" />
+                <PhosphorIcon name="x" weight="bold" class="h-4 w-4" />
             </button>
 
             <!-- Full Award Card -->
             <Award
-                code={code}
+                slug={slug}
+                stage={stage}
                 name={name}
                 description={description}
                 grant={grant}
                 programme={programme}
                 grantUsability={grantUsability}
                 programmeServices={programmeServices}
-                eligibility={eligibility}
             />
         </div>
     </dialog>

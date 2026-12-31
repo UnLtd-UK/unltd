@@ -1,4 +1,5 @@
-import { getEmDashCollection, getEmDashEntry, type CacheHint, type EditProxy } from "emdash";
+import type { CacheHint, EditProxy } from "emdash";
+import { getEmDashCollection, getEmDashEntry } from "./drafts.ts";
 import type { PortableTextBlock } from "emdash";
 
 // Reads pages straight from EmDash's database in the Worker, so they are

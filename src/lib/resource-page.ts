@@ -41,10 +41,10 @@ export async function findGroup(slug: string) {
  * Loads a resource page, or says where it lives instead.
  *
  * A resource is served at /resources/<group>/<resource> under the first group
- * that lists it. Anything else (an old /resources/<resource> link, a wrong
+ * that lists it (a listed group before a hidden one). Anything else (an old /resources/<resource> link, a wrong
  * group) redirects there, except a draft preview or an editor's edit-mode view,
- * which must stay on the URL it was opened at. A resource in no group (hidden,
- * or a new draft) is served at /resources/<resource>.
+ * which must stay on the URL it was opened at. A resource in no group (a new
+ * draft) is served at /resources/<resource>.
  */
 export async function loadResourcePage(
   context: Context,
@@ -56,7 +56,10 @@ export async function loadResourcePage(
   if (!resource) return { kind: "missing" };
 
   const editing = context.cookies.get("emdash-edit-mode")?.value === "true";
-  const ordered = groups.flatMap((group) => group.resources.map((item) => ({ group, item })));
+  // Listed groups read as one sequence; each hidden group is its own, so previous/next never lead into or out of it.
+  const sequence = (list: ResourceGroup[]) => list.flatMap((group) => group.resources.map((item) => ({ group, item })));
+  const sequences = [sequence(groups.filter((g) => !g.hidden)), ...groups.filter((g) => g.hidden).map((g) => sequence([g]))];
+  const ordered = sequences.find((entries) => entries.some(({ item }) => item.id === resource.id)) ?? [];
   const position = ordered.findIndex(({ item }) => item.id === resource.id);
   const canonical = position >= 0 ? ordered[position].item.href : resourceHref(resource.slug);
 

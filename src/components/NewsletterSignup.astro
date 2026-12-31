@@ -9,8 +9,6 @@ interface Props {
     id?: string;
     heading?: string;
     description?: string;
-    // "violet" for use on a violet background; the default suits the slate footer.
-    tone?: "default" | "violet";
 }
 
 const {
@@ -18,21 +16,7 @@ const {
     id = "newsletter",
     heading,
     description,
-    tone = "default",
 } = Astro.props;
-
-const subtleText =
-    tone === "violet"
-        ? "text-violet-300"
-        : "text-slate-600 dark:text-slate-400";
-const bodyText =
-    tone === "violet"
-        ? "text-violet-200"
-        : "text-slate-700 dark:text-slate-300";
-const linkHover =
-    tone === "violet"
-        ? "hover:text-violet-100"
-        : "hover:text-slate-900 dark:hover:text-slate-100";
 
 const isSubscribe = mode === "subscribe";
 const endpoint = isSubscribe
@@ -49,7 +33,7 @@ const buttonLabel = isSubscribe
             {heading && (
                 <h3
                     id={`${id}-heading`}
-                    class="text-sm font-semibold text-slate-900 dark:text-slate-100"
+                    class="text-sm font-semibold text-foreground"
                 >
                     {heading}
                 </h3>
@@ -57,7 +41,7 @@ const buttonLabel = isSubscribe
             {description && (
                 <p
                     id={`${id}-description`}
-                    class={`mt-2 text-sm ${subtleText}`}
+                    class="mt-2 text-sm text-muted-foreground"
                 >
                     {description}
                 </p>
@@ -83,11 +67,11 @@ const buttonLabel = isSubscribe
                         autocomplete="email"
                         required
                         placeholder="you@example.com"
-                        class="min-w-0 flex-auto rounded-full border border-slate-400 bg-white px-4 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:outline-hidden focus:ring-2 focus:ring-violet-600 dark:border-slate-500 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400"
+                        class="min-w-0 flex-auto rounded-full border border-input bg-background px-4 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
                     />
                     <button
                         type="submit"
-                        class="cursor-pointer rounded-full bg-violet-700 px-5 py-2 text-sm font-semibold text-white hover:bg-violet-800 focus:outline-hidden focus:ring-2 focus:ring-violet-600 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                        class="cursor-pointer rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         {buttonLabel}
                     </button>
@@ -107,14 +91,14 @@ const buttonLabel = isSubscribe
                 </div>
                 <div class="mt-3" data-turnstile />
                 <p
-                    class={`mt-3 min-h-5 text-sm ${bodyText}`}
+                    class="mt-3 min-h-5 text-sm text-body"
                     role="status"
                     aria-live="polite"
                     data-newsletter-status
                 >
                 </p>
                 {isSubscribe && (
-                    <p class={`mt-2 text-xs ${subtleText}`}>
+                    <p class="mt-2 text-xs text-muted-foreground">
                         We'll email you a link to confirm. You're not
                         subscribed until you click it, which opts you in to our
                         Social Entrepreneurs &amp; Public and Community &amp;
@@ -123,7 +107,7 @@ const buttonLabel = isSubscribe
                         Already subscribed?{" "}
                         <a
                             href="/newsletters/unsubscribe"
-                            class={`underline ${linkHover}`}
+                            class="underline hover:text-foreground"
                             >Unsubscribe</a
                         >.
                     </p>
@@ -132,7 +116,7 @@ const buttonLabel = isSubscribe
         </div>
     ) : (
         import.meta.env.DEV && (
-            <p class="text-sm text-slate-600 dark:text-slate-400">
+            <p class="text-sm text-muted-foreground">
                 Newsletter form hidden: set PUBLIC_TURNSTILE_SITE_KEY.
             </p>
         )
@@ -166,8 +150,10 @@ const buttonLabel = isSubscribe
             if (window.turnstile) return resolve(window.turnstile);
             window.__newsletterTurnstileReady = () =>
                 resolve(window.turnstile as TurnstileApi);
+            // Another form on the page (the Broadcasts sign-up block, say) may
+            // already be loading Turnstile, so never add its script twice.
             let script = document.querySelector<HTMLScriptElement>(
-                `script[src="${SCRIPT_SRC}"]`,
+                'script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]',
             );
             if (!script) {
                 script = document.createElement("script");
@@ -175,6 +161,9 @@ const buttonLabel = isSubscribe
                 script.async = true;
                 document.head.appendChild(script);
             }
+            script.addEventListener("load", () => {
+                if (window.turnstile) resolve(window.turnstile);
+            });
             script.addEventListener("error", () => {
                 script.remove();
                 reject(new Error("Turnstile failed to load"));

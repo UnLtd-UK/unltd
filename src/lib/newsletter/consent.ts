@@ -3,7 +3,7 @@ import type { NewsletterConsent, RedeemResult } from "./consent-object";
 import { hashForKey } from "./rate-limit";
 
 async function getConsentObject(email: string): Promise<DurableObjectStub<NewsletterConsent>> {
-    const namespace = (env as { NEWSLETTER_CONSENT?: DurableObjectNamespace<NewsletterConsent> }).NEWSLETTER_CONSENT;
+    const namespace = (env as unknown as { NEWSLETTER_CONSENT?: DurableObjectNamespace<NewsletterConsent> }).NEWSLETTER_CONSENT;
     if (!namespace) throw new Error("Newsletter consent storage is unavailable");
     return namespace.get(namespace.idFromName(await hashForKey(email)));
 }

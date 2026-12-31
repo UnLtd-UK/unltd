@@ -201,7 +201,7 @@ export async function fetchProgrammeEvents(
       return [];
     }
 
-    const data = await response.json();
+    const data = (await response.json()) as { events?: Event[] };
     const events: Event[] = Array.isArray(data?.events) ? data.events : [];
 
     // Only show events belonging to the target Organizer profile, and only those

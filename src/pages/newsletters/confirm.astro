@@ -19,14 +19,14 @@ const description = "Confirm your email address for the UnLtd newsletter.";
     <div class="px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
         <div class="mx-auto max-w-xl" id="newsletter-confirm">
             <h1
-                class="text-4xl font-bold tracking-tight text-violet-200 sm:text-5xl"
+                class="text-4xl font-bold tracking-tight text-foreground sm:text-5xl"
                 id="confirm-heading"
                 tabindex="-1"
             >
                 {name}
             </h1>
             <p
-                class="mt-4 text-base text-violet-300"
+                class="mt-4 text-base text-body"
                 role="status"
                 aria-live="polite"
                 id="confirm-message"
@@ -34,14 +34,14 @@ const description = "Confirm your email address for the UnLtd newsletter.";
                 Confirming your email address…
             </p>
             <noscript>
-                <p class="mt-4 text-base text-violet-300">
+                <p class="mt-4 text-base text-body">
                     JavaScript is required to confirm your subscription.
                 </p>
             </noscript>
             <p class="mt-8">
                 <a
                     href="/"
-                    class="inline-flex items-center rounded-full bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 focus:outline-hidden focus:ring-2 focus:ring-violet-500 focus:ring-offset-2"
+                    class="inline-flex items-center rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     >Go to the homepage</a
                 >
             </p>
@@ -68,7 +68,7 @@ const description = "Confirm your email address for the UnLtd newsletter.";
     history.replaceState(null, "", location.pathname);
 
     const retryHtml =
-        ' <a class="underline hover:text-violet-100" href="/newsletters">Sign up again</a>.';
+        ' <a class="underline hover:text-foreground" href="/newsletters">Sign up again</a>.';
 
     if (!token) {
         show(

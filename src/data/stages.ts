@@ -15,14 +15,14 @@ export interface StageStep {
 }
 
 export interface StageOutcome {
-    /** FontAwesome icon name */
+    /** Phosphor icon name */
     icon?: string;
     title?: string;
     subtitle?: string;
 }
 
 export interface Stage {
-    /** FontAwesome icon name */
+    /** Phosphor icon name */
     icon: string;
     /** Tailwind colour key for theming */
     colour: "purple" | "yellow" | "blue";
@@ -44,19 +44,19 @@ export interface Stage {
 
 export const stages: Stage[] = [
     {
-        icon: "button-pointer",
+        icon: "cursor-click",
         colour: "purple",
         title: "Apply",
         subtitle: "Prepare your application",
         steps: [
             {
-                icon: "pen-to-square",
+                icon: "pencil-simple-line",
                 title: "Submit your application",
                 subtitle:
                     "Complete all sections of the application form through our portal.",
             },
             {
-                icon: "hourglass-half",
+                icon: "hourglass-medium",
                 title: "Submit before deadline",
                 subtitle:
                     "We assess applications in rounds. Submit before the round closes or capacity is full to be considered.",
@@ -74,7 +74,7 @@ export const stages: Stage[] = [
         subtitle: "We review your application",
         steps: [
             {
-                icon: "clipboard-list",
+                icon: "clipboard-text",
                 title: "Suitability check",
                 subtitle:
                     "Your application is reviewed against our eligibility criteria and our three key assessment areas: social impact, inclusion and financial sustainability.",
@@ -90,20 +90,20 @@ export const stages: Stage[] = [
         stage: 2,
         successful: {},
         unsuccessful: {
-            icon: "envelope-open-text",
+            icon: "envelope-open",
             title: "If unsuccessful",
             subtitle:
                 "Receive feedback on the main reason your application was unsuccessful and links to other funding and support available.",
         },
     },
     {
-        icon: "comments",
+        icon: "chats",
         colour: "purple",
         title: "Panel & recommendation",
         subtitle: "Meet with our panel",
         steps: [
             {
-                icon: "people-group",
+                icon: "users-three",
                 title: "Panel meeting",
                 subtitle:
                     "Discuss your venture with staff and experienced social entrepreneurs in a supportive setting.",
@@ -119,14 +119,14 @@ export const stages: Stage[] = [
         stage: 3,
         successful: {},
         unsuccessful: {
-            icon: "envelope-open-text",
+            icon: "envelope-open",
             title: "If unsuccessful",
             subtitle:
                 "Receive feedback on your venture highlighting strengths, suggestions for improvement and links to other funding and support available.",
         },
     },
     {
-        icon: "award",
+        icon: "medal",
         colour: "purple",
         title: "Result",
         subtitle: "Receive your decision",
@@ -167,30 +167,30 @@ export const stageColourClasses: Record<
     }
 > = {
     purple: {
-        bg: "bg-purple-500/20",
-        bgLight: "bg-purple-500/10",
-        border: "border-purple-400/30",
-        text: "text-purple-300",
-        icon: "text-purple-400",
-        badge: "bg-purple-500/20 text-purple-300 ring-purple-500/30",
-        glow: "shadow-purple-500/20",
+        bg: "bg-foreground/10",
+        bgLight: "bg-foreground/5",
+        border: "border-highlight",
+        text: "text-foreground",
+        icon: "text-highlight",
+        badge: "bg-foreground/10 text-foreground ring-border",
+        glow: "shadow-black/10",
     },
     yellow: {
-        bg: "bg-amber-500/20",
-        bgLight: "bg-amber-500/10",
-        border: "border-amber-400/30",
-        text: "text-amber-300",
-        icon: "text-amber-400",
-        badge: "bg-amber-500/20 text-amber-300 ring-amber-500/30",
-        glow: "shadow-amber-500/20",
+        bg: "bg-primary/20",
+        bgLight: "bg-primary/10",
+        border: "border-highlight/30",
+        text: "text-accent-text",
+        icon: "text-accent-text",
+        badge: "bg-primary/20 text-accent-text ring-highlight/30",
+        glow: "shadow-black/10",
     },
     blue: {
         bg: "bg-sky-500/20",
         bgLight: "bg-sky-500/10",
         border: "border-sky-400/30",
-        text: "text-sky-300",
-        icon: "text-sky-400",
-        badge: "bg-sky-500/20 text-sky-300 ring-sky-500/30",
+        text: "text-sky-700 dark:text-sky-300",
+        icon: "text-sky-700 dark:text-sky-400",
+        badge: "bg-sky-500/20 text-sky-700 dark:text-sky-300 ring-sky-500/30",
         glow: "shadow-sky-500/20",
     },
 };

@@ -2,6 +2,7 @@ import type { AstroGlobal } from "astro";
 import type { headerNavigation, FooterLinkGroup } from "@data/menu.ts";
 import type { RoundEntry } from "@data/rounds.ts";
 import type { Event } from "@data/eventCollections.ts";
+import { decoratePhosphorSvg, loadPhosphorIcon } from "@lib/phosphor";
 
 /** The content shared by every page's header, footer and round banner. */
 export interface SiteShell {
@@ -47,6 +48,28 @@ export function loadSiteShell(context: BuildContext): Promise<SiteShell> {
     ]);
     return { navigation: headerNavigation, footerLinks, rounds };
   });
+}
+
+/**
+ * The header's dropdown is a React island, which can't read the icon files, so
+ * each link's icon is drawn here and passed down as SVG.
+ */
+export async function withNavigationIcons(
+  context: BuildContext,
+  navigation: SiteShell["navigation"],
+): Promise<SiteShell["navigation"]> {
+  const withIcon = async <T extends { icon: string }>(link: T) => ({
+    ...link,
+    iconSvg: decoratePhosphorSvg(await loadPhosphorIcon(context, link.icon, "fill")),
+  });
+  const main = await Promise.all(
+    navigation.code.header.main.map(async (group) => ({
+      ...group,
+      items: group.items && (await Promise.all(group.items.map(withIcon))),
+      actions: group.actions && (await Promise.all(group.actions.map(withIcon))),
+    })),
+  );
+  return { code: { header: { ...navigation.code.header, main } } };
 }
 
 /** The upcoming Eventbrite programme events, as of the last build. */

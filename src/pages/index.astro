@@ -5,8 +5,7 @@ import Posts from "@components/Posts.astro";
 import Mission from "@components/Mission.astro";
 import Things from "@components/Things.astro";
 import Testamonials from "@components/Testamonials.astro";
-import Icon from "@components/Icon.astro";
-import DynamicIcon from "@components/DynamicIcon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import { home } from "@data/home";
 const name = "Home";
 const description = "Home description";
@@ -15,12 +14,12 @@ const description = "Home description";
 <Template name={name} description={description}>
   <MainHero data={home.hero} />
   <Mission data={home.mission} />
-  <div class="bg-violet-950 py-24 sm:py-32">
+  <div class="bg-background py-24 sm:py-32">
     <div class="mx-auto max-w-7xl px-6 lg:px-8 flex flex-col gap-10">
       <div>
-        <h2 class="font-semibold text-violet-100 text-6xl">Awards</h2>
+        <h2 class="font-semibold text-foreground text-6xl">Awards</h2>
         <p
-          class="mt-2 text-4xl font-semibold tracking-tight text-pretty text-violet-300 sm:text-xl sm:text-balance"
+          class="mt-2 text-4xl font-semibold tracking-tight text-pretty text-muted-foreground sm:text-xl sm:text-balance"
         >
           You have an idea, or you are already creating positive social impact
           with your venture and are looking to develop. We combine funding and
@@ -30,13 +29,13 @@ const description = "Home description";
       <div class="flex flex-col gap-10 sm:flex-row">
         <div class="">
           <div class="mx-auto max-w-2xl">
-            <h3 class="text-base/7 font-semibold text-violet-400">Funding</h3>
+            <h3 class="text-base/7 font-semibold text-muted-foreground">Funding</h3>
             <p
-              class="mt-2 text-4xl font-semibold tracking-tight text-pretty text-violet-100 sm:text-4xl lg:text-balance"
+              class="mt-2 text-4xl font-semibold tracking-tight text-pretty text-foreground sm:text-4xl lg:text-balance"
             >
               Tailored grants
             </p>
-            <p class="mt-6 text-lg/8 text-violet-300">
+            <p class="mt-6 text-lg/8 text-muted-foreground">
               Our grants are designed around you, helping you to meet your
               unique goals.
             </p>
@@ -46,28 +45,26 @@ const description = "Home description";
               class="grid max-w-xl grid-cols-1 gap-x-8 gap-y-10 lg:max-w-none lg:grid-cols-2 lg:gap-y-16"
             >
               <div class="relative pl-16">
-                <dt class="text-base/7 font-semibold text-violet-100">
+                <dt class="text-base/7 font-semibold text-foreground">
                   <div
-                    class="absolute top-0 left-0 flex size-10 items-center justify-center rounded-lg bg-violet-200"
+                    class="absolute top-0 left-0 flex size-10 items-center justify-center rounded-lg bg-primary/20"
                   >
-                    <Icon
-                      name="fingerprint"
-                      style="solid"
-                      class="text-violet-900"
+                    <PhosphorIcon
+                      name="fingerprint" weight="fill"
+                      class="text-foreground"
                     />
                   </div>
                   The grant amount you get is unique to you
                 </dt>
               </div>
               <div class="relative pl-16">
-                <dt class="text-base/7 font-semibold text-violet-100">
+                <dt class="text-base/7 font-semibold text-foreground">
                   <div
-                    class="absolute top-0 left-0 flex size-10 items-center justify-center rounded-lg bg-violet-200"
+                    class="absolute top-0 left-0 flex size-10 items-center justify-center rounded-lg bg-primary/20"
                   >
-                    <Icon
+                    <PhosphorIcon
                       name="lightbulb"
-                      style="regular"
-                      class="text-violet-900"
+                      class="text-foreground"
                     />
                   </div>
                   An idea is good enough
@@ -78,13 +75,13 @@ const description = "Home description";
         </div>
         <div class="">
           <div class="mx-auto max-w-2xl">
-            <h3 class="text-base/7 font-semibold text-violet-400">Support</h3>
+            <h3 class="text-base/7 font-semibold text-muted-foreground">Support</h3>
             <p
-              class="mt-2 text-4xl font-semibold tracking-tight text-pretty text-violet-100 sm:text-4xl lg:text-balance"
+              class="mt-2 text-4xl font-semibold tracking-tight text-pretty text-foreground sm:text-4xl lg:text-balance"
             >
               Tailored services
             </p>
-            <p class="mt-6 text-lg/8 text-violet-300">
+            <p class="mt-6 text-lg/8 text-muted-foreground">
               Our support is personalised, ensuring you get practical help to
               overcome your specific challenges and to grow efficiently.
             </p>
@@ -96,11 +93,11 @@ const description = "Home description";
               {
                 home.support.map((service) => (
                   <div class="relative pl-16">
-                    <dt class="text-base/7 font-semibold text-violet-100">
-                      <div class="absolute top-0 left-0 flex size-10 items-center justify-center rounded-lg bg-violet-200">
-                        <DynamicIcon
-                          icon={service.icon}
-                          class="text-lg text-violet-600"
+                    <dt class="text-base/7 font-semibold text-foreground">
+                      <div class="absolute top-0 left-0 flex size-10 items-center justify-center rounded-lg bg-primary/20">
+                        <PhosphorIcon
+                          name={service.icon}
+                          class="text-lg text-foreground"
                         />
                       </div>
                       {service.title}

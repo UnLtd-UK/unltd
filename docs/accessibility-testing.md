@@ -16,7 +16,7 @@ This repo has two independent accessibility checks:
 | `pnpm run lint:a11y`  | Lints `.astro`/`.jsx`/`.tsx` files for accessibility issues. Fast, no build needed.                                                                                    |
 | `pnpm run test:a11y`  | Builds nothing itself — builds `dist/`, boots `astro preview`, then scans the whole sitemap with pa11y-ci, then shuts the server down.                                 |
 | `pnpm run test`       | Runs `lint:a11y` then `test:a11y`.                                                                                                                                     |
-| `pnpm run build:test` | Runs `pnpm run build` (site build + wrangler dry-run deploy check), then `pnpm run test`. Use this when you want one command that builds **and** verifies accessibility. |
+| `pnpm run build:test` | Runs `pnpm run build` (site build + `cf deploy` dry-run check), then `pnpm run test`. Use this when you want one command that builds **and** verifies accessibility. |
 
 For quick local iteration, prefer `pnpm run lint:a11y` — it's the one you'll run most often while
 editing components. Run `pnpm run build:test` before opening a PR — these checks are local-only

@@ -1,6 +1,6 @@
 ---
 import type { ResourceGroup } from "@lib/resources-runtime";
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 import ResourcesNav from "./ResourcesNav.astro";
 
 interface Props {
@@ -34,16 +34,15 @@ const { groups, currentSlug, aside = false } = Astro.props;
   </script>
 
   <details
-    class="group/browse my-6 rounded-xl bg-violet-900/30 ring-1 ring-violet-700/50 lg:hidden"
+    class="group/browse my-6 rounded-xl bg-card ring-1 ring-border lg:hidden"
   >
     <summary
-      class="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-medium text-violet-100 [&::-webkit-details-marker]:hidden"
+      class="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-medium text-foreground [&::-webkit-details-marker]:hidden"
     >
       Browse resources
-      <Icon
-        name="chevron-down"
-        style="solid"
-        class="h-3 w-3 text-violet-400 transition-transform group-open/browse:rotate-180"
+      <PhosphorIcon
+        name="caret-down" weight="bold"
+        class="h-3 w-3 text-muted-foreground transition-transform group-open/browse:rotate-180"
       />
     </summary>
     <div class="px-4 pb-5 pt-2">
@@ -51,7 +50,7 @@ const { groups, currentSlug, aside = false } = Astro.props;
     </div>
   </details>
 
-  <div class="min-w-0 flex-1 lg:border-l lg:border-violet-800 lg:pl-10 xl:flex xl:gap-14">
+  <div class="min-w-0 flex-1 lg:border-l lg:border-border lg:pl-10 xl:flex xl:gap-14">
     <div class="min-w-0 flex-1 py-6 pb-20 lg:py-10 lg:pb-20">
       <slot />
     </div>

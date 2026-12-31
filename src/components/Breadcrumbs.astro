@@ -1,7 +1,7 @@
 ---
 import { palette } from "@data/palette";
 import Popover from "@components/Popover.jsx";
-import Icon from "@components/Icon.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
 const { breadcrumbs, styles = palette["UnLtd"] } = Astro.props;
 ---
 
@@ -15,12 +15,11 @@ const { breadcrumbs, styles = palette["UnLtd"] } = Astro.props;
           <div>
             <a
               href="/"
-              class={`${styles.text} hover:text-violet-900 dark:hover:text-violet-100 transition`}
+              class={`${styles.text} transition`}
             >
-              <Icon
-                name="house"
-                style="solid"
-                class={`text-xs ${styles.breadcrumbs}`}
+              <PhosphorIcon
+                name="house" weight="fill"
+                class="text-xs"
               />
               <span class="sr-only">UnLtd</span>
             </a>
@@ -31,14 +30,13 @@ const { breadcrumbs, styles = palette["UnLtd"] } = Astro.props;
           breadcrumbs.map((crumb) => (
             <li>
               <div class="flex items-center">
-                <Icon
-                  name="chevron-right"
-                  style="solid"
-                  class={`hover:text-violet-900 ${styles.breadcrumb} text-xs`}
+                <PhosphorIcon
+                  name="caret-right" weight="bold"
+                  class={`${styles.breadcrumb} text-xs`}
                 />
                 <a
                   href={`${crumb.path}`}
-                  class={`ml-4 text-xs font-medium hover:text-violet-900 ${styles.breadcrumb} transition`}
+                  class={`ml-4 text-xs font-medium ${styles.breadcrumb} transition`}
                 >
                   {crumb.name}
                 </a>

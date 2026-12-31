@@ -1,6 +1,5 @@
 ---
-import { Image } from "astro:assets";
-import { Image as EmDashImage } from "emdash/ui";
+import CappedImage from "@components/emdash/CappedImage.astro";
 import type { EditProxy } from "emdash";
 import type { PostEntry } from "@data/posts";
 import { formatAuthors, formatPostDate } from "@utils/post-format";
@@ -12,36 +11,27 @@ const authors = formatAuthors(post.authors);
 ---
 
 <section
-    class="flex flex-col md:flex-row gap-10 items-center my-10 rounded-2xl bg-linear-to-r from-violet-950 to-violet-900 p-4"
+    class="flex flex-col md:flex-row gap-10 items-center my-10 rounded-2xl bg-linear-to-r from-background to-card p-4"
 >
     <div class="basis-1/2">
         {
             post.image && (
                 <figure class="flex flex-col gap-2">
-                    {post.image.media ? (
-                        <EmDashImage
-                            image={post.image.media}
-                            alt={post.image.alt}
-                            width={1600}
-                            height={900}
-                            priority
-                            class=" rounded-2xl"
-                        />
-                    ) : (
-                        <Image
-                            src={post.image.src}
-                            alt={post.image.alt}
-                            width={1600}
-                            height={900}
-                            format="webp"
-                            layout="full-width"
-                            fetchpriority="high"
-                            loading="eager"
-                            class=" rounded-2xl"
-                        />
-                    )}
+                    <CappedImage
+                        src={post.image.src}
+                        alt={post.image.alt}
+                        width={post.image.width}
+                        height={post.image.height}
+                        aspectRatio={16 / 9}
+                        sizes="(min-width: 1024px) 640px, (min-width: 768px) 50vw, 100vw"
+                        focalX={post.image.media?.focalX}
+                        focalY={post.image.media?.focalY}
+                        dominantColor={post.image.media?.dominantColor}
+                        priority
+                        class="w-full rounded-2xl"
+                    />
                     {post.image.caption && (
-                        <figcaption class="text-sm text-violet-200">
+                        <figcaption class="text-sm text-body">
                             {post.image.caption}
                         </figcaption>
                     )}
@@ -54,29 +44,15 @@ const authors = formatAuthors(post.authors);
         <div class="flex items-center">
             {
                 post.tag && (
-                    <span class="rounded-full text-xs bg-violet-100 dark:bg-violet-800 px-3 py-1.5 font-medium text-violet-600 dark:text-violet-300 border border-violet-600">
+                    <span class="rounded-full text-xs bg-muted px-3 py-1.5 font-medium text-muted-foreground border border-border">
                         {post.tag.label}
-                    </span>
-                )
-            }
-            {
-                post.status === "draft" && (
-                    <span class="ml-2 relative z-10 rounded-full bg-red-100 dark:bg-red-900 px-3 py-1.5 font-medium text-red-600 dark:text-red-300">
-                        DRAFT
-                    </span>
-                )
-            }
-            {
-                post.status === "scheduled" && (
-                    <span class="ml-2 relative z-10 rounded-full bg-blue-100 dark:bg-blue-900 px-3 py-1.5 font-medium text-blue-600 dark:text-blue-300">
-                        SCHEDULED
                     </span>
                 )
             }
         </div>
         <div class="group">
             <h3
-                class="text-4xl font-semibold text-violet-700 dark:text-violet-100"
+                class="text-4xl font-semibold text-foreground"
                 {...edit?.title}
             >
                 <span class=""></span>
@@ -85,7 +61,7 @@ const authors = formatAuthors(post.authors);
             {
                 post.subtitle && (
                     <p
-                        class="text-2xl leading-8 text-violet-600 dark:text-violet-300"
+                        class="text-2xl leading-8 text-muted-foreground"
                         {...edit?.subtitle}
                     >
                         {post.subtitle}
@@ -96,16 +72,16 @@ const authors = formatAuthors(post.authors);
         <div>
             {
                 authors && (
-                    <p class="text-xs text-violet-600 dark:text-violet-400">
-                        By <span class="text-violet-700 dark:text-violet-300">{authors}</span>
+                    <p class="text-xs text-muted-foreground">
+                        By <span class=" text-muted-foreground">{authors}</span>
                     </p>
                 )
             }
             <time
                 datetime={post.date}
-                class="text-violet-600 dark:text-violet-400 text-xs"
+                class=" text-muted-foreground text-xs"
             >
-                Published <span class="text-violet-700 dark:text-violet-300"
+                Published <span class=" text-muted-foreground"
                     >{formatPostDate(post.date)}</span
                 >
             </time>
@@ -115,6 +91,6 @@ const authors = formatAuthors(post.authors);
 
 <div class="relative">
     <div class="absolute inset-0 flex items-center" aria-hidden="true">
-        <div class="w-full border-t border-violet-900"></div>
+        <div class="w-full border-t border-border"></div>
     </div>
 </div>

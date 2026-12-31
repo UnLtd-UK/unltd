@@ -44,6 +44,7 @@ export interface Group {
   icon: string;
   title: string;
   subtitle: string;
+  hidden?: boolean;
   order: number;
   createdAt: Date;
   updatedAt: Date;
@@ -111,7 +112,7 @@ export interface People {
   title: string;
   subtitle?: string;
   pronouns: "he/him" | "she/her" | "they/them" | "Not specified";
-  role_title: "Assistant Impact Analyst" | "Building Manager" | "Business Development Lead" | "Central Services Lead" | "Chair of Trustees" | "Chief Executive Officer" | "Communications Assistant" | "Communications Manager" | "CRM Manager" | "Data Integrity Manager" | "Digital Product Manager" | "Director of Corporate Services" | "Director of Delivery & Investment" | "Director of Impact and Influence" | "Director of People and Culture" | "Director of Social Entrepreneur Support" | "Events Manager" | "Executive Assistant to CEO" | "Finance Assistant" | "Finance Manager" | "Head of Community and Partnerships" | "Head of External Affairs" | "Head of Finance" | "Head of Fundraising" | "Head of Investment" | "Head of Operations" | "Head of Research, Impact, and Learning" | "Head of Social Entrepreneur Support" | "Head of Systems" | "Information Technology Systems Technician" | "Mentoring Support Manager" | "Office & Facilities Coordinator" | "Partnership and Community Engagement Officer" | "People Coordinator" | "Portfolio Manager" | "Pro Bono Support Manager" | "Programme and Support Coordinator" | "Programmes and Partnerships Manager" | "Researcher" | "Senior Researcher" | "Senior Social Impact Analyst" | "Social Entrepreneur Support Administrative Officer" | "Social Entrepreneur Support Lead" | "Social Entrepreneur Support Manager" | "Social Entrepreneur Workshop Delivery Manager" | "Systems Support Manager" | "Trustee" | "User Journey and Experience Lead" | "User Journey Support Manager" | "Vice Chair of Trustees";
+  role_title: "Assistant Impact Analyst" | "Building Manager" | "Business Development Lead" | "Central Services Lead" | "Chair of Trustees" | "Chief Executive Officer" | "Communications Assistant" | "Communications Manager" | "CRM & Business Applications Manager" | "Data Integrity Manager" | "Digital Product Manager" | "Director of Corporate Services" | "Director of Delivery & Investment" | "Director of Impact and Influence" | "Director of People and Culture" | "Director of Social Entrepreneur Support" | "Events Manager" | "Executive Assistant to CEO" | "Finance Assistant" | "Finance Manager" | "Head of Community and Partnerships" | "Head of External Affairs" | "Head of Finance" | "Head of Fundraising" | "Head of Investment" | "Head of Operations" | "Head of Research, Impact, and Learning" | "Head of Social Entrepreneur Support" | "Head of Technology" | "IT Service Delivery Manager" | "Mentoring Support Manager" | "Office & Facilities Coordinator" | "Partnership and Community Engagement Officer" | "People Coordinator" | "Portfolio Manager" | "Pro Bono Support Manager" | "Programme and Support Coordinator" | "Programmes and Partnerships Manager" | "Researcher" | "Senior Researcher" | "Senior Social Impact Analyst" | "Social Entrepreneur Support Administrative Officer" | "Social Entrepreneur Support Lead" | "Social Entrepreneur Support Manager" | "Social Entrepreneur Workshop Delivery Manager" | "Systems Support Manager" | "Trustee" | "User Journey and Experience Lead" | "User Journey Support Manager" | "Vice Chair of Trustees";
   role_status?: "Active" | "Parental Leave" | "Temporary Cover" | "Sabbatical";
   image?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
   linkedin?: string;
@@ -151,80 +152,16 @@ export interface Organisation {
   terms?: Record<string, TaxonomyTerm[]>;
 }
 
-export interface Product {
+export interface ApplicationRoute {
   id: string;
   slug: string | null;
   status: string;
-  title: string;
-  code: string;
-  your_age: string;
-  you_are_the_founder_leader_of_the_social_venture: boolean;
-  you_are_currently_living_in_the_uk_and_have_the_right_to_work_i: boolean;
-  you_are_looking_for_funding_to_create_long_term_social_impact: boolean;
-  you_are_applying_primarily_to_fund_formal_or_academic_qualifica: boolean;
-  you_are_applying_primarily_to_fund_overseas_travel: boolean;
-  you_are_applying_primarily_to_pay_others_to_deliver_the_work_on: boolean;
-  you_need_both_unltd_s_financial_and_non_financial_support: boolean;
-  your_social_venture_clearly_driven_by_a_social_purpose: boolean;
-  you_can_demonstrate_a_clear_need_for_your_social_venture: boolean;
-  your_social_venture_mainly_benefits_people_or_places_within_the: boolean;
-  you_are_applying_to_fund_activities_that_have_already_been_runn: boolean;
-  your_social_venture_involves_political_or_religious_campaigning: boolean;
-  your_social_venture_involves_activities_that_are_against_the_la: boolean;
-  your_social_venture_does_more_than_raise_awareness_of_a_social: boolean;
-  your_social_venture_has_the_potential_to_be_financially_sustain: boolean;
-  your_social_venture_s_incorporation_history: string;
-  your_social_venture_s_trading_history: string;
-  your_social_venture_s_areas_of_focus: string;
-  your_social_venture_s_turnover_in_the_last_financial_year: string;
-  your_social_venture_s_earnings_in_the_last_12_months?: string;
-  you_have_not_received_the_same_award_type_for_the_same_social_v: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-  publishedAt: Date | null;
-  byline?: BylineSummary | null;
-  bylines?: ContentBylineCredit[];
-  terms?: Record<string, TaxonomyTerm[]>;
-}
-
-export interface Grant {
-  id: string;
-  slug: string | null;
-  status: string;
-  title: string;
-  amount: number;
-  usage?: ("Social venture costs" | "Social entrepreneur living costs")[];
-  createdAt: Date;
-  updatedAt: Date;
-  publishedAt: Date | null;
-  byline?: BylineSummary | null;
-  bylines?: ContentBylineCredit[];
-  terms?: Record<string, TaxonomyTerm[]>;
-}
-
-export interface Programme {
-  id: string;
-  slug: string | null;
-  status: string;
-  title: string;
-  subtitle: string;
-  featured_image: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown>; darkVariant?: { id: string; src?: string; alt?: string; caption?: string; width?: number; height?: number; filename?: string; mimeType?: string; blurhash?: string; dominantColor?: string; focalX?: number; focalY?: number; provider?: string; previewUrl?: string; meta?: Record<string, unknown> } };
-  content: PortableTextBlock[];
-  createdAt: Date;
-  updatedAt: Date;
-  publishedAt: Date | null;
-  byline?: BylineSummary | null;
-  bylines?: ContentBylineCredit[];
-  terms?: Record<string, TaxonomyTerm[]>;
-}
-
-export interface Service {
-  id: string;
-  slug: string | null;
-  status: string;
-  icon: string;
-  title: string;
-  subtitle: string;
+  name?: string;
+  url: string;
+  eligibility_where?: "UnLtd Portal" | "Typeform";
+  apply_where?: "UnLtd Portal" | "Typeform";
+  tracked_in_portal?: boolean;
+  supports_drafts?: boolean;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -248,6 +185,83 @@ export interface Round {
   result_close: string;
   capacity: number;
   applications: number;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
+export interface Product {
+  id: string;
+  slug: string | null;
+  status: string;
+  title: string;
+  entrepreneur_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
+  venture_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
+  award_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
+  show_on_awards_page?: boolean;
+  show_in_notice?: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
+export interface Grant {
+  id: string;
+  slug: string | null;
+  status: string;
+  title: string;
+  subtitle?: string;
+  minimum?: number;
+  maximum?: number;
+  usage?: ("Social venture costs" | "Social entrepreneur living costs")[];
+  entrepreneur_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
+  venture_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
+  show_in_notice?: boolean;
+  duration?: string;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
+export interface Programme {
+  id: string;
+  slug: string | null;
+  status: string;
+  colour?: "Red" | "Orange" | "Amber" | "Yellow" | "Lime" | "Green" | "Emerald" | "Teal" | "Cyan" | "Sky" | "Blue" | "Indigo" | "Violet" | "Purple" | "Fuchsia" | "Pink" | "Rose" | "Slate" | "Gray" | "Zinc" | "Neutral" | "Stone" | "Taupe" | "Mauve" | "Mist" | "Olive";
+  title: string;
+  subtitle: string;
+  start_date?: string;
+  end_date?: string;
+  runs_indefinitely?: boolean;
+  show_in_notice?: boolean;
+  about?: PortableTextBlock[];
+  service_durations?: { "service"?: string | null; "duration"?: string | null }[];
+  entrepreneur_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
+  venture_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
+export interface Service {
+  id: string;
+  slug: string | null;
+  status: string;
+  icon: string;
+  title: string;
+  subtitle: string;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -356,6 +370,21 @@ export interface SocialEntrepreneur {
   terms?: Record<string, TaxonomyTerm[]>;
 }
 
+export interface Glossary {
+  id: string;
+  slug: string | null;
+  status: string;
+  title: string;
+  plural: string;
+  definition: string;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
 export interface GroupReferences {
   resources: ReferencePage<Resource>;
 }
@@ -365,9 +394,18 @@ export interface TeamReferences {
   team_members: ReferencePage<People>;
 }
 
+export interface ApplicationRouteReferences {
+  rounds: ReferencePage<Round>;
+}
+
+export interface RoundReferences {
+  products: ReferencePage<Product>;
+  application_routes: ReferencePage<ApplicationRoute>;
+}
+
 export interface ProductReferences {
-  programme: ReferencePage<Programme>;
   grant: ReferencePage<Grant>;
+  programme: ReferencePage<Programme>;
 }
 
 export interface ProgrammeReferences {
@@ -406,21 +444,25 @@ declare module "emdash" {
     people: People;
     teams: Team;
     organisations: Organisation;
+    application_routes: ApplicationRoute;
+    rounds: Round;
     products: Product;
     grants: Grant;
     programmes: Programme;
     services: Service;
-    rounds: Round;
     faqs: Faq;
     applications: Application;
     sections: Section;
     fields: Field;
     panels: Panel;
     social_entrepreneurs: SocialEntrepreneur;
+    glossary: Glossary;
   }
   interface EmDashCollectionReferences {
     groups: GroupReferences;
     teams: TeamReferences;
+    application_routes: ApplicationRouteReferences;
+    rounds: RoundReferences;
     products: ProductReferences;
     programmes: ProgrammeReferences;
     applications: ApplicationReferences;
