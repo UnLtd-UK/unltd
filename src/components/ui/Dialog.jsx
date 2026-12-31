@@ -3,6 +3,7 @@ import { Dialog } from '@headlessui/react'
 import DisclosureComp from '@components/ui/Disclosure.jsx';
 import Logo from "@components/Logo.jsx";
 import ThemeToggle from '@components/ui/ThemeToggle.jsx';
+import { THEME_CHOICE_ENABLED } from '@config/theme.config';
 import { X } from '@phosphor-icons/react/dist/ssr/X';
 
 export default function DialogComp({ nav, styles, mobileMenuOpen, setMobileMenuOpen, navigation }) {
@@ -54,9 +55,11 @@ export default function DialogComp({ nav, styles, mobileMenuOpen, setMobileMenuO
                                 </a>
                             </div>
                         )}
-                        <div className="py-6">
-                            <ThemeToggle labels name="theme-menu" className="flex w-full" />
-                        </div>
+                        {THEME_CHOICE_ENABLED && (
+                            <div className="py-6">
+                                <ThemeToggle labels name="theme-menu" className="flex w-full" />
+                            </div>
+                        )}
                     </div>
                 </div>
             </Dialog.Panel>

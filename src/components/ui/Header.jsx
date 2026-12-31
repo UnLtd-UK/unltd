@@ -4,6 +4,7 @@ import Logo from "@components/Logo.jsx";
 import PanelComp from './Panel.jsx';
 import DialogComp from './Dialog.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
+import { THEME_CHOICE_ENABLED } from '@config/theme.config';
 import { List } from '@phosphor-icons/react/dist/ssr/List';
 
 export default function HeaderComp({ styles, navigation }) {
@@ -35,7 +36,7 @@ export default function HeaderComp({ styles, navigation }) {
               {navigation.code.header.action.name} <span aria-hidden="true" className={styles.text2}>&rarr;</span>
             </a>
           )}
-          <ThemeToggle name="theme-header" />
+          {THEME_CHOICE_ENABLED && <ThemeToggle name="theme-header" />}
         </div>
       </nav>
       <DialogComp

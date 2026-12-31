@@ -25,6 +25,7 @@ import { includeDrafts } from "@lib/drafts-mode";
 import { pretendDate } from "@lib/site-status";
 // import ScamAlertBanner from "@components/ScamAlertBanner";
 import ThemeScript from "@components/ThemeScript.astro";
+import { THEME_CHOICE_ENABLED } from "@config/theme.config";
 import PostHog from "@components/posthog.astro";
 
 const shell = await loadSiteShell(Astro);
@@ -33,7 +34,7 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
 ---
 
 <!doctype html>
-<html lang="en" class="h-full scroll-smooth">
+<html lang="en" class:list={["h-full scroll-smooth", { dark: !THEME_CHOICE_ENABLED }]}>
     <head>
         <meta charset="UTF-8" />
         <meta http-equiv="X-UA-Compatible" content="IE=edge" />
@@ -44,8 +45,8 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/site.webmanifest" />
-        <meta name="theme-color" content="#f5f3ff" />
-        <ThemeScript />
+        <meta name="theme-color" content={THEME_CHOICE_ENABLED ? "#f5f3ff" : "#120330"} />
+        {THEME_CHOICE_ENABLED && <ThemeScript />}
         <link rel="sitemap" href="/sitemap-index.xml" />
 
         <!-- Astro 6 Fonts API -->
