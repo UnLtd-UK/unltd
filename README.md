@@ -46,6 +46,8 @@ They all come and go in the same way (`closeDialog` for the way out): up a littl
 
 Following a link from one to another, such as from an award to its programme, changes what the drawer shows, and a line under the bar then names the last one ("Back to Millennium Awards Trust Starting Up Award"). It goes back one at a time, as the browser's Back does, to the tab and the place that were being read. "Close", Escape and a click on the page behind still close the drawer altogether.
 
+How long there is to spend a grant, from the first payment, is its **Duration** in EmDash (such as "12 months"). The drawers of the grant and its awards show it ([GrantDuration.astro](src/components/awards/sheet/GrantDuration.astro)), laid out as the support services' durations are, and so does "What is a Grant?". The definition of a Grant in [glossary.json](src/data/glossary.json) says 12 months in words, so change it there too.
+
 The eligibility tab of an award, a grant or a programme can compare it with others of its kind ([compare.ts](src/components/awards/sheet/compare.ts)): the ones open now, the ones opening soon, and, folded away, the past ones. There is no separate comparison page, and `/awards/eligibility-criteria` redirects to `/awards`.
 
 While it is open the address is that of what it shows, so it can be copied and shared: `/awards/<slug>`, `/awards/grants/<slug>` or `/awards/programmes/<slug>`. Opened directly, each of those is the awards page with the drawer open in its narrow view. Add `?view=full` for the expanded one, which is what "Copy link" gives while it is expanded, and `#eligibility` (or another tab's id) to open on that tab.

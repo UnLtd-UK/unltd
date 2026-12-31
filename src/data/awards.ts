@@ -48,6 +48,8 @@ export interface Award {
     /** The most the award's grant gives. */
     grant: number;
     minimum: number;
+    /** How long there is to spend the grant from the first payment, such as "12 months", or "" when it isn't set. */
+    grantDuration: string;
     programme: Programme;
     grantUsability: Record<string, boolean>;
     /** The support that comes with the programme, with how long the programme gives each part of it for. */

@@ -2,9 +2,10 @@
 // An award as shown in the sheet, which is also what opens at
 // /awards/<slug>. SheetLayout is the template it shares with the
 // programme and the grant. It opens with what an award is, a grant and a programme (AwardPair.astro), and the
-// rounds it can be applied for in. Then what it can be used for and the support that comes with it, and the
-// eligibility criteria an applicant meets: the grant's, changed by the programme's, changed by the award's own
-// (see mergeCriteria), and the criteria that are the award's alone. Those can be compared with another award's.
+// rounds it can be applied for in. Then what the grant can be used for and how long there is to spend it, the
+// support that comes with it, and the eligibility criteria an applicant meets: the grant's, changed by the
+// programme's, changed by the award's own (see mergeCriteria), and the criteria that are the award's alone. Those
+// can be compared with another award's.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import Availability from "@components/awards/sheet/Availability.astro";
 import Criteria from "@components/awards/sheet/Criteria.astro";
@@ -13,6 +14,7 @@ import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import type { Award } from "@data/awards";
 import SheetPanel from "@components/awards/sheet/SheetPanel.astro";
 import SupportList from "@components/awards/sheet/SupportList.astro";
+import GrantDuration from "@components/awards/sheet/GrantDuration.astro";
 import { TERM_ICONS } from "@lib/term-cards";
 import BeforeYouApply from "@components/awards/sheet/BeforeYouApply.astro";
 import AwardPair from "@components/awards/award/AwardPair.astro";
@@ -87,6 +89,7 @@ const tabs = [
                     </section>
                 )
             }
+            {award.grantSlug && <GrantDuration duration={award.grantDuration} />}
             {
                 award.programmeServices.length > 0 && (
                     <section aria-labelledby="award-support">

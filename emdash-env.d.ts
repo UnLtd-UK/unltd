@@ -223,6 +223,7 @@ export interface Grant {
   entrepreneur_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
   venture_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
   show_in_notice?: boolean;
+  duration?: string;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;

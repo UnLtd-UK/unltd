@@ -69,7 +69,13 @@ export function catalogueFromCms(products: Award[], entries: CatalogueRound[]): 
 /** What the "What is a …?" cards say about the grants in the rounds, and the programmes and their services. */
 export function termCardData(products: Award[], rounds: CatalogueRound[], programmes: CurrentProgramme[]): TermCardData {
   const { awards } = catalogueFromCms(products, rounds);
-  const grants = new Map(awards.map(({ grant, minimum, maximum }) => [grant.id, { ...grant, minimum, maximum }]));
+  const durations = new Map(products.map(({ grantSlug, grantDuration }) => [grantSlug, grantDuration]));
+  const grants = new Map(
+    awards.map(({ grant, minimum, maximum }) => [
+      grant.id,
+      { ...grant, minimum, maximum, duration: durations.get(grant.id) ?? "" },
+    ]),
+  );
   const current = products.filter((award) => programmes.some(({ slug }) => slug === award.programme.slug));
   return {
     grants: [...grants.values()].sort((a, b) => a.maximum - b.maximum),

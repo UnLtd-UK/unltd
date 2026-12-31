@@ -1,8 +1,9 @@
 ---
 // A grant as shown in the sheet, which is also what opens at
 // /awards/grants/<slug>. SheetLayout is the template it shares with the
-// programme. It shows what the grant gives and can be used for, the awards that
-// have it, and the eligibility criteria that are its own.
+// programme. It shows what the grant gives, what it can be used for and how long
+// there is to spend it, the awards that have it, and the eligibility criteria that
+// are its own.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import Availability from "@components/awards/sheet/Availability.astro";
 import Criteria from "@components/awards/sheet/Criteria.astro";
@@ -11,6 +12,7 @@ import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import type { Award } from "@data/awards";
 import BeforeYouApply from "@components/awards/sheet/BeforeYouApply.astro";
 import AwardLink from "@components/awards/sheet/AwardLink.astro";
+import GrantDuration from "@components/awards/sheet/GrantDuration.astro";
 import SheetPanel from "@components/awards/sheet/SheetPanel.astro";
 import { TERM_ICONS } from "@lib/term-cards";
 import { statedCriteria } from "@lib/programme-entry";
@@ -75,6 +77,7 @@ const tabs = [
                     <p class="text-muted-foreground">What this Grant can be used for is coming soon.</p>
                 )
             }
+            <GrantDuration duration={grant.duration} />
             <BeforeYouApply grantSlug={grant.slug} />
             {
                 awards.length > 0 && (

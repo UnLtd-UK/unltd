@@ -32,7 +32,7 @@ export interface CardRef {
 
 /** The parts of the cards that come from EmDash. */
 export interface TermCardData {
-  grants: { id: string; name: string; minimum: number; maximum: number }[];
+  grants: { id: string; name: string; minimum: number; maximum: number; duration: string }[];
   /** The programmes that haven't closed. */
   programmes: CurrentProgramme[];
   /** The support services they offer, by name. */

@@ -225,6 +225,9 @@ export default function TermCard({
   const part = card === "programme" ? "programme" : "grant"
   const shown = ofAward ? "award" : card
   const { question, tab: name, icon: TermIcon } = tabs.find(({ id }) => id === shown) ?? tabs[0]
+  // Every grant has the same time to be spent in, so it is said once. If they come to differ, each says its own.
+  const grantDurations = new Set(content?.grants.map(({ duration }) => duration))
+  const spendWithin = grantDurations.size === 1 ? [...grantDurations][0] : ""
   const answers = ofAward ? [...termsOn("award", stage), ...termsOn(part, stage)] : termsOn(card, stage)
 
   useEffect(() => {
@@ -318,26 +321,31 @@ export default function TermCard({
                 </p>
                 {content ? (
                   <ul className="divide-y rounded-xl border bg-card px-4">
-                    {content.grants.map(({ id, name, minimum, maximum }) => (
+                    {content.grants.map(({ id, name, minimum, maximum, duration }) => (
                       <li key={id} className="flex flex-wrap justify-between gap-x-4 py-2.5">
                         <span className="font-semibold">{grantName(name)}</span>
                         <span className="tabular-nums">
                           {grantAmount(minimum, maximum)}
                         </span>
+                        {!spendWithin && duration && (
+                          <span className="w-full text-muted-foreground">You must spend it within {duration} of your first payment</span>
+                        )}
                       </li>
                     ))}
                   </ul>
                 ) : (
                   <Waiting failed={failed} what="the Grants and how much they pay" />
                 )}
-                <p className="flex items-start gap-2.5 font-semibold">
-                  <CalendarBlankIcon
-                    aria-hidden="true"
-                    weight="bold"
-                    className="mt-0.5 size-4 shrink-0 text-highlight"
-                  />
-                  You must spend it within 12 months of approval.
-                </p>
+                {spendWithin && (
+                  <p className="flex items-start gap-2.5 font-semibold">
+                    <CalendarBlankIcon
+                      aria-hidden="true"
+                      weight="bold"
+                      className="mt-0.5 size-4 shrink-0 text-highlight"
+                    />
+                    You must spend it within {spendWithin} of your first payment.
+                  </p>
+                )}
                 <a
                   className={cn(CARD_LINK, "flex items-center justify-between gap-3 px-4 py-3")}
                   href={BUDGET_GUIDE}
