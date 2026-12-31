@@ -7,6 +7,7 @@ import cloudflare from "@astrojs/cloudflare";
 import { cacheCloudflare } from "@astrojs/cloudflare/cache";
 import fs from "node:fs";
 import { parseEnv } from "node:util";
+import { fileURLToPath } from "node:url";
 
 import emdash from "emdash/astro";
 import { d1, r2, sandbox } from "@emdash-cms/cloudflare";
@@ -51,6 +52,9 @@ function readSiteDate() {
   if (Number.isNaN(date.getTime())) throw new Error(`Not a date: "${value}". Use 2027-01-11 or 2027-01-11T09:30.`);
   return date.toISOString();
 }
+
+// The "Newsletter sign-up" block of the Broadcasts plugin (src/broadcasts).
+const signUp = fileURLToPath(new URL("./src/broadcasts/sign-up.ts", import.meta.url));
 
 // Prerendered pages render in Node (prerenderEnvironment: "node" below), where
 // the `cloudflare:workers` module EmDash's middleware imports doesn't exist.
@@ -119,8 +123,9 @@ const keepFontsWhenDevRestarts = {
 export default defineConfig({
   integrations: [alpinejs(), react(), sitemap({
     customSitemaps: ["https://unltd.org.uk/sitemap-dynamic.xml"],
-    // The icon files (src/pages/ph) are not pages.
-    filter: (page) => !new URL(page).pathname.startsWith("/ph/"),
+    // The icon files (src/pages/ph) are not pages, and the email preview is
+    // only for editors.
+    filter: (page) => !new URL(page).pathname.startsWith("/ph/") && !page.includes("/email-preview"),
   }), emdash({
     database: d1({ binding: "DB" }),
     storage: r2({ binding: "MEDIA" }),
@@ -136,7 +141,8 @@ export default defineConfig({
       }),
       formsPlugin({
         optional: { defaultSpamProtection: "turnstile" }
-      })
+      }),
+      { id: "broadcasts-sign-up", version: "1.0.0", format: "native", entrypoint: signUp, componentsEntry: signUp },
     ],
     admin: {
       hiddenNavItems: ["comments", "widgets"],
