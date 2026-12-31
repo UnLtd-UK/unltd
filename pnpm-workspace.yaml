@@ -1,6 +1,13 @@
 overrides:
   vite: ^8
   sharp: ^0.35.4
+  # Security: patched versions of indirect dependencies whose parents still ask
+  # for a vulnerable one. Remove an entry once `pnpm audit` is clean without it.
+  css-what: ^8.1.0
+  domutils: ^4.1.0
+  parse5: ^8.1.1
+  postcss-selector-parser@6: ^6.1.6
+  ws@8: ^8.23.4
 
 allowBuilds:
   better-sqlite3: true
@@ -42,3 +49,8 @@ minimumReleaseAgeExclude:
 permissions:
   posthog-js:
     skills: true
+
+patchedDependencies:
+  # Adds back helpers that css-select 5/6 and cheerio-select 2 (used by svgo and
+  # pa11y-ci) still import. Remove together with the domutils override above.
+  domutils@^4.1.0: patches/domutils@4.patch
