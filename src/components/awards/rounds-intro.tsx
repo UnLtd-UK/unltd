@@ -13,8 +13,8 @@ export function RoundsIntro() {
       <h2 className="font-heading text-xl leading-tight font-bold tracking-tight">Rounds</h2>
       <p className="text-sm/snug text-pretty text-muted-foreground">
         <Terms>
-          You send one application and could be considered for multiple Awards. You can only apply for one Round at
-          a time. If a Round reaches capacity, its Application Stage finishes early.
+          You send one application and, if you're successful, we match you to the most appropriate Award. You can
+          only apply for one Round at a time. If a Round reaches capacity, its Application Stage finishes early.
         </Terms>
       </p>
       <button

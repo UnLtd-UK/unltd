@@ -115,7 +115,7 @@ export function SpeakToSomeone({ walesLogo }: { walesLogo: Logo }) {
           </Way>
         </li>
         <li>
-          <Way href={`mailto:${ENQUIRIES_EMAIL}`} icon={EnvelopeSimpleIcon} title="Any other Award enquiry" className={JOINED_LAST}>
+          <Way href={`mailto:${ENQUIRIES_EMAIL}`} icon={EnvelopeSimpleIcon} title="Ask us a question" className={JOINED_LAST}>
             Email <span className="font-medium break-words text-foreground">{ENQUIRIES_EMAIL}</span>
           </Way>
         </li>

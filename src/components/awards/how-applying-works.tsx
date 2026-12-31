@@ -23,7 +23,7 @@ const STEPS: { title: string; text: string; stage: StageId; extra?: ReactNode }[
   },
   {
     title: "Apply to an open Round",
-    text: "A Round is a set period when you can apply. You send one application, and we consider you for all the Awards in that Round. Apply before it closes or fills up.",
+    text: "A Round is a set period when you can apply. You send one application and, if you're successful, we match you to the most appropriate Award in that Round. Apply before it closes or fills up.",
     stage: "applications",
     extra: (
       <p className="text-sm/relaxed text-muted-foreground">
