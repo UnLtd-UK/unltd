@@ -13,7 +13,7 @@ import { cn } from "@lib/utils"
 export interface FilterOption {
   value: string
   label: string
-  /** Said under the label, such as when a round closed. */
+  /** Said under the label: what a programme or a grant gives, or when a round closed. */
   note?: string
   /** A programme's own colour, which tints it and its words here and once it is chosen. */
   tint?: CssVariables

@@ -22,6 +22,7 @@ import { accentStyle } from "@lib/accent";
 import { groupRounds, upcomingGroups } from "@lib/awards";
 import { BAR_BUTTON, ICON_LINK, ICON_LINK_ARROW, ICON_LINK_TEXT } from "@lib/actions";
 import type { SiteStatus } from "@lib/site-status";
+import { TERM_ICONS, termWeight } from "@lib/term-cards";
 
 interface Props {
     status: SiteStatus;
@@ -62,6 +63,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
     <!-- Icons the script can't draw itself, rendered here as SVG -->
     <template data-arrow><PhosphorIcon name="arrow-right" weight="bold" /></template>
     <template data-calendar><PhosphorIcon name="calendar-blank" weight="bold" /></template>
+    {(["programme", "grant", "award"] as const).map((kind) => <template data-kind-icon={kind}><PhosphorIcon name={TERM_ICONS[kind]} weight={termWeight(kind)} /></template>)}
 
     <!-- The pill. Its corners are a little more than half its height when closed, so its ends are fully round. It has its own background, above the scrim, so that only the page is dimmed. -->
     <!-- Round it is what lifts it off the page, as LIFT in lib/actions.ts does the page's main boxes. Open, it stays the size it is, as it is there to be read. -->
@@ -87,7 +89,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
                 </div>
 
                 <!-- What is new: the newest promoted thing. Filled in by the script -->
-                <div data-bar class="site-status-lane min-w-0 shrink-0 basis-80 border-l border-border pl-4 max-lg:hidden empty:hidden"></div>
+                <div data-bar class="site-status-lane flex min-w-0 shrink-0 basis-91 items-center gap-2.5 border-l border-border pl-4 max-lg:hidden empty:hidden"></div>
 
                 <!-- Moves in from the corner as the panel opens, to keep in line with its headings -->
                 <div class="site-status-toggle relative z-10 ml-auto shrink-0">
@@ -259,6 +261,13 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
         award: "data-award-sheet",
     };
 
+    // On its programme's colour, as an award's medal is wherever else it is listed. A grant has no colour of its own, so its is amber.
+    const KIND_ICON: Record<ShowcaseItem["kind"], string> = {
+        programme: "bg-[color-mix(in_oklab,var(--a-400)_35%,var(--background))] text-(--a-text)",
+        grant: "bg-[color-mix(in_oklab,var(--primary)_35%,var(--background))] text-highlight",
+        award: "bg-[color-mix(in_oklab,var(--a-400)_35%,var(--background))] text-(--a-text)",
+    };
+
     class SiteStatusBar extends HTMLElement {
         #lead!: HTMLElement;
         #toggle!: HTMLButtonElement;
@@ -393,7 +402,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
                                   : `Takes up to ${round.capacity.toLocaleString("en-GB")} applications`;
                         // What matters least goes first as the room runs out
                         const more = (text: string, show: string) => (text ? `<span class="hidden shrink-0 text-muted-foreground ${show}"><span aria-hidden="true">· </span>${escapeHtml(text)}</span>` : "");
-                        return `<span data-round class="min-w-0 ${index > 0 ? "hidden border-l border-border pl-4 @3xl:block" : ""}">
+                        return `<span data-round class="min-w-0 ${index > 0 ? "hidden border-l border-border pl-4 @2xl:block" : ""}">
                             <span class="block truncate font-heading text-sm/5 font-semibold text-foreground">${escapeHtml(title)}</span>
                             <span class="flex items-baseline gap-1.5 text-xs/4 whitespace-nowrap">
                                 <span class="flex min-w-0 items-baseline gap-1.5 font-semibold ${tone.text}"><span aria-hidden="true" class="relative size-2 shrink-0 rounded-full ${tone.dot} ${urgency === "normal" ? "" : "site-status-pulse"}"></span><span class="truncate">${escapeHtml(status)}</span></span>
@@ -415,9 +424,16 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
 
             if (!news) return;
             const when = applyStatus(news.windows, now).short;
+            this.#bar.style.setProperty("--a-400", news.accent);
             this.#bar.style.setProperty("--a-text", accentText(news.accentDark, news.accentLight));
-            this.#bar.innerHTML = `<span class="block truncate text-sm/5 font-semibold text-foreground">${escapeHtml(news.name)}</span>
-                <span class="flex items-baseline gap-2 text-xs/4"><span class="shrink-0 font-semibold text-(--a-text)">${escapeHtml(KIND_LABEL[news.kind])}</span>${when ? `<span class="truncate text-muted-foreground">${escapeHtml(when)}</span>` : ""}</span>`;
+            this.#bar.innerHTML = `${this.#kindIcon(news.kind, "size-8 text-lg")}<span class="min-w-0"><span class="block truncate text-sm/5 font-semibold text-foreground">${escapeHtml(news.name)}</span>
+                <span class="flex items-baseline gap-2 text-xs/4"><span class="shrink-0 font-semibold text-(--a-text)">${escapeHtml(KIND_LABEL[news.kind])}</span>${when ? `<span class="truncate text-muted-foreground">${escapeHtml(when)}</span>` : ""}</span></span>`;
+        }
+
+        // The icon that a programme, a grant or an award has everywhere, in a circle
+        #kindIcon(kind: ShowcaseItem["kind"], size: string) {
+            const icon = this.querySelector<HTMLTemplateElement>(`template[data-kind-icon="${kind}"]`)!.innerHTML;
+            return `<span aria-hidden="true" class="flex shrink-0 items-center justify-center rounded-full ${size} ${KIND_ICON[kind]}">${icon}</span>`;
         }
 
         // The timeline itself is the shared component in the panel; what is left to do here is to say what the
@@ -435,7 +451,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
             const arrow = this.querySelector<HTMLTemplateElement>("template[data-arrow]")!.innerHTML;
             const calendar = this.querySelector<HTMLTemplateElement>("template[data-calendar]")!.innerHTML;
 
-            // Each is the sheet's criteria card: a bar of its colour on top, the eyebrow and name, then what it gives
+            // Each is an award's card on the timeline, with more room: its icon, what is new, its name, then what it gives and when
             const cards = this.#showcase.map((item) => {
                 // The logos are white artwork, so on a light card they are drawn black
                 const partners = item.partners
@@ -445,18 +461,28 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
                     .join("");
                 // New is not the same as open: say when it can be applied for, unless it can be now
                 const when = availability(item.windows, now);
+                // Its grant and its support services, with the plus between them that awards have everywhere (awards/award-gives.tsx)
+                const gives = [
+                    item.amount && `<span class="text-lg/6 font-extrabold whitespace-nowrap text-(--a-text)">${escapeHtml(item.amount)}</span>`,
+                    item.support && `<span class="whitespace-nowrap">${item.amount ? `<span class="font-bold text-(--a-text)">+ </span>` : ""}${escapeHtml(item.support)}</span>`,
+                ]
+                    .filter(Boolean)
+                    .join(" ");
                 return `<li class="relative isolate overflow-hidden rounded-xl bg-card" style="--a-300:${item.accentLight};--a-400:${item.accent};--a-500:${item.accent};--a-800:${item.accentDark};--a-text:${accentText(item.accentDark, item.accentLight)}">
                     <span aria-hidden="true" class="absolute inset-0 -z-10" style="background: radial-gradient(16rem 8rem at 100% 0%, light-dark(color-mix(in oklab, var(--a-500) 14%, transparent), color-mix(in oklab, var(--a-500) 24%, transparent)), transparent 70%), radial-gradient(12rem 6rem at 0% 100%, light-dark(color-mix(in oklab, var(--a-300) 25%, transparent), color-mix(in oklab, var(--a-800) 40%, transparent)), transparent 70%)"></span>
                     <a href="${escapeHtml(item.href)}" ${SHEET_ATTRIBUTE[item.kind]}="${escapeHtml(item.id)}" class="group block rounded-xl border border-border px-4 py-3 before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-(--a-400) hover:before:opacity-0 ${PRESS}">
-                        <span class="flex items-start justify-between gap-3">
-                            <span class="block text-xs/5 font-semibold text-(--a-text)">${escapeHtml(KIND_LABEL[item.kind])}</span>
+                        <span class="flex items-start gap-3">
+                            ${this.#kindIcon(item.kind, "-ml-0.5 mt-0.5 size-9 text-xl")}
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-xs/5 font-semibold text-(--a-text)">${escapeHtml(KIND_LABEL[item.kind])}</span>
+                                <span class="block text-base/6 font-bold text-balance text-foreground">${(item.nameLines ?? [item.name]).filter(Boolean).map((line) => `<span class="block">${escapeHtml(line)}</span>`).join(" ")}</span>
+                                ${item.summary ? `<span class="mt-1 line-clamp-2 block text-sm/5 text-body">${escapeHtml(item.summary)}</span>` : ""}
+                                ${gives ? `<span class="mt-1.5 block text-sm/6 text-muted-foreground">${gives}</span>` : ""}
+                                ${when ? `<span class="mt-1.5 flex items-center gap-1.5 text-xs/5 font-semibold text-(--a-text)"><span aria-hidden="true" class="text-sm">${calendar}</span>${escapeHtml(when)}</span>` : ""}
+                                ${partners ? `<span class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">${partners}</span>` : ""}
+                            </span>
                             <span aria-hidden="true" class="text-base text-(--a-text) transition-transform group-hover:translate-x-0.5">${arrow}</span>
                         </span>
-                        <span class="block text-base/6 font-bold text-balance text-foreground">${(item.nameLines ?? [item.name]).filter(Boolean).map((line) => `<span class="block">${escapeHtml(line)}</span>`).join(" ")}</span>
-                        ${item.summary ? `<span class="mt-1 line-clamp-2 block text-sm/5 text-body">${escapeHtml(item.summary)}</span>` : ""}
-                        ${when ? `<span class="mt-2 flex items-center gap-1.5 text-xs/5 font-semibold text-(--a-text)"><span aria-hidden="true" class="text-sm">${calendar}</span>${escapeHtml(when)}</span>` : ""}
-                        ${item.amount ? `<span class="mt-2 block text-lg/6 font-extrabold text-(--a-text)">${escapeHtml(item.amount)}</span>` : ""}
-                        ${partners ? `<span class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">${partners}</span>` : ""}
                     </a>
                 </li>`;
             });

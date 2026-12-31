@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots"
 
 import { TEXT_LINK } from "@lib/actions"
@@ -33,8 +33,14 @@ export function RoundsTimeline({
 }) {
   const [expanded, setExpanded] = useState(false)
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    if (expanded) showDialog(dialog.current)
+  // The timeline is only drawn once its dialog is open, as it has to know how wide it is, and all of that is done before
+  // anything is shown. Drawn again a moment later, it would hold up the dialog's animation, which then seems to skip its start.
+  const [open, setOpen] = useState(false)
+  useLayoutEffect(() => {
+    if (!expanded) return
+    showDialog(dialog.current)
+    setOpen(true)
+    return () => setOpen(false)
   }, [expanded])
 
   const all: TimelineRound[] = groups.map(({ round, rows }) => {
@@ -87,9 +93,10 @@ export function RoundsTimeline({
           label="Timeline"
           onClose={() => setExpanded(false)}
           className="h-full max-w-none"
-          bodyClassName="flex-1"
+          // The room above it is its own, not the body's, so that its short header stays right at the top
+          bodyClassName="flex-1 pt-0"
         >
-          {timeline()}
+          <div className="pt-6">{open && timeline()}</div>
         </DialogShell>
       )}
     </>

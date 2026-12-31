@@ -176,68 +176,78 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
 
   // Two rounds share out the height of the cards beside them, so that both sides end together. One would only be mostly empty.
   const fills = timeline.length > 1
-  const columns = "sm:grid-cols-[14.5rem_minmax(0,1fr)]"
+  const columns = "sm:grid-cols-[15.75rem_minmax(0,1fr)]"
+  const showsToday = todayAt >= 0 && todayAt <= 100
 
   return (
     <TooltipProvider delay={150}>
       <div className="flex flex-1 flex-col gap-3">
-        <div className={cn("flex flex-col rounded-2xl border border-border bg-card px-1 pt-1", fills && "lg:flex-1")}>
-          {/* The months, over the same column as the bars */}
-          <div className={cn("grid px-3 pt-2 sm:gap-x-5", columns)} aria-hidden="true">
+        {/* Laid out as the full timeline is: the months and the column of rounds are the colour of the page, and frame the bars */}
+        <div className={cn("flex flex-col overflow-hidden rounded-2xl border border-border bg-card", fills && "lg:flex-1")}>
+          {/* The months, over the same column as the bars. Beside them is nothing, so there is no line between the two, and
+              "Today" can reach over to there. */}
+          <div className={cn("grid border-b border-border bg-background pt-2", columns)} aria-hidden="true">
             <span className="max-sm:hidden" />
-            <div ref={axis} className="relative h-5 text-[11px] text-muted-foreground">
-              {months.map(({ day, label }) => (
-                <span
-                  key={day}
-                  className="absolute top-0 border-l border-border pl-1.5 leading-5 whitespace-nowrap"
-                  style={{ left: `${at(day)}%` }}
-                >
-                  {label}
-                </span>
-              ))}
-              {todayAt >= 0 && todayAt <= 100 && (
-                <span
-                  className={cn(
-                    // Joined to the line below it, where that comes up to it
-                    "absolute bottom-0 z-10 rounded sm:rounded-b-none bg-destructive px-1.5 py-0.5 text-[10px] leading-none font-medium text-background",
-                    pillBeforeLine ? "-translate-x-full" : "-translate-x-1/2",
-                  )}
-                  style={{ left: `${todayAt}%` }}
-                >
-                  Today
-                </span>
-              )}
+            <div className="px-4 sm:px-5">
+              <div ref={axis} className="relative h-6 text-[11px] text-muted-foreground">
+                {months.map(({ day, label }) => (
+                  <span
+                    key={day}
+                    className="absolute inset-y-0 border-l border-border pl-1.5 leading-5 whitespace-nowrap"
+                    style={{ left: `${at(day)}%` }}
+                  >
+                    {label}
+                  </span>
+                ))}
+                {showsToday && (
+                  <span
+                    className={cn(
+                      // Joined to the line below it, where that comes up to it
+                      "absolute bottom-0 z-10 rounded sm:rounded-b-none bg-destructive px-1.5 py-0.5 text-[10px] leading-none font-medium text-background",
+                      pillBeforeLine ? "-translate-x-full" : "-translate-x-1/2",
+                    )}
+                    style={{ left: `${todayAt}%` }}
+                  >
+                    Today
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
-          <ul className={cn("pb-1", fills && "lg:flex lg:flex-1 lg:flex-col")}>
+          <ul className={cn("divide-y divide-border", fills && "lg:flex lg:flex-1 lg:flex-col")}>
             {timeline.map(({ round, rows, stages }) => {
               return (
-                <li
-                  key={round.roundId}
-                  className="relative lg:flex lg:flex-1 lg:flex-col lg:justify-center"
-                >
-                  <div
-                    className={cn(
-                      "relative grid gap-x-5 gap-y-2 px-3 py-3 sm:items-center",
-                      columns,
-                    )}
-                  >
-                    <div className="flex min-w-0 flex-col gap-0.5">
-                      <span className="font-heading text-sm leading-tight font-semibold text-balance">
-                        <Terms passive>{roundTitle(round)} Round</Terms>
-                      </span>
-                      <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
-                        <RoundStatus round={round} />
-                        <AwardsCount awards={rows} />
-                      </span>
-                      <Applications round={round} className="mt-1" />
-                      <span className="mt-1.5 flex empty:hidden">
-                        <RoundApplyButton round={round} size="xs" />
-                      </span>
-                    </div>
+                <li key={round.roundId} className={cn("grid lg:flex-1", columns)}>
+                  <div className="flex min-w-0 flex-col justify-center gap-0.5 px-4 pt-3 pb-1 sm:border-r sm:border-border sm:bg-background sm:pb-3">
+                    <span className="font-heading text-sm leading-tight font-semibold text-balance">
+                      <Terms passive>{roundTitle(round)} Round</Terms>
+                    </span>
+                    <span className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs text-muted-foreground">
+                      <RoundStatus round={round} />
+                      <AwardsCount awards={rows} />
+                    </span>
+                    <Applications round={round} className="mt-1" />
+                    <span className="mt-1.5 flex empty:hidden">
+                      <RoundApplyButton round={round} size="xs" />
+                    </span>
+                  </div>
 
-                    <div className="relative h-5" aria-hidden="true">
+                  {/* On a phone this is below what the round is, so the lines only cross its bar */}
+                  <div className="relative flex items-center px-4 pt-2 pb-3 sm:px-5 sm:py-3" aria-hidden="true">
+                    <div className="pointer-events-none absolute inset-x-4 inset-y-0 sm:inset-x-5">
+                      {months.map(({ day }) => (
+                        <span
+                          key={day}
+                          className="absolute inset-y-0 border-l border-dashed border-border"
+                          style={{ left: `${at(day)}%` }}
+                        />
+                      ))}
+                      {showsToday && (
+                        <span className="absolute inset-y-0 z-10 w-px bg-destructive/80" style={{ left: `${todayAt}%` }} />
+                      )}
+                    </div>
+                    <div className="relative h-5 w-full">
                       {/* A line joins one stage to the next across any days between them. */}
                       {stages.slice(0, -1).map((stage, i) =>
                         stages[i + 1].from - stage.to > 0.4 ? (
@@ -277,26 +287,8 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
                           </Tooltip>
                         )
                       })}
-                      {todayAt >= 0 && todayAt <= 100 && (
-                        <span
-                          className="absolute -inset-y-1.5 z-10 w-px bg-destructive/80 sm:hidden"
-                          style={{ left: `${todayAt}%` }}
-                        />
-                      )}
                     </div>
                   </div>
-                  {/* Today, all the way down from its label. On a phone what a round is sits above its bar, where this
-                      would go through the words, so there it only crosses the bar. */}
-                  {todayAt >= 0 && todayAt <= 100 && (
-                    <div aria-hidden="true" className={cn("pointer-events-none absolute inset-0 grid gap-x-5 px-3 max-sm:hidden", columns)}>
-                      <span className="relative col-start-2">
-                        <span
-                          className="absolute inset-y-0 w-px bg-destructive/80 in-[li:last-child]:-bottom-1"
-                          style={{ left: `${todayAt}%` }}
-                        />
-                      </span>
-                    </div>
-                  )}
                 </li>
               )
             })}

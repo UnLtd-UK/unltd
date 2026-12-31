@@ -25,12 +25,11 @@ const { services } = Astro.props;
                         <h3 class="text-base/5 font-bold text-foreground">{service.title}</h3>
                         {service.subtitle && <p class="mt-1.5 text-sm/6 text-muted-foreground">{service.subtitle}</p>}
                     </div>
-                    {service.duration && (
-                        <p class="shrink-0 @md:text-right">
-                            <span class="text-xs/4 text-muted-foreground @md:block">You will get this for</span>{" "}
-                            <span class="text-sm/5 font-bold text-accent-text @md:mt-0.5 @md:block">{service.duration}</span>
-                        </p>
-                    )}
+                    {/* Every service has an end, so one whose length isn't in EmDash yet says so rather than seeming to have none */}
+                    <p class="shrink-0 @md:text-right">
+                        <span class="text-xs/4 text-muted-foreground @md:block">{service.duration ? "You will get this for" : "How long you get this"}</span>{" "}
+                        <span class:list={["text-sm/5 @md:mt-0.5 @md:block", service.duration ? "font-bold text-accent-text" : "font-semibold text-muted-foreground"]}>{service.duration || "To be confirmed"}</span>
+                    </p>
                 </div>
             </li>
         ))

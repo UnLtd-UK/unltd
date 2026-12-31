@@ -37,16 +37,3 @@ export function awardNameLines(name: string, grantTitle: string): [string, strin
 
 export const grantName = (title: string) => withKind(title, "grant");
 export const programmeName = (title: string) => withKind(title, "programme");
-
-/**
- * A line about an award, made from its grant and programme as an award has no subtitle of its own: "A
- * Starting Up Grant with support from the Community Climate Action Programme." Empty when it has neither.
- */
-export function awardSummary(grantTitle: string, programmeTitle: string): string {
-  const grant = grantTitle.trim() ? grantName(grantTitle) : "";
-  const programme = programmeTitle.trim() ? programmeName(programmeTitle) : "";
-  if (grant && programme) return `A ${grant} with support from the ${programme}.`;
-  if (grant) return `A ${grant}.`;
-  if (programme) return `Support from the ${programme}.`;
-  return "";
-}

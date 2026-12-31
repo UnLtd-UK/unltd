@@ -38,6 +38,8 @@ export interface ShowcaseItem {
   summary: string;
   /** What it gives, for example "£500 to £8,000", or "" when it has no amount. */
   amount: string;
+  /** The support services that come with it, for example "6 support services", or "" when it has none to mention. */
+  support: string;
   /** CSS colours: the colour itself, and a light and a dark shade of it. */
   accent: string;
   accentLight: string;

@@ -2,9 +2,9 @@ import { addedAt, createEmDashClient, emdashRequest, referenceChildIds } from ".
 import { accentFor } from "../lib/accent.ts";
 import { toGrant } from "../lib/award-entry.ts";
 import { toPartner, type Partner } from "../lib/partners.ts";
-import { awardNameLines, awardSummary, grantName, programmeName } from "../lib/names.ts";
+import { awardNameLines, grantName, programmeName } from "../lib/names.ts";
 import { roundName } from "../lib/round-name.ts";
-import { grantAmount, separateEligibility } from "../lib/awards.ts";
+import { grantAmount, separateEligibility, supportServices } from "../lib/awards.ts";
 import { catalogueFromCms, type CatalogueRound } from "../lib/awards-from-cms.ts";
 import { currentTime, type ApplyWindow, type ShowcaseItem, type SiteStatus, type StatusRound } from "../lib/site-status.ts";
 import { awards } from "./awards.ts";
@@ -118,6 +118,7 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
       href: `/awards/programmes/${programme.slug}`,
       summary: programme.summary,
       amount: "",
+      support: programme.services.length > 0 ? supportServices(programme.services.length) : "",
       accent: programme.accent[500],
       accentLight: programme.accent[300],
       accentDark: programme.accent[800],
@@ -138,8 +139,10 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
         name: award.name,
         nameLines: awardNameLines(award.name, award.grantTitle),
         href: `/awards/${award.slug}`,
-        summary: awardSummary(award.grantTitle, award.programme.name),
+        // Its name says which grant and programme it is, and the line below what the two give
+        summary: "",
         amount: grantAmount(award.minimum, award.grant),
+        support: supportServices(award.programmeServices.length),
         accent: accent[500],
         accentLight: accent[300],
         accentDark: accent[800],
@@ -162,6 +165,7 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
       href: `/awards/grants/${grant.slug}`,
       summary: grant.subtitle,
       amount: grantAmount(grant.minimum, grant.maximum),
+      support: "",
       accent: violet[500],
       accentLight: violet[300],
       accentDark: violet[800],

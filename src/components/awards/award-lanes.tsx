@@ -7,9 +7,11 @@ import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 import {
   formatShortDate,
   getRoundStatus,
+  grantAmount,
   groupRounds,
   plural,
   roundTitle,
+  supportServices,
   type Catalogue,
   type RoundGroup,
 } from "@lib/awards"
@@ -128,7 +130,12 @@ export default function AwardsPage({
       name: "Programmes",
       icon: HandshakeIcon,
       options: unique(
-        choices.map(({ programme: { id, name, tint } }) => ({ value: id, label: programmeName(name), tint })),
+        choices.map(({ programme: { id, name, tint }, services }) => ({
+          value: id,
+          label: programmeName(name),
+          note: services > 0 ? supportServices(services) : "Support services to be confirmed",
+          tint,
+        })),
       ),
       chosen: programmes,
       onChange: setProgrammes,
@@ -138,7 +145,13 @@ export default function AwardsPage({
       label: "All Grants",
       name: "Grants",
       icon: CoinsIcon,
-      options: unique(choices.map(({ grant: { id, name } }) => ({ value: id, label: grantName(name) }))),
+      options: unique(
+        choices.map(({ grant: { id, name }, minimum, maximum }) => ({
+          value: id,
+          label: grantName(name),
+          note: grantAmount(minimum, maximum),
+        })),
+      ),
       chosen: grants,
       onChange: setGrants,
     },

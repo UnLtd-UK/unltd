@@ -69,6 +69,8 @@ const DAYS_AFTER = 5
 // beside the bars. Any narrower and what it says goes above them.
 const INFO_WIDTH = 304
 const WIDE = 640
+// How tall the short header is, which stays at the top once the full one has been scrolled past
+const PINNED_HEIGHT = 52
 
 const monthStart = (day: number) => {
   const d = new Date(day * DAY_MS)
@@ -310,6 +312,10 @@ export function AwardsTimeline({
   empty: ReactNode
 }) {
   const scroller = useRef<HTMLDivElement>(null)
+  // What is round it, its header, and the months in the short header
+  const frame = useRef<HTMLDivElement>(null)
+  const header = useRef<HTMLDivElement>(null)
+  const pinnedAxis = useRef<HTMLDivElement>(null)
   const [today] = useState(() => dayOf(currentTime()))
   const wanted = all.filter((r) => !r.past || shownPast.includes(r.round.roundId))
   const { rows: rounds, folding } = useFoldingRows(wanted)
@@ -349,7 +355,7 @@ export function AwardsTimeline({
     const lastStarts = rounds.map((r) => dayOf(r.round.stages.result.opens) + LABEL_WIDTH / zoom)
     const last = Math.ceil(Math.max(today + 1 + DAYS_AFTER, ...ends.map((end) => end + 1 + DAYS_AFTER), ...lastStarts))
     const scale = Math.max(zoom, (width - infoWidth - AXIS_PAD) / (last - origin))
-    const months: { day: number; number: number; label: string }[] = []
+    const months: { day: number; number: number; label: string; year: number }[] = []
     const years: { day: number; year: number }[] = []
     for (let day = origin; day < last; day = monthStart(day + 32)) {
       const d = new Date(day * DAY_MS)
@@ -357,6 +363,7 @@ export function AwardsTimeline({
         day,
         number: d.getUTCMonth() + 1,
         label: d.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }),
+        year: yearOf(day),
       })
       if (years.at(-1)?.year !== yearOf(day)) years.push({ day, year: yearOf(day) })
     }
@@ -406,16 +413,18 @@ export function AwardsTimeline({
     })
   }
 
-  // How far the axis is faded out at each edge, from 0 to 1, by how much of it is past there. It is written to the
-  // element, as it changes with every bit of scrolling and nothing else has to be drawn again for it.
-  const fadeEdges = () => {
+  // How far the axis is faded out at each edge, from 0 to 1, by how much of it is past there, and where the short header
+  // is scrolled to, which is where the timeline is. They are written to the elements, as they change with every bit of
+  // scrolling and nothing else has to be drawn again for them.
+  const followScroll = () => {
     const el = scroller.current
     if (!el || width === 0) return
+    if (pinnedAxis.current) pinnedAxis.current.scrollLeft = el.scrollLeft
     const past = { left: el.scrollLeft, right: el.scrollWidth - el.clientWidth - el.scrollLeft }
     for (const [side, distance] of Object.entries(past)) {
       const t = Math.min(Math.max((distance - 1) / FADE_GROWS, 0), 1)
       // Eased at both ends, so that it neither starts nor stops suddenly
-      el.style.setProperty(`--fade-${side}`, (t * t * (3 - 2 * t)).toFixed(3))
+      frame.current?.style.setProperty(`--fade-${side}`, (t * t * (3 - 2 * t)).toFixed(3))
     }
   }
 
@@ -430,8 +439,25 @@ export function AwardsTimeline({
     }
     drawn.current = axis
     findOutOfView()
-    fadeEdges()
+    followScroll()
   }, [axis])
+
+  // Whether the header has been scrolled past, up to where the short one's lower edge is, which then takes its place. The
+  // page scrolls, or the dialog the timeline is expanded in.
+  const [pinned, setPinned] = useState(false)
+  useEffect(() => {
+    const el = header.current
+    if (!el) return
+    let root = frame.current?.parentElement ?? null
+    while (root && !/auto|scroll/.test(getComputedStyle(root).overflowY)) root = root.parentElement
+    const observer = new IntersectionObserver(([entry]) => setPinned(!entry.isIntersecting), {
+      root: root === document.body || root === document.documentElement ? null : root,
+      // Being below what is in view doesn't count, however far down it is
+      rootMargin: `-${PINNED_HEIGHT}px 0px 1000000px 0px`,
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   // Choosing a past round takes the view back to it. Once none are left, the view goes forward to the start of this
   // month, while they fold away.
@@ -509,16 +535,16 @@ export function AwardsTimeline({
   )
 
   // The axis fades into what it is drawn on (--surface) at each edge that has more of it past there, and more so the
-  // further it is scrolled from that end (fadeEdges). This is in the header and in every row, over the axis alone. The
+  // further it is scrolled from that end (followScroll). This is in both headers and in every row, over the axis alone. The
   // words that stay in view beside the pinned column are over the fade on that side, so they can still be read.
   const fade = "absolute inset-y-0 w-16 from-(--surface) via-[color-mix(in_oklab,var(--surface)_55%,transparent)] via-45% to-transparent"
-  const edges = (["left", "right"] as const).map((side) => (
+  const edgesFrom = (left: number) => (["left", "right"] as const).map((side) => (
     <div
       key={side}
       aria-hidden="true"
       className={cn("pointer-events-none absolute inset-0", side === "left" ? "z-11" : "z-13")}
     >
-      <div className="sticky h-full" style={{ left: infoWidth, width: width - infoWidth }}>
+      <div className="sticky h-full" style={{ left, width: width - infoWidth }}>
         <span
           className={cn(
             fade,
@@ -530,6 +556,7 @@ export function AwardsTimeline({
       </div>
     </div>
   ))
+  const edges = edgesFrom(infoWidth)
 
   // The column on the left keeps its place while the axis is scrolled past beside it. Above the bars,
   // on a narrow screen, it is as wide as the screen and keeps its place there too.
@@ -572,12 +599,13 @@ export function AwardsTimeline({
           />
         </span>
 
-        {/* Everything there is to say about the round */}
+        {/* Everything there is to say about the round. As a column it is the colour of the header, so that the two frame
+            the timeline; above the bars, on a narrow screen, there is no column to set apart. */}
         <div
           style={infoStyle}
           className={cn(
             "sticky left-0 z-20 flex shrink-0 flex-col gap-2 px-4 pt-5",
-            wide ? "bg-inherit pb-5" : "pb-1",
+            wide ? "bg-background pb-5" : "pb-1",
             infoEdge,
           )}
         >
@@ -745,125 +773,188 @@ export function AwardsTimeline({
         {chosen}
         <TimelineKey bars={wanted.flatMap(({ round }) => stageBars(round, today))} />
 
-        <div
-          ref={scroller}
-          onScroll={() => {
-            findOutOfView()
-            fadeEdges()
-          }}
-          // Something that scrolls has to be reachable with the keyboard, to be scrolled with its arrow keys
-          {...(scrolls && { tabIndex: 0, role: "region", "aria-label": "Timeline of Rounds" })}
-          // A click in it gives it focus too, or in Safari a click on any button in it. It doesn't keep that, or a drawer
-          // that was opened from it would give focus back to it on closing, and the whole timeline would be outlined.
-          onFocus={({ target, currentTarget }) => {
-            if (target === currentTarget && !target.matches(":focus-visible")) target.blur()
-          }}
-          className={cn(
-            // On the page it lifts as the page's other main boxes do. Expanded, it is the page.
-            onExpand && [LIFT, "[--lift:1.0052]"],
-            "overflow-x-auto rounded-2xl border border-border bg-card outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-          )}
-        >
-          <div className="min-w-full" style={{ width: infoWidth + axis.width }}>
-            {/* What a round is, over the column of them. Then the years, the seasons, which the rounds are named after,
-                and the months, over the same column as the bars, with today beneath them. None of it can be pressed, so
-                it is the colour of the page. */}
-            <div className={cn("flex border-b border-border bg-(--surface) [--surface:var(--background)]", !wide && "flex-col")}>
+        {/* On the page it lifts as the page's other main boxes do. Expanded, it is the page. */}
+        <div ref={frame} className={cn("relative", onExpand && [LIFT, "rounded-2xl [--lift:1.0052]"])}>
+          {/* The short header: the seasons and the months, over the rounds for as long as any of them are in view. It isn't in
+              what scrolls sideways, as nothing in there can stay at the top of the page, so it is scrolled along with it. */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-40">
+            <div
+              style={{ height: PINNED_HEIGHT }}
+              className={cn(
+                "sticky top-0 border-x border-b border-border bg-(--surface) transition-[opacity,visibility] duration-150 [--surface:var(--background)] motion-reduce:transition-none",
+                pinned ? "pointer-events-auto" : "invisible opacity-0",
+              )}
+            >
+              {wide && (
+                <div
+                  style={{ width: INFO_WIDTH }}
+                  className="absolute inset-y-0 left-0 flex items-center border-r border-border px-4 font-heading text-base font-bold"
+                >
+                  Rounds
+                </div>
+              )}
+              {/* A little taller than the header, for "Today" to hang from it */}
               <div
-                style={infoStyle}
-                className={cn(
-                  "sticky left-0 z-20 shrink-0 bg-inherit px-4 py-4",
-                  !wide && "border-b border-border",
-                  infoEdge,
-                )}
+                ref={pinnedAxis}
+                style={{ left: infoWidth }}
+                className="pointer-events-none absolute top-0 right-0 -bottom-5 overflow-hidden text-xs whitespace-nowrap"
               >
-                <RoundsIntro />
-              </div>
-              <div
-                aria-hidden="true"
-                className="relative min-h-36 shrink-0 overflow-clip whitespace-nowrap"
-                style={{ width: axis.width }}
-              >
-                {/* Three rows of the same height. The name of a year, a season or a month stays in view for as long as any
-                    of it does. */}
-                {axis.years.map(({ day, year }, i) => (
-                  <span
-                    key={day}
-                    className="absolute top-0 h-1/3 border-b border-l border-border first:border-l-0"
-                    style={span(axis.years, i)}
-                  >
-                    <span
-                      className="sticky z-12 flex h-full w-fit items-center px-2 text-sm font-bold tabular-nums"
-                      style={{ left: infoWidth }}
-                    >
-                      {year}
-                    </span>
-                  </span>
-                ))}
-                {axis.seasons.map(({ day, season }, i) => {
-                  const SeasonIcon = SEASON_ICONS[season]
-                  return (
+                <div className="relative" style={{ width: axis.width, height: PINNED_HEIGHT - 1 }}>
+                  {axis.seasons.map(({ day, season }, i) => {
+                    const SeasonIcon = SEASON_ICONS[season]
+                    return (
+                      <span
+                        key={day}
+                        className="absolute top-0 h-1/2 border-b border-border not-first:border-l"
+                        style={span(axis.seasons, i)}
+                      >
+                        <span className="sticky left-0 z-12 flex h-full w-fit items-center gap-1.5 px-2 font-semibold">
+                          <SeasonIcon weight="bold" className="size-3.5 shrink-0 text-muted-foreground" />
+                          {season}
+                        </span>
+                      </span>
+                    )
+                  })}
+                  {axis.months.map(({ day, label, year }, i) => (
                     <span
                       key={day}
-                      className="absolute top-1/3 h-1/3 border-b border-border not-data-first:border-l"
+                      className="absolute top-1/2 h-1/2 border-border not-data-first:border-l"
                       data-first={i === 0 || undefined}
-                      style={span(axis.seasons, i)}
+                      style={span(axis.months, i)}
+                    >
+                      <span className="sticky left-0 z-12 flex h-full w-fit items-center gap-1 px-2 font-semibold">
+                        {label} <span className="font-normal text-muted-foreground tabular-nums">{year}</span>
+                      </span>
+                    </span>
+                  ))}
+                  <span
+                    className="absolute top-full z-10 -translate-x-1/2 rounded-b bg-destructive px-1.5 py-0.5 text-[10px] leading-none font-medium text-background"
+                    style={{ left: todayX }}
+                  >
+                    Today
+                  </span>
+                  {edgesFrom(0)}
+                </div>
+              </div>
+            </div>
+          </div>
+          <div
+            ref={scroller}
+            onScroll={() => {
+              findOutOfView()
+              followScroll()
+            }}
+            // Something that scrolls has to be reachable with the keyboard, to be scrolled with its arrow keys
+            {...(scrolls && { tabIndex: 0, role: "region", "aria-label": "Timeline of Rounds" })}
+            // A click in it gives it focus too, or in Safari a click on any button in it. It doesn't keep that, or a drawer
+            // that was opened from it would give focus back to it on closing, and the whole timeline would be outlined.
+            onFocus={({ target, currentTarget }) => {
+              if (target === currentTarget && !target.matches(":focus-visible")) target.blur()
+            }}
+            className="overflow-x-auto rounded-2xl border border-border bg-card outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <div className="min-w-full" style={{ width: infoWidth + axis.width }}>
+              {/* What a round is, over the column of them. Then the years, the seasons, which the rounds are named after,
+                  and the months, over the same column as the bars, with today beneath them. None of it can be pressed, so
+                  it is the colour of the page. */}
+              <div ref={header} className={cn("flex border-b border-border bg-(--surface) [--surface:var(--background)]", !wide && "flex-col")}>
+                <div
+                  style={infoStyle}
+                  className={cn(
+                    "sticky left-0 z-20 shrink-0 bg-inherit px-4 py-4",
+                    !wide && "border-b border-border",
+                    infoEdge,
+                  )}
+                >
+                  <RoundsIntro />
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="relative min-h-36 shrink-0 overflow-clip whitespace-nowrap"
+                  style={{ width: axis.width }}
+                >
+                  {/* Three rows of the same height. The name of a year, a season or a month stays in view for as long as any
+                      of it does. */}
+                  {axis.years.map(({ day, year }, i) => (
+                    <span
+                      key={day}
+                      className="absolute top-0 h-1/3 border-b border-l border-border first:border-l-0"
+                      style={span(axis.years, i)}
+                    >
+                      <span
+                        className="sticky z-12 flex h-full w-fit items-center px-2 text-sm font-bold tabular-nums"
+                        style={{ left: infoWidth }}
+                      >
+                        {year}
+                      </span>
+                    </span>
+                  ))}
+                  {axis.seasons.map(({ day, season }, i) => {
+                    const SeasonIcon = SEASON_ICONS[season]
+                    return (
+                      <span
+                        key={day}
+                        className="absolute top-1/3 h-1/3 border-b border-border not-data-first:border-l"
+                        data-first={i === 0 || undefined}
+                        style={span(axis.seasons, i)}
+                      >
+                        <span
+                          className="sticky z-12 flex h-full w-fit items-center gap-1.5 px-2 text-sm font-semibold"
+                          style={{ left: infoWidth }}
+                        >
+                          {/* Violet, as it is only a label: amber is for what can be pressed, and for the Application Stage just below */}
+                          <SeasonIcon weight="bold" className="size-4 shrink-0 text-muted-foreground" />
+                          {season}
+                        </span>
+                      </span>
+                    )
+                  })}
+                  {axis.months.map(({ day, number, label }, i) => (
+                    <span
+                      key={day}
+                      className="absolute top-2/3 h-1/3 border-border not-data-first:border-l"
+                      data-first={i === 0 || undefined}
+                      style={span(axis.months, i)}
                     >
                       <span
                         className="sticky z-12 flex h-full w-fit items-center gap-1.5 px-2 text-sm font-semibold"
                         style={{ left: infoWidth }}
                       >
-                        {/* Violet, as it is only a label: amber is for what can be pressed, and for the Application Stage just below */}
-                        <SeasonIcon weight="bold" className="size-4 shrink-0 text-muted-foreground" />
-                        {season}
+                        {/* In a box of its own, as "1 January" would be the first of the month */}
+                        <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-foreground/10 text-xs font-bold tabular-nums">
+                          {number}
+                        </span>
+                        {label}
                       </span>
                     </span>
-                  )
-                })}
-                {axis.months.map(({ day, number, label }, i) => (
+                  ))}
                   <span
-                    key={day}
-                    className="absolute top-2/3 h-1/3 border-border not-data-first:border-l"
-                    data-first={i === 0 || undefined}
-                    style={span(axis.months, i)}
+                    className="absolute bottom-0 z-10 -translate-x-1/2 rounded-t bg-destructive px-1.5 py-0.5 text-[10px] leading-none font-medium text-background"
+                    style={{ left: todayX }}
                   >
-                    <span
-                      className="sticky z-12 flex h-full w-fit items-center gap-1.5 px-2 text-sm font-semibold"
-                      style={{ left: infoWidth }}
-                    >
-                      {/* In a box of its own, as "1 January" would be the first of the month */}
-                      <span className="flex size-5 shrink-0 items-center justify-center rounded-md bg-foreground/10 text-xs font-bold tabular-nums">
-                        {number}
-                      </span>
-                      {label}
-                    </span>
+                    Today
                   </span>
-                ))}
-                <span
-                  className="absolute bottom-0 z-10 -translate-x-1/2 rounded-t bg-destructive px-1.5 py-0.5 text-[10px] leading-none font-medium text-background"
-                  style={{ left: todayX }}
-                >
-                  Today
-                </span>
-                {edges}
+                  {edges}
+                </div>
               </div>
+
+              {/* What the keyboard goes to stops short of the short header */}
+              <ul className="[&_:is(a,button)]:scroll-mt-20">
+                {rounds.map((entry) => (
+                  <TimelineRow
+                    key={entry.round.roundId}
+                    folded={folding.has(entry.round.roundId)}
+                    enters={arrived.current}
+                  >
+                    {renderRound(entry)}
+                  </TimelineRow>
+                ))}
+              </ul>
+
+              {rounds.length === 0 && (
+                <p className="p-6 text-sm text-muted-foreground"><Terms>{empty}</Terms></p>
+              )}
             </div>
-
-            <ul>
-              {rounds.map((entry) => (
-                <TimelineRow
-                  key={entry.round.roundId}
-                  folded={folding.has(entry.round.roundId)}
-                  enters={arrived.current}
-                >
-                  {renderRound(entry)}
-                </TimelineRow>
-              ))}
-            </ul>
-
-            {rounds.length === 0 && (
-              <p className="p-6 text-sm text-muted-foreground"><Terms>{empty}</Terms></p>
-            )}
           </div>
         </div>
       </div>
