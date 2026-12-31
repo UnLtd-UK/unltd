@@ -794,18 +794,8 @@ export function AwardsTimeline({
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center gap-2">
           {filters}
-          <div className="ml-auto flex items-center gap-2">
-            {scrolls && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => scrollTo(todayX - (width - infoWidth) / 5, true)}
-              >
-                <CalendarDotIcon data-icon="inline-start" aria-hidden="true" />
-                Go to today
-              </Button>
-            )}
+          <div className="flex items-center gap-2 sm:ml-auto">
+            <YearToggle kind={yearKind} onChange={onYearKind} />
             {onExpand && (
               <Button
                 type="button"
@@ -823,9 +813,20 @@ export function AwardsTimeline({
           </div>
         </div>
         {chosen}
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 sm:flex-nowrap">
-          <TimelineKey bars={wanted.flatMap(({ round }) => stageBars(round, today))} className="gap-x-3 sm:min-h-7" />
-          <YearToggle kind={yearKind} onChange={onYearKind} />
+        {/* With a past round shown the key is at its longest, and only the shorter of the controls leaves it room for one line */}
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-3 sm:flex-nowrap">
+          <TimelineKey bars={wanted.flatMap(({ round }) => stageBars(round, today))} className="gap-x-3 sm:min-h-8" />
+          {scrolls && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => scrollTo(todayX - (width - infoWidth) / 5, true)}
+            >
+              <CalendarDotIcon data-icon="inline-start" aria-hidden="true" />
+              Go to today
+            </Button>
+          )}
         </div>
 
         {/* On the page it lifts as the page's other main boxes do. Expanded, it is the page. */}

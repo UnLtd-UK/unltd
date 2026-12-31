@@ -99,6 +99,14 @@ const dayTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", da
 /** "6 Jan, 09:00", on London's clock. */
 export const dayAndTime = (value: Date | string) => dayTime.format(new Date(value));
 
+const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
+/** "09:00", on London's clock. */
+export const clockTime = (value: Date | string) => time.format(new Date(value));
+
+/** Which of its two times London's clock is on: summer time is an hour ahead of UTC. Worked out here, as some browsers write GMT as "GMT+0". */
+export const ukTimeZone = (value: Date | string) =>
+  Number(clockTime(value).slice(0, 2)) === new Date(value).getUTCHours() ? "GMT" : "BST";
+
 const dateTile = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" });
 
 /** The parts of a date for a calendar tile, on the London calendar. */

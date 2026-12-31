@@ -2,6 +2,7 @@
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import Faq from "@components/Faq.astro";
 import { isPastEvent, sortEvents } from "@lib/event-helpers";
+import { ukTimeZone } from "@lib/site-status";
 import type { Event } from "@data/eventCollections";
 import type { FaqEntry } from "@data/faq.ts";
 import type { MediaItem } from "@lib/emdash";
@@ -106,9 +107,7 @@ const welshGovernmentLogo =
                         const timeLabel = endTime
                             ? `${startTime} – ${endTime}`
                             : startTime;
-                        const timezoneLabel = event.start?.timezone
-                            ? ` ${event.start.timezone}`
-                            : "";
+                        const timezoneLabel = ` ${ukTimeZone(event.start.utc)}`;
                         const locationIcon = event.online_event
                             ? "video-camera"
                             : "map-pin";
@@ -210,7 +209,7 @@ const welshGovernmentLogo =
                                             rel="noopener noreferrer"
                                             class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs text-foreground transition duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring bg-muted hover:bg-border whitespace-nowrap tracking-normal normal-case"
                                         >
-                                            Reserve spot
+                                            Go to Eventbrite
                                             <PhosphorIcon
                                                 name="arrow-square-out" weight="bold"
                                                 class="text-xs"

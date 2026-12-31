@@ -8,7 +8,7 @@ import { VideoCameraIcon } from "@phosphor-icons/react/dist/ssr/VideoCamera"
 import type { Event } from "@data/eventCollections"
 import type { CssVariables } from "@lib/accent"
 import { tintOutline } from "@lib/accent-text"
-import { dateParts } from "@lib/site-status"
+import { clockTime, dateParts, ukTimeZone } from "@lib/site-status"
 import { cn } from "@lib/utils"
 import { LinkButton } from "./link-button"
 
@@ -69,8 +69,7 @@ export function SessionCard({
         <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
           <li className="flex items-center gap-1.5">
             <ClockIcon aria-hidden="true" className="size-3.5 shrink-0" />
-            {session.start.local.slice(11, 16)} to {session.end.local.slice(11, 16)}{" "}
-            {session.start.timezone}
+            {clockTime(session.start.utc)} to {clockTime(session.end.utc)} {ukTimeZone(session.start.utc)}
           </li>
           <li className="flex items-center gap-1.5">
             <WhereIcon aria-hidden="true" className="size-3.5 shrink-0" />
@@ -84,9 +83,9 @@ export function SessionCard({
           variant="outline"
           size="sm"
           style={tintOutline(session.tint) as React.CSSProperties | undefined}
-          aria-label={`Reserve spot: ${long}`}
+          aria-label={`Go to Eventbrite to reserve a spot: ${session.title}, ${long}`}
         >
-          Reserve spot
+          Go to Eventbrite
           <ArrowSquareOutIcon data-icon="inline-end" />
         </LinkButton>
       </div>

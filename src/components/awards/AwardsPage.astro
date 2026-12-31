@@ -10,7 +10,10 @@ import type { AwardsPageData } from "@lib/awards-page";
 import type { PostMention } from "@lib/posts-runtime";
 import { programmeOfSession, sessionsForProgramme, sortEvents } from "@lib/event-helpers";
 import { grantName, programmeName } from "@lib/names";
-import { FOLD, FOLD_CARET, FOLD_SUMMARY, TEXT_LINK } from "@lib/actions";
+import { cssText } from "@lib/accent";
+import { tintOutline } from "@lib/accent-text";
+import { CARD_LINK, FOLD, FOLD_CARET, FOLD_SUMMARY } from "@lib/actions";
+import { cn } from "@lib/utils";
 import { catalogueFromCms, termCardData } from "@lib/awards-from-cms";
 import { loadSiteShell } from "@lib/site-shell";
 import { TERM_ICONS, termWeight } from "@lib/term-cards";
@@ -121,9 +124,19 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
                                 Past Programmes
                                 <PhosphorIcon name="caret-down" weight="bold" class={FOLD_CARET} />
                             </summary>
-                            <ul class="flex flex-col gap-2.5 px-4 pt-3.5 pb-4">
+                            {/* Small cards, as an Award's is where it opens a drawer (sheet/AwardLink.astro), each with its Programme's colour */}
+                            <ul class="flex flex-col gap-2 p-3">
                                 {data.pastProgrammes.map((item) => (
-                                    <li><a class={TEXT_LINK} href={`/awards/programmes/${item.slug}`} data-programme-sheet={item.slug}>{item.title}</a></li>
+                                    <li>
+                                        <a href={`/awards/programmes/${item.slug}`} data-programme-sheet={item.slug} style={cssText(tintOutline(item.tint)!)} class={cn(CARD_LINK, "flex items-center gap-2.5 rounded-md px-3 py-2.5 font-medium")}>
+                                            <span aria-hidden="true" style={cssText(item.tint)} class="size-3 shrink-0 rounded-full bg-(--tint)" />
+                                            <span class="flex min-w-0 flex-1 flex-col gap-0.5 leading-snug">
+                                                {programmeName(item.title)}
+                                                <span class="text-xs font-normal text-muted-foreground"><span class="sr-only">. </span>Ended {item.ended}</span>
+                                            </span>
+                                            <PhosphorIcon name="caret-right" weight="bold" class="shrink-0 text-xs text-muted-foreground" />
+                                        </a>
+                                    </li>
                                 ))}
                             </ul>
                         </details>

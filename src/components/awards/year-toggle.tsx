@@ -18,17 +18,18 @@ export function yearName(kind: YearKind, year: number, month: number) {
   return `${start}/${String((start + 1) % 100).padStart(2, "0")}`
 }
 
-// Goes between the two on the timeline. It looks as the one for the site's theme does (ui/ThemeToggle.jsx).
+// Goes between the two on the timeline. It is as tall as the small outline buttons it is in a row with (ui/button.tsx), with
+// their corners, colours and words.
 export function YearToggle({ kind, onChange }: { kind: YearKind; onChange: (kind: YearKind) => void }) {
   // The timeline can be on the page twice, once expanded, and each has its own
   const name = useId()
   return (
-    <fieldset className="inline-flex w-fit shrink-0 rounded-full bg-muted p-0.5 ring-1 ring-border ring-inset">
+    <fieldset className="inline-flex h-8 w-fit shrink-0 rounded-[min(var(--radius-md),10px)] border border-border bg-action p-0.5">
       <legend className="sr-only">Show the timeline by</legend>
       {KINDS.map(({ id, label }) => (
         <label
           key={id}
-          className="flex h-6 cursor-pointer items-center rounded-full px-2.5 text-xs font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground has-checked:bg-background has-checked:text-foreground has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-ring motion-reduce:transition-none"
+          className="flex cursor-pointer items-center rounded-[calc(min(var(--radius-md),10px)-3px)] px-2 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground has-checked:bg-background has-checked:text-foreground has-checked:ring-1 has-checked:ring-border has-focus-visible:outline-2 has-focus-visible:outline-offset-1 has-focus-visible:outline-ring motion-reduce:transition-none"
         >
           <input
             type="radio"

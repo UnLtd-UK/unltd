@@ -63,9 +63,17 @@ export async function getProgrammeCriteria(): Promise<{ programmes: ProgrammeCri
   return { programmes, cacheHints: [result.cacheHint] };
 }
 
+/** "December 2026", from a day with no time of its own, as a programme's drawer has it (programme/ProgrammeView.astro). */
+const monthAndYear = (date: Date) =>
+  date.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+
 export interface PastProgramme {
   slug: string;
   title: string;
+  /** Its own colour, as a current one's. */
+  tint: CssVariables;
+  /** The month it ended, such as "December 2026", as its drawer has it. */
+  ended: string;
 }
 
 /** A programme that hasn't closed, as the awards page introduces it. */
@@ -99,7 +107,7 @@ export async function getProgrammeList(
     const title = String(entry.data.title ?? "").trim();
     const end = entry.data.end_date ? new Date(String(entry.data.end_date)) : null;
     const closed = end !== null && !Number.isNaN(end.getTime()) && end < now && !entry.data.runs_indefinitely;
-    return slug && title ? [{ slug, title, ended: closed ? end.getTime() : null }] : [];
+    return slug && title ? [{ slug, title, colour: entry.data.colour, ended: closed ? end.getTime() : null }] : [];
   });
 
   // Partners are only read with a programme on its own, and there are only ever a few current ones
@@ -120,15 +128,15 @@ export async function getProgrammeList(
       partners: partners.map(({ name }) => name).filter((name) => name !== title),
       starts:
         runs.start && new Date(runs.start) > now
-          ? new Date(runs.start).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "Europe/London" })
+          ? monthAndYear(new Date(runs.start))
           : "",
       alwaysRunning: runs.indefinitely,
     }));
 
   const past = listed
-    .flatMap(({ slug, title, ended }) => (ended === null ? [] : [{ slug, title, ended }]))
+    .flatMap(({ ended, ...item }) => (ended === null ? [] : [{ ...item, ended }]))
     .sort((a, b) => b.ended - a.ended)
-    .map(({ slug, title }) => ({ slug, title }));
+    .map(({ slug, title, colour, ended }) => ({ slug, title, tint: accentTint(colour), ended: monthAndYear(new Date(ended)) }));
 
   return { current, past, cacheHints: [result.cacheHint, ...read.map(({ cacheHint }) => cacheHint)] };
 }

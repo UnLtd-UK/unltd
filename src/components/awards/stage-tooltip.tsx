@@ -1,10 +1,10 @@
 import { TooltipContent } from "@/components/ui/tooltip"
-import { currentTime } from "@/lib/site-status"
+import { currentTime, ukTimeZone } from "@/lib/site-status"
 import { cn } from "@/lib/utils"
 import { STAGES, type Progress, type StageId } from "./timeline-stages"
 
 // "Wed, 6 Jan 2027, 09:00 GMT": the weekday, the day and the time, on London's clock (so GMT or BST)
-const moment = new Intl.DateTimeFormat("en-GB", {
+const dateAndTime = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
   day: "numeric",
   month: "short",
@@ -12,8 +12,8 @@ const moment = new Intl.DateTimeFormat("en-GB", {
   hour: "2-digit",
   minute: "2-digit",
   timeZone: "Europe/London",
-  timeZoneName: "short",
 })
+const moment = (value: string) => `${dateAndTime.format(new Date(value))} ${ukTimeZone(value)}`
 
 const PROGRESS_TEXT: Record<Progress, string> = {
   current: "Under way",
@@ -51,9 +51,9 @@ export function StageTooltipContent({
       </p>
       <dl className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 tabular-nums">
         <dt className="text-muted-foreground">Opens</dt>
-        <dd>{moment.format(new Date(opens))}</dd>
+        <dd>{moment(opens)}</dd>
         <dt className="text-muted-foreground">{early ? "Was due to close" : "Closes"}</dt>
-        <dd>{moment.format(new Date(closes))}</dd>
+        <dd>{moment(closes)}</dd>
       </dl>
     </TooltipContent>
   )
