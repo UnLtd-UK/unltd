@@ -1,20 +1,13 @@
 import { useEffect, useState } from "react"
-import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr/ArrowSquareOut"
 import { Terms } from "@/components/glossary/terms"
-import { ClockIcon } from "@phosphor-icons/react/dist/ssr/Clock"
-import { VideoCameraIcon } from "@phosphor-icons/react/dist/ssr/VideoCamera"
 
-import { LinkButton } from "./link-button"
 import EmbedLoader from "@components/EmbedLoader"
-import type { Event } from "@data/eventCollections"
 import { LIFT } from "@lib/actions"
-import { dateParts, currentTime } from "@lib/site-status"
+import { currentTime } from "@lib/site-status"
 import { cn } from "@lib/utils"
+import { SessionCard, type InfoSession } from "./session-card"
 
-export type InfoSession = Pick<Event, "id" | "start" | "end" | "url"> & {
-  title: string
-  format: string
-}
+export type { InfoSession }
 
 /** The sessions that haven't finished, soonest first. */
 export const upcomingSessions = (sessions: InfoSession[]) =>
@@ -138,48 +131,5 @@ function InfoSessions({ sessions }: { sessions: InfoSession[] }) {
         More sessions are coming soon. Check back for dates.
       </p>
     </section>
-  )
-}
-
-function SessionCard({ session }: { session: InfoSession }) {
-  const { weekday, day, month } = dateParts(session.start.utc)
-  const long = new Date(session.start.utc).toLocaleDateString("en-GB", {
-    dateStyle: "full",
-    timeZone: "Europe/London",
-  })
-  return (
-    <article className="flex flex-col gap-2 rounded-xl border bg-background px-4 py-3">
-      <p className="text-xs font-medium text-accent-text">
-        <span className="sr-only">{long}. </span>
-        <span aria-hidden="true">
-          {weekday} {day} {month}
-        </span>
-      </p>
-      <h3 className="font-heading text-sm leading-snug font-medium">{session.title}</h3>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <ul className="flex flex-col gap-0.5 text-xs text-muted-foreground">
-          <li className="flex items-center gap-1.5">
-            <ClockIcon aria-hidden="true" className="size-3.5 shrink-0" />
-            {session.start.local.slice(11, 16)} to {session.end.local.slice(11, 16)}{" "}
-            {session.start.timezone}
-          </li>
-          <li className="flex items-center gap-1.5">
-            <VideoCameraIcon aria-hidden="true" className="size-3.5 shrink-0" />
-            {session.format}
-          </li>
-        </ul>
-        <LinkButton
-          href={session.url}
-          target="_blank"
-          rel="noreferrer"
-          variant="outline"
-          size="sm"
-          aria-label={`Reserve a spot: ${long}`}
-        >
-          Reserve spot
-          <ArrowSquareOutIcon data-icon="inline-end" />
-        </LinkButton>
-      </div>
-    </article>
   )
 }

@@ -11,7 +11,7 @@ interface Programme {
 }
 
 interface ProgrammeService {
-    name: string;
+    title: string;
     icon: string;
     included?: boolean;
 }
@@ -224,7 +224,7 @@ const grantBlock = grantSlug
                                                 />
                                             )}
                                         </span>
-                                        {service.name}
+                                        {service.title}
                                     </li>
                                 ))
                             }

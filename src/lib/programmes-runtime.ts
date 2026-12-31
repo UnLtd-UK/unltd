@@ -2,6 +2,7 @@ import type { CacheHint } from "emdash";
 import { currentTime } from "./site-status.ts";
 import { getEmDashCollection, getEmDashEntry } from "./drafts.ts";
 import type { ProgrammeEntry } from "../data/programmes.ts";
+import { accentTint, type CssVariables } from "./accent.ts";
 import { toPartner } from "./partners.ts";
 import type { ProgrammeCriteria } from "./criteria-compare.ts";
 import { programmeBody, toCriteria, toProgrammeEntry, toService } from "./programme-entry.ts";
@@ -73,8 +74,8 @@ export interface CurrentProgramme {
   title: string;
   /** What it's about, from the first paragraph of its introduction. */
   summary: string;
-  /** Its brand colour, from the "Colour" field. */
-  colour: string;
+  /** Its own colour, from the "Colour" field, for what is tinted with it. */
+  tint: CssVariables;
   /** The names of the other organisations behind it. */
   partners: string[];
   /** The month it starts, such as "January 2027", or "" once it has started. */
@@ -111,11 +112,11 @@ export async function getProgrammeList(
         (a.runs.start ?? "").localeCompare(b.runs.start ?? "") ||
         a.title.localeCompare(b.title, "en-GB"),
     )
-    .map(({ slug, title, summary, accent, partners, runs }) => ({
+    .map(({ slug, title, summary, colour, partners, runs }) => ({
       slug,
       title,
       summary,
-      colour: accent[400],
+      tint: accentTint(colour),
       partners: partners.map(({ name }) => name).filter((name) => name !== title),
       starts:
         runs.start && new Date(runs.start) > now

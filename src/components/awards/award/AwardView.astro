@@ -12,12 +12,14 @@ import EligibilityCompare from "@components/awards/sheet/EligibilityCompare.astr
 import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import type { Award } from "@data/awards";
 import SheetPanel from "@components/awards/sheet/SheetPanel.astro";
+import SupportList from "@components/awards/sheet/SupportList.astro";
 import { TERM_ICONS } from "@lib/term-cards";
 import BeforeYouApply from "@components/awards/sheet/BeforeYouApply.astro";
 import AwardPair from "@components/awards/award/AwardPair.astro";
 import RoundLink from "@components/awards/sheet/RoundLink.astro";
 import type { AwardRound } from "@lib/awards";
 import { awardColumns } from "@lib/criteria-compare";
+import { programmeName } from "@lib/names";
 import { currentTime } from "@lib/site-status";
 
 interface Props {
@@ -88,16 +90,10 @@ const tabs = [
                 award.programmeServices.length > 0 && (
                     <section aria-labelledby="award-support">
                         <h2 id="award-support" class="font-heading text-lg font-bold">The support you get</h2>
-                        <ul class="mt-4 grid gap-x-6 gap-y-3 @md:grid-cols-2">
-                            {award.programmeServices.map((service) => (
-                                <li class="flex items-center gap-3 text-base/6">
-                                    <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-lg text-highlight">
-                                        <PhosphorIcon name={service.icon} />
-                                    </span>
-                                    {service.name}
-                                </li>
-                            ))}
-                        </ul>
+                        <p class="mt-1 text-sm/6 text-muted-foreground">
+                            This comes with the {programmeName(award.programme.name)}, alongside your Grant.
+                        </p>
+                        <SupportList services={award.programmeServices} />
                     </section>
                 )
             }

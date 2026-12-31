@@ -55,12 +55,12 @@ function ProgrammeList({
               href={`/awards/programmes/${programme.slug}`}
               data-programme-sheet={programme.slug}
               onClick={onOpen}
-              // Tinted with the programme's own colour, which its drawer has too
+              // Tinted with the programme's own colour, which its drawer has too, and its words are shades of it
               className={cn(
                 CARD_LINK,
-                "flex items-center gap-3 bg-[color-mix(in_oklab,var(--tint)_14%,transparent)] px-4 py-3 hover:bg-[color-mix(in_oklab,var(--tint)_26%,transparent)]",
+                "flex items-center gap-3 px-4 py-3 text-foreground",
               )}
-              style={{ "--tint": programme.colour } as React.CSSProperties}
+              style={programme.tint as React.CSSProperties}
             >
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="flex flex-wrap items-baseline gap-x-2">

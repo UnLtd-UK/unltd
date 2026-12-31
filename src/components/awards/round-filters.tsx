@@ -7,6 +7,7 @@ import { XIcon } from "@phosphor-icons/react/dist/ssr/X"
 import { Button } from "@/components/ui/button"
 import { usePortalContainer } from "@/components/ui/portal-container"
 import { PRESS, TEXT_LINK } from "@lib/actions"
+import type { CssVariables } from "@lib/accent"
 import { cn } from "@lib/utils"
 
 export interface FilterOption {
@@ -14,8 +15,8 @@ export interface FilterOption {
   label: string
   /** Said under the label, such as when a round closed. */
   note?: string
-  /** A programme's own colour, which tints it here and once it is chosen. */
-  colour?: string
+  /** A programme's own colour, which tints it and its words here and once it is chosen. */
+  tint?: CssVariables
 }
 
 export interface Filter {
@@ -30,8 +31,6 @@ export interface Filter {
   chosen: string[]
   onChange: (chosen: string[]) => void
 }
-
-const tinted = (colour?: string) => (colour ? ({ "--tint": colour } as React.CSSProperties) : undefined)
 
 // Several can be ticked at once, and it stays open while they are
 function FilterMenu({ filter }: { filter: Filter }) {
@@ -63,19 +62,19 @@ function FilterMenu({ filter }: { filter: Filter }) {
                 onCheckedChange={(on) =>
                   onChange(on ? [...chosen, option.value] : chosen.filter((value) => value !== option.value))
                 }
-                style={tinted(option.colour)}
+                style={option.tint as React.CSSProperties | undefined}
                 className={cn(
                   "group/option flex cursor-pointer items-center gap-2.5 rounded-lg border border-transparent px-2.5 py-2 outline-none transition-colors data-highlighted:border-highlight",
-                  option.colour
-                    ? "bg-[color-mix(in_oklab,var(--tint)_16%,transparent)] data-highlighted:bg-[color-mix(in_oklab,var(--tint)_30%,transparent)]"
+                  option.tint
+                    ? "text-foreground bg-[color-mix(in_oklab,var(--tint)_16%,transparent)] data-highlighted:bg-[color-mix(in_oklab,var(--tint)_30%,transparent)]"
                     : "data-highlighted:bg-action-hover",
                 )}
               >
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "flex size-4.5 shrink-0 items-center justify-center rounded border-2 bg-background text-violet-950",
-                    option.colour
+                    "flex size-4.5 shrink-0 items-center justify-center rounded border-2 bg-background text-primary-foreground",
+                    option.tint
                       ? "border-(--tint) group-data-checked/option:bg-(--tint)"
                       : "border-input group-data-checked/option:border-primary group-data-checked/option:bg-primary",
                   )}
@@ -118,12 +117,11 @@ export function ChosenFilters({ filters }: { filters: Filter[] }) {
           key={`${filter.id}-${option.value}`}
           type="button"
           onClick={() => filter.onChange(filter.chosen.filter((value) => value !== option.value))}
-          style={tinted(option.colour)}
+          style={option.tint as React.CSSProperties | undefined}
           className={cn(
             PRESS,
             "inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-action py-1 pr-2 pl-3 font-medium",
-            option.colour &&
-              "border-(--tint) bg-[color-mix(in_oklab,var(--tint)_18%,transparent)] hover:bg-[color-mix(in_oklab,var(--tint)_32%,transparent)]",
+            option.tint && "border-(--tint) text-foreground",
           )}
         >
           {option.label}

@@ -264,13 +264,13 @@ class CriteriaCompare extends HTMLElement {
             cell.className += " text-muted-foreground";
             cell.textContent = this.dataset.empty || "N/A";
         } else if (/^yes$/i.test(requirement)) {
-            cell.className += ` font-bold ${emphasise ? "text-(--a-text)" : "text-body"}`;
+            cell.className += ` font-bold ${emphasise ? "text-accent-text" : "text-body"}`;
             cell.append(this.#icon("check"), el("span", "", "Yes"));
         } else if (/^no$/i.test(requirement)) {
             cell.className += ` font-bold ${emphasise ? "text-foreground" : "text-body"}`;
             cell.append(this.#icon("x"), el("span", "", "No"));
         } else {
-            cell.className += ` font-semibold ${emphasise ? "text-(--a-text)" : "text-body"}`;
+            cell.className += ` font-semibold ${emphasise ? "text-accent-text" : "text-body"}`;
             cell.textContent = requirement;
         }
         return cell;

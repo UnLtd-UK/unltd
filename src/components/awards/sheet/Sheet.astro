@@ -22,6 +22,7 @@ import type { AwardRound } from "@lib/awards";
 import { grantName, programmeName } from "@lib/names";
 import { TERM_ICONS, termWeight } from "@lib/term-cards";
 import { BAR, BAR_BUTTON, ICON_LINK, ICON_LINK_ARROW, ICON_LINK_TEXT } from "@lib/actions";
+import { accentTheme, cssText } from "@lib/accent";
 import { cn } from "@lib/utils";
 import type { AwardGrant } from "@lib/award-entry";
 import type { CompareColumn } from "@lib/criteria-compare";
@@ -81,6 +82,7 @@ const KIND_LABELS = [
         data-landed={landed ? "" : undefined}
         data-expanded="false"
         data-kind={kind}
+        style={programme && cssText(accentTheme(programme.colour))}
         aria-label={programme ? programmeName(programme.title) : grant ? grantName(grant.title) : (award?.name ?? "Award")}
         class="group/sheet fixed m-0 max-h-none max-w-none overflow-hidden border border-border p-0 shadow-2xl shadow-black/50 max-sm:border-b-0"
     >
@@ -189,27 +191,9 @@ const KIND_LABELS = [
         translate: 0 0;
         opacity: 1;
     }
-    /* A programme's drawer is in the programme's own colour (--programme, from the script): its edge and its bar here, and its heading in SheetLayout.
-       What can be pressed on it is a stronger shade of the same, as violet over another colour goes muddy. */
-    award-sheet dialog[data-sheet] {
-        border-color: var(--programme, var(--border));
-    }
     award-sheet [data-drag] {
-        border-color: var(--programme, var(--border));
-        background: color-mix(in oklab, var(--programme-fill, var(--background)) 88%, transparent);
-    }
-    award-sheet dialog[data-sheet][style*="--programme"] {
-        --programme-fill: color-mix(in oklab, var(--programme) 30%, var(--background));
-    }
-    award-sheet dialog[style*="--programme"] :is([data-drag], [data-programme-fill]) {
-        --action: color-mix(in oklab, var(--programme) 28%, transparent);
-        --action-hover: color-mix(in oklab, var(--programme) 50%, transparent);
-        --border: var(--programme);
-    }
-    /* Less of it on a dark page, where it makes the box lighter and so the quiet words on it harder to read */
-    .dark award-sheet dialog[style*="--programme"] :is([data-drag], [data-programme-fill]) {
-        --action: color-mix(in oklab, var(--programme) 14%, transparent);
-        --action-hover: color-mix(in oklab, var(--programme) 26%, transparent);
+        border-color: var(--border);
+        background: color-mix(in oklab, var(--background) 88%, transparent);
     }
     /* The page behind is as it is behind everything that opens over it (page-behind in theme.css), and comes back as the drawer is swiped away (--swipe goes from 0 to 1) */
     award-sheet dialog[data-sheet]::backdrop {
@@ -641,7 +625,7 @@ const KIND_LABELS = [
 
             const loadId = ++this.#loadId;
             this.#shown = "";
-            this.#colour();
+            this.#theme();
             this.#body.innerHTML = SKELETON;
             const html = await this.#load(ref);
             if (loadId !== this.#loadId) return;
@@ -719,10 +703,14 @@ const KIND_LABELS = [
             else window.addEventListener("load", whenIdle, { once: true });
         }
 
-        /** The programme's, for its edge and its bar. Anything else has none. */
-        #colour(colour?: string) {
-            if (colour) this.#dialog.style.setProperty("--programme", colour);
-            else this.#dialog.style.removeProperty("--programme");
+        /**
+         * Puts the drawer itself in the colours of what it shows. A programme's view has its own theme in its style
+         * (SheetLayout.astro), which the drawer takes for its edge, its bar and what is behind the view. Anything else has none.
+         */
+        #theme(view?: HTMLElement) {
+            const own = this.#dialog.style;
+            for (const name of [...own]) if (name.startsWith("--") && name !== "--swipe") own.removeProperty(name);
+            for (const name of view?.style ?? []) own.setProperty(name, view!.style.getPropertyValue(name));
         }
 
         /** Shows a tab, or the first one when there isn't one by that name. */
@@ -730,7 +718,7 @@ const KIND_LABELS = [
             const view = this.#body.querySelector<HTMLElement>("[data-sheet-view]");
             if (!view) return;
             this.#dialog.setAttribute("aria-label", view.dataset.title ?? "Award");
-            this.#colour(view.dataset.colour);
+            this.#theme(view);
             const tabs = [...view.querySelectorAll<HTMLElement>("[data-tab]")];
             const chosen = tabs.find((tab) => tab.dataset.tab === id) ?? tabs[0];
             for (const tab of tabs) {

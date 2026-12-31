@@ -128,7 +128,7 @@ export default function AwardsPage({
       name: "Programmes",
       icon: HandshakeIcon,
       options: unique(
-        choices.map(({ programme: { id, name, colour } }) => ({ value: id, label: programmeName(name), colour })),
+        choices.map(({ programme: { id, name, tint } }) => ({ value: id, label: programmeName(name), tint })),
       ),
       chosen: programmes,
       onChange: setProgrammes,

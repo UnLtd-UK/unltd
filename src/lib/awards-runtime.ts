@@ -2,8 +2,8 @@ import type { CacheHint } from "emdash";
 import type { Award } from "../data/awards.ts";
 import { listAll, referencedIds } from "./emdash-runtime.ts";
 import { sortAwards, toAward, toGrant, type AwardGrant, type AwardProgramme } from "./award-entry.ts";
-import { toCriteria } from "./programme-entry.ts";
-import { programmeSummary, serviceIcon } from "./programme-icons.ts";
+import { toCriteria, toService, withDurations } from "./programme-entry.ts";
+import { programmeSummary } from "./programme-icons.ts";
 
 // Reads the awards (products, with their grants, programmes and services)
 // straight from EmDash's database in the Worker. Do not import this from a
@@ -39,12 +39,7 @@ export async function getAwards(): Promise<{ awards: Award[]; cacheHints: CacheH
   ]);
 
   const grantsById = new Map<string, AwardGrant>(grants.map((grant) => [grant.id, toGrant(grant.data)]));
-  const servicesById = new Map(
-    services.map((service) => [
-      service.id,
-      { title: String(service.data.title ?? "").trim(), icon: serviceIcon(String(service.data.icon ?? "").trim()) },
-    ]),
-  );
+  const servicesById = new Map(services.map((service) => [service.id, toService(service.data.slug, service.data)]));
 
   const programmesById = new Map<string, AwardProgramme>(
     programmes.map((programme, index) => [
@@ -54,7 +49,10 @@ export async function getAwards(): Promise<{ awards: Award[]; cacheHints: CacheH
         title: String(programme.data.title ?? "").trim(),
         summary: programmeSummary(String(programme.data.subtitle ?? "").trim()),
         colour: String(programme.data.colour ?? "").trim(),
-        services: serviceIds[index].flatMap((id) => servicesById.get(id) ?? []),
+        services: withDurations(
+          serviceIds[index].flatMap((id) => servicesById.get(id) ?? []),
+          programme.data.service_durations,
+        ),
         entrepreneurCriteria: toCriteria(programme.data.entrepreneur_criteria),
         ventureCriteria: toCriteria(programme.data.venture_criteria),
       },

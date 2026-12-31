@@ -1,7 +1,7 @@
 ---
 // A programme as shown in the sheet, which is also what opens at
 // /awards/programmes/<slug>. SheetLayout is the template it shares with the grant;
-// the programme's own colour, from its "Colour" field, fills the part of it above the tabs.
+// the programme's own colour, from its "Colour" field, is what all of it is drawn in.
 import PortableContent from "@components/emdash/PortableContent.astro";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import Video from "@components/awards/programme/content/Video.astro";
@@ -10,17 +10,18 @@ import Criteria from "@components/awards/sheet/Criteria.astro";
 import EligibilityCompare from "@components/awards/sheet/EligibilityCompare.astro";
 import AwardLink from "@components/awards/sheet/AwardLink.astro";
 import SheetPanel from "@components/awards/sheet/SheetPanel.astro";
+import SupportList from "@components/awards/sheet/SupportList.astro";
 import { TERM_ICONS } from "@lib/term-cards";
 import { CARD_LINK, TEXT_LINK } from "@lib/actions";
 import { grantAmount } from "@lib/awards";
 import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
-import DateTile from "@components/awards/programme/DateTile.astro";
+import { SessionCard } from "@components/awards/session-card";
 import type { Award } from "@data/awards";
 import type { Event } from "@data/eventCollections";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 import { withAwards, type CompareColumn } from "@lib/criteria-compare";
 import { programmeName } from "@lib/names";
-import { currentTime } from "@lib/site-status";
+import { currentTime, dateParts } from "@lib/site-status";
 import type { PostMention } from "@lib/posts-runtime";
 import { formatShortDate } from "@utils/post-format";
 
@@ -42,7 +43,7 @@ const { programme, sessions: events = [], awards: allAwards = [], columns = [], 
 
 // The programme that tells the story of the endowment that funds UnLtd
 const FUNDER_PROGRAMME = "millennium-awards-trust";
-const { title, subtitle, partners, services, videos, content, accent } = programme;
+const { title, subtitle, partners, services, videos, content } = programme;
 
 const criteria = [
     { heading: "Social Entrepreneur", icon: TERM_ICONS["social-entrepreneur"], rows: programme.entrepreneurCriteria },
@@ -79,26 +80,23 @@ const tabs = [
     ...(posts.length > 0 ? [{ id: "posts", label: "Blog posts" }] : []),
 ];
 
-const time = (date: Date) => date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 const sessions = events.map((event) => {
-    const start = new Date(event.start.local);
-    const end = event.end?.local ? new Date(event.end.local) : null;
     const summary = (event.summary ?? event.description?.text ?? "").trim();
     return {
-        name: event.name.text,
-        url: event.url,
-        weekday: start.toLocaleDateString("en-GB", { weekday: "short" }),
-        day: start.getDate(),
-        month: start.toLocaleDateString("en-GB", { month: "short" }),
-        longDate: start.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
-        shortDate: start.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }),
-        time: end ? `${time(start)} to ${time(end)}` : time(start),
-        startTime: time(start),
-        where: event.online_event ? "Online" : (event.venue?.name ?? "Venue to be confirmed"),
+        session: {
+            id: event.id,
+            url: event.url,
+            start: event.start,
+            end: event.end,
+            title: event.name.text,
+            format: event.online_event ? "Online" : (event.venue?.name ?? "Venue to be confirmed"),
+        },
         summary: summary.length > 220 ? `${summary.slice(0, 217).trimEnd()}...` : summary,
     };
 });
-const nextSession = sessions[0];
+// Both ways in to the sessions look as they do on the awards page (ways-to-get-help.tsx and session-card.tsx)
+const nextSession = sessions[0]?.session;
+const nextDate = nextSession && dateParts(nextSession.start.utc);
 
 // When the programme runs. Only the month and year are shown, so a date is read as the whole month.
 const monthYear = (date: Date) => date.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -128,7 +126,7 @@ const comingSoon = {
     slug={programme.slug}
     title={programmeName(title)}
     subtitle={subtitle}
-    colour={accent[400]}
+    colour={programme.colour}
     tabsLabel="About this Programme"
     tabs={tabs}
 >
@@ -136,16 +134,17 @@ const comingSoon = {
         <Availability
             awardSlugs={awards.map((award) => award.slug)}
             closesAt={programme.runs.indefinitely ? undefined : (programme.runs.end ?? undefined)}
+            tinted
         />
         {
             dates.length > 0 && (
                 // Two halves of one box in the Programme's colour, with an arrow from the one to the other, or the one there is
                 <dl
                     aria-label="When this Programme runs"
-                    class:list={["relative grid rounded-xl border-2 border-(--colour) bg-background/60", dates.length > 1 && "grid-cols-2"]}
+                    class:list={["relative grid rounded-xl border-2 border-input bg-card", dates.length > 1 && "grid-cols-2"]}
                 >
                     {dates.map(({ label, value }, index) => (
-                        <div class:list={["flex flex-col gap-0.5 py-3", index === 0 ? "pr-5 pl-4" : "border-l-2 border-(--colour) pr-4 pl-6"]}>
+                        <div class:list={["flex flex-col gap-0.5 py-3", index === 0 ? "pr-5 pl-4" : "border-l-2 border-input pr-4 pl-6"]}>
                             <dt class="text-xs font-medium text-muted-foreground">{label}</dt>
                             <dd class="font-heading text-base/snug font-bold text-balance">{value}</dd>
                         </div>
@@ -153,7 +152,7 @@ const comingSoon = {
                     {dates.length > 1 && (
                         <span
                             aria-hidden="true"
-                            class="absolute top-1/2 left-1/2 flex size-7 -translate-1/2 items-center justify-center rounded-full bg-(--colour) text-violet-950"
+                            class="absolute top-1/2 left-1/2 flex size-7 -translate-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground"
                         >
                             <PhosphorIcon name="arrow-right" weight="bold" class="text-sm" />
                         </span>
@@ -223,17 +222,24 @@ const comingSoon = {
             )
         }
         {
-            nextSession && (
-                <button type="button" data-tab-target="sessions" class:list={[CARD_LINK, "flex w-full cursor-pointer items-center gap-4 p-3 text-left"]}>
-                    <DateTile day={nextSession.day} month={nextSession.month} />
-                    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-                        <span class="text-sm font-semibold">Come to an information session</span>
-                        <span class="text-sm/5 text-muted-foreground">
-                            {sessions.length > 1 ? "Next one: " : ""}
-                            {nextSession.shortDate} at {nextSession.startTime}, {nextSession.where.toLowerCase()}
+            nextSession && nextDate && (
+                <button
+                    type="button"
+                    data-tab-target="sessions"
+                    class:list={[CARD_LINK, "flex w-full cursor-pointer items-start gap-3 px-4 py-3.5 text-left"]}
+                >
+                    <PhosphorIcon name="video-camera" weight="fill" class="mt-px shrink-0 text-lg text-highlight" />
+                    <span class="flex min-w-0 flex-1 flex-col gap-1">
+                        <span class="text-sm/snug font-semibold">Come to an information session</span>
+                        <span class="text-sm/snug text-pretty text-muted-foreground">
+                            Anyone can come
+                            <span class="sr-only">. </span>
+                            <span class="block">
+                                {sessions.length > 1 ? "Next one: " : ""}{nextDate.weekday} {nextDate.day} {nextDate.month}, {nextSession.start.local.slice(11, 16)}
+                            </span>
                         </span>
                     </span>
-                    <PhosphorIcon name="caret-right" weight="bold" class="shrink-0 text-sm text-muted-foreground" />
+                    <PhosphorIcon name="arrow-down" weight="bold" class="mt-0.5 shrink-0 text-base text-highlight" />
                 </button>
             )
         }
@@ -284,25 +290,7 @@ const comingSoon = {
                         challenges and to grow efficiently.
                         {hasDurations && " Each part shows how long you will receive it for."}
                     </p>
-                    <ul class="mt-6 divide-y border-y">
-                        {services.map((service) => (
-                            <li class="flex gap-4 py-5">
-                                <span class="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-lg text-highlight">
-                                    <PhosphorIcon name={service.icon} />
-                                </span>
-                                <div class="min-w-0 flex-1">
-                                    <h3 class="text-base/5 font-bold text-foreground">{service.title}</h3>
-                                    {service.subtitle && <p class="mt-1.5 text-sm/6 text-muted-foreground">{service.subtitle}</p>}
-                                </div>
-                                {service.duration && (
-                                    <p class="shrink-0 text-right">
-                                        <span class="block text-xs/4 text-muted-foreground">You will get this for</span>
-                                        <span class="mt-0.5 block text-sm/5 font-bold text-accent-text">{service.duration}</span>
-                                    </p>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
+                    <SupportList services={services} />
                 </>
             ) : (
                 <p class={empty}>{comingSoon.support}</p>
@@ -342,38 +330,10 @@ const comingSoon = {
                 <p class="mt-1 text-sm/6 text-muted-foreground">
                     Join the UnLtd team to find out more about this Programme and ask your questions.
                 </p>
-                <ul class="mt-6 divide-y border-y">
-                    {sessions.map((session) => (
-                        <li class="flex flex-wrap gap-x-4 gap-y-4 py-5">
-                            <DateTile day={session.day} month={session.month} weekday={session.weekday} />
-                            <div class="min-w-0 flex-1 basis-64">
-                                <h3 class="text-base/5 font-bold text-foreground">{session.name}</h3>
-                                <p class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm/6 text-foreground">
-                                    <span class="inline-flex items-center gap-1.5">
-                                        <PhosphorIcon name="calendar-dots" class="text-highlight" />
-                                        {session.longDate}
-                                    </span>
-                                    <span class="inline-flex items-center gap-1.5">
-                                        <PhosphorIcon name="clock" class="text-highlight" />
-                                        {session.time}
-                                    </span>
-                                    <span class="inline-flex items-center gap-1.5">
-                                        <PhosphorIcon name={session.where === "Online" ? "video-camera" : "map-pin"} class="text-highlight" />
-                                        {session.where}
-                                    </span>
-                                </p>
-                                {session.summary && <p class="mt-2 text-sm/6 text-muted-foreground">{session.summary}</p>}
-                            </div>
-                            <a
-                                href={session.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg bg-primary px-4 py-2 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary-hover hover:outline-2 hover:outline-offset-2 hover:outline-primary/60"
-                            >
-                                Reserve a place
-                                <PhosphorIcon name="arrow-square-out" weight="bold" />
-                                <span class="sr-only">(opens Eventbrite in a new tab)</span>
-                            </a>
+                <ul class="mt-4 flex flex-col gap-3">
+                    {sessions.map(({ session, summary }) => (
+                        <li>
+                            <SessionCard session={session} summary={summary} className="bg-card" />
                         </li>
                     ))}
                 </ul>

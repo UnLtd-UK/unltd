@@ -12,9 +12,11 @@ interface Props {
     awardSlugs?: string[];
     /** When a programme ends: from then on it no longer takes applications, whatever its rounds say. */
     closesAt?: string;
+    /** On a programme's own colour, where the words are a shade of that and only the dot is green. */
+    tinted?: boolean;
 }
 
-const { awardSlugs = [], closesAt } = Astro.props;
+const { awardSlugs = [], closesAt, tinted = false } = Astro.props;
 
 const windows = windowsForAwards((await loadSiteShell(Astro)).status.rounds, awardSlugs);
 const now = currentTime();
@@ -27,11 +29,14 @@ const data = JSON.stringify(windows);
     data-windows={data}
     data-closes-at={closesAt}
     data-kind={initial.kind}
-    class="group/apply flex items-center gap-2 text-sm font-semibold text-muted-foreground data-[kind=open]:text-emerald-800 dark:data-[kind=open]:text-emerald-300"
+    class:list={[
+        "group/apply flex items-center gap-2 text-sm font-semibold text-muted-foreground",
+        tinted ? "data-[kind=open]:text-accent-text" : "data-[kind=open]:text-emerald-800 dark:data-[kind=open]:text-emerald-300",
+    ]}
 >
     <span
         aria-hidden="true"
-        class="size-2 shrink-0 rounded-full bg-muted-foreground/50 group-data-[kind=open]/apply:bg-emerald-500 group-data-[kind=upcoming]/apply:bg-primary"
+        class="size-2 shrink-0 rounded-full bg-muted-foreground/50 group-data-[kind=open]/apply:bg-emerald-500 group-data-[kind=upcoming]/apply:bg-amber-500"
     ></span>
     <span data-text>{ended ? "No longer accepting applications" : initial.text}</span>
 </apply-status>

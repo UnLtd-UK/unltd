@@ -1,3 +1,4 @@
+import type { CssVariables } from "./accent.ts"
 import { byRelevance, currentTime, londonDay, urgencyOf } from "./site-status.ts"
 export { formatShortDate, plural } from "./site-status.ts"
 
@@ -6,9 +7,9 @@ interface Offering {
   name: string
 }
 
-/** A programme brings its own colour, a CSS one, which marks what is that programme's. */
+/** A programme brings its own colour, which marks what is that programme's (accentTint in accent.ts). */
 interface ProgrammeOffering extends Offering {
-  colour?: string
+  tint?: CssVariables
 }
 
 export interface Award extends Offering {

@@ -12,13 +12,8 @@
  */
 
 import { addedAt, createEmDashClient, referenceChildIds } from '../lib/emdash.ts';
-import { programmes, type ProgrammeCriterion } from './programmes.ts';
+import { programmes, type ProgrammeCriterion, type ProgrammeService } from './programmes.ts';
 import { sortAwards, toAward, toGrant, type AwardGrant } from '../lib/award-entry.ts';
-
-export interface ProgrammeService {
-    name: string;
-    icon: string;
-}
 
 export interface Programme {
     name: string;
@@ -62,6 +57,7 @@ export interface Award {
     minimum: number;
     programme: Programme;
     grantUsability: Record<string, boolean>;
+    /** The support that comes with the programme, with how long the programme gives each part of it for. */
     programmeServices: ProgrammeService[];
     eligibility: AwardEligibility;
 }

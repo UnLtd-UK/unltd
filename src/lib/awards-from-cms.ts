@@ -3,7 +3,7 @@ import type { PublicRound } from "./rounds-runtime.ts";
 import type { Catalogue } from "./awards.ts";
 import type { CurrentProgramme } from "./programmes-runtime.ts";
 import type { TermCardData } from "./term-cards.ts";
-import { accentFor } from "./accent.ts";
+import { accentTint } from "./accent.ts";
 import { slugify } from "./award-entry.ts";
 import { roundName } from "./round-name.ts";
 
@@ -58,7 +58,7 @@ export function catalogueFromCms(products: Award[], entries: CatalogueRound[]): 
     id: a.slug,
     name: a.name,
     grant: { id: a.grantSlug, name: a.grantTitle },
-    programme: { id: a.programme.slug, name: a.programme.name, colour: accentFor(a.programme.colour)[400] },
+    programme: { id: a.programme.slug, name: a.programme.name, tint: accentTint(a.programme.colour) },
     minimum: a.minimum,
     maximum: a.grant,
   }));
@@ -73,6 +73,6 @@ export function termCardData(products: Award[], rounds: CatalogueRound[], progra
   return {
     grants: [...grants.values()].sort((a, b) => a.maximum - b.maximum),
     programmes,
-    services: [...new Set(current.flatMap((award) => award.programmeServices.map(({ name }) => name)))],
+    services: [...new Set(current.flatMap((award) => award.programmeServices.map(({ title }) => title)))],
   };
 }

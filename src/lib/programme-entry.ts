@@ -44,7 +44,7 @@ const normalise = (value: unknown) => String(value ?? "").trim().toLowerCase();
 // A service is shared by every programme that offers it, but how long a programme
 // gives it for is that programme's own, so the durations live on the programme as
 // "Service durations" rows, each naming a service by its title or slug.
-function withDurations(services: ProgrammeService[], rows: unknown): ProgrammeService[] {
+export function withDurations(services: ProgrammeService[], rows: unknown): ProgrammeService[] {
   const durations = new Map<string, string>();
   for (const row of Array.isArray(rows) ? rows : []) {
     const duration = String(row?.duration ?? "").trim();

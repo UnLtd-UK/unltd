@@ -1,5 +1,5 @@
 import type { Award } from "../data/awards.ts";
-import type { ProgrammeCriterion } from "../data/programmes.ts";
+import type { ProgrammeCriterion, ProgrammeService } from "../data/programmes.ts";
 import { awardName, withKind } from "./names.ts";
 import { toCriteria } from "./programme-entry.ts";
 
@@ -26,7 +26,7 @@ export interface AwardProgramme {
   summary: string;
   /** The name picked in the programme's "Colour" field, or "" when none is. */
   colour: string;
-  services: { title: string; icon: string }[];
+  services: ProgrammeService[];
   entrepreneurCriteria: ProgrammeCriterion[];
   ventureCriteria: ProgrammeCriterion[];
 }
@@ -126,7 +126,7 @@ export function toAward(
       description: programme?.summary ?? "",
     },
     grantUsability: Object.fromEntries((grant?.usage ?? []).map((usage) => [usage, true])),
-    programmeServices: (programme?.services ?? []).map((service) => ({ name: service.title, icon: service.icon })),
+    programmeServices: programme?.services ?? [],
     eligibility: {
       entrepreneur: mergeCriteria({
         grant: grant?.entrepreneurCriteria ?? [],

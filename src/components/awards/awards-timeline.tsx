@@ -166,7 +166,7 @@ function OutOfView({
   )
 }
 
-// The awards of a round, one under another, each of which opens its own drawer.
+// The awards of a round, one under another, each of which opens its own drawer. The medal has the colour of their programme.
 // `quiet` ones are those the filters aren't for: they have no fill, and their words are as quiet as the round's details.
 function RoundAwards({ label, awards, quiet }: { label: string; awards: Award[]; quiet?: boolean }) {
   return (
@@ -179,9 +179,19 @@ function RoundAwards({ label, awards, quiet }: { label: string; awards: Award[];
           <a
             href={`/awards/${award.id}`}
             data-award-sheet={award.id}
-            className={cn(CARD_LINK, "flex w-full items-start gap-2 px-3 py-2 text-left", quiet && "bg-transparent text-muted-foreground")}
+            className={cn(CARD_LINK, "flex w-full items-center gap-2.5 py-2 pr-3 pl-2 text-left", quiet && "bg-transparent text-muted-foreground")}
           >
-            <MedalIcon aria-hidden="true" weight="fill" className={cn("mt-px size-3.5 shrink-0", quiet ? "text-muted-foreground" : "text-highlight")} />
+            {/* Mixed with the page's colour rather than let the violet of the card through, which would muddy it */}
+            <span
+              aria-hidden="true"
+              style={quiet ? undefined : (award.programme.tint as React.CSSProperties | undefined)}
+              className={cn(
+                "flex size-8 shrink-0 items-center justify-center rounded-lg",
+                quiet ? "bg-foreground/5 text-muted-foreground" : "bg-[color-mix(in_oklab,var(--tint)_35%,var(--background))] text-highlight",
+              )}
+            >
+              <MedalIcon weight="fill" className="size-4.5" />
+            </span>
             <span className="flex min-w-0 flex-col gap-0.5">
               <span className="text-xs leading-snug font-semibold text-balance">{award.name}</span>
               <span className="text-[11px] text-muted-foreground tabular-nums">
@@ -788,7 +798,8 @@ export function AwardsTimeline({
                         className="sticky z-12 flex h-full w-fit items-center gap-1.5 px-2 text-sm font-semibold"
                         style={{ left: infoWidth }}
                       >
-                        <SeasonIcon weight="bold" className="size-4 shrink-0 text-highlight" />
+                        {/* Violet, as it is only a label: amber is for what can be pressed, and for the Application Stage just below */}
+                        <SeasonIcon weight="bold" className="size-4 shrink-0 text-muted-foreground" />
                         {season}
                       </span>
                     </span>
