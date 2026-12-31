@@ -39,7 +39,9 @@ function Video() {
       <h2 id="awards-video" className="font-heading text-lg font-semibold">
         <Terms>Hear from Award winners</Terms>
       </h2>
-      <div className={cn("relative aspect-video min-h-52 overflow-hidden border bg-muted", LIFT)}>
+      {/* As wide as the column, always: with a least height alone, the ratio would make it wider than a phone's. What is
+          there before the video, until it is allowed, needs that height for its words. */}
+      <div className={cn("relative aspect-video w-full overflow-hidden border bg-muted not-has-[iframe]:min-h-52", LIFT)}>
         <EmbedLoader
           src={`https://www.youtube.com/watch?v=${VIDEO_ID}`}
           title="UnLtd Awards: how they can help you on your social entrepreneurship journey"

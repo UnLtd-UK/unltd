@@ -25,6 +25,7 @@ import {
   type StageId,
 } from "./timeline-stages"
 import { TimelineKey } from "./timeline-key"
+import { YearToggle, yearName, type YearKind } from "./year-toggle"
 import { AwardGives } from "./award-gives"
 import { CARD_LINK, LIFT } from "@lib/actions"
 import {
@@ -58,8 +59,9 @@ const DAY_MS = 86400000
 const LABEL_WIDTH = 116
 // Stages closer together than this many days don't zoom the axis in any further. Their dates wrap instead.
 const MIN_STAGE_DAYS = 7
-// The space at the end of the axis, and beside what is scrolled to, so that nothing is drawn against its edge. There is
-// none at the start, which is the first day of a month: before it there would only be an empty strip.
+// The space at the end of the axis, and beside what is scrolled to, so that nothing is drawn against its edge. The start,
+// which is the first day of a month, only has it when a round opens right there. The first month, season and year begin at
+// the very edge all the same, so that there is no empty strip above it.
 const AXIS_PAD = 20
 // Today is drawn with this many days before it at least, so that early in a month there is some of the last one
 const DAYS_BEFORE = 4
@@ -69,15 +71,23 @@ const DAYS_AFTER = 5
 // beside the bars. Any narrower and what it says goes above them.
 const INFO_WIDTH = 304
 const WIDE = 640
-// How tall the short header is, which stays at the top once the full one has been scrolled past
+// How tall the short header is, which the full one turns into as it is scrolled past, and stays at the top
 const PINNED_HEIGHT = 52
+// How far down the middle of the full header's "Rounds" is. The short one's is in its middle.
+const TITLE_MIDDLE = 28.5
+// How tall the part of the short header with "Rounds" in it is until the rest of the full one has gone by under it
+const TITLE_HEIGHT = 38
 
 const monthStart = (day: number) => {
   const d = new Date(day * DAY_MS)
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / DAY_MS
 }
 
-const yearOf = (day: number) => new Date(day * DAY_MS).getUTCFullYear()
+// Where the start of a day is on an axis
+const placeOn = ({ origin, scale, pad }: { origin: number; scale: number; pad: number }, day: number) =>
+  pad + (day - origin) * scale
+
+const between = (low: number, value: number, high: number) => Math.min(Math.max(value, low), high)
 
 const SEASON_ICONS = {
   Spring: FlowerTulipIcon,
@@ -295,6 +305,8 @@ export function AwardsTimeline({
   linked,
   filters,
   chosen,
+  yearKind,
+  onYearKind,
   onExpand,
   empty,
 }: {
@@ -306,15 +318,19 @@ export function AwardsTimeline({
   // What can be filtered, and what has been
   filters: ReactNode
   chosen: ReactNode
+  // Whether its years are calendar or financial ones
+  yearKind: YearKind
+  onYearKind: (kind: YearKind) => void
   // Shows it as big as the screen, where that isn't how it is already
   onExpand?: () => void
   // Said when there is no round to draw
   empty: ReactNode
 }) {
   const scroller = useRef<HTMLDivElement>(null)
-  // What is round it, its header, and the months in the short header
+  // What is round it, the years, seasons and months in its header, the short header, and the seasons and months in that
   const frame = useRef<HTMLDivElement>(null)
   const header = useRef<HTMLDivElement>(null)
+  const short = useRef<HTMLDivElement>(null)
   const pinnedAxis = useRef<HTMLDivElement>(null)
   const [today] = useState(() => dayOf(currentTime()))
   const wanted = all.filter((r) => !r.past || shownPast.includes(r.round.roundId))
@@ -354,30 +370,34 @@ export function AwardsTimeline({
     // Far enough past the last decision for the dates of a short last stage to fit
     const lastStarts = rounds.map((r) => dayOf(r.round.stages.result.opens) + LABEL_WIDTH / zoom)
     const last = Math.ceil(Math.max(today + 1 + DAYS_AFTER, ...ends.map((end) => end + 1 + DAYS_AFTER), ...lastStarts))
-    const scale = Math.max(zoom, (width - infoWidth - AXIS_PAD) / (last - origin))
+    const scaleWith = (pad: number) => Math.max(zoom, (width - infoWidth - AXIS_PAD - pad) / (last - origin))
+    const atStart = rounds.some((r) => (dayOf(r.round.opens) - origin) * scaleWith(0) < AXIS_PAD)
+    const pad = atStart ? AXIS_PAD : 0
+    const scale = scaleWith(pad)
     const months: { day: number; number: number; label: string; year: number }[] = []
-    const years: { day: number; year: number }[] = []
     for (let day = origin; day < last; day = monthStart(day + 32)) {
       const d = new Date(day * DAY_MS)
       months.push({
         day,
         number: d.getUTCMonth() + 1,
         label: d.toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }),
-        year: yearOf(day),
+        year: d.getUTCFullYear(),
       })
-      if (years.at(-1)?.year !== yearOf(day)) years.push({ day, year: yearOf(day) })
     }
-    return { origin, years, months, seasons: seasonsBetween(origin, last), scale, width: (last - origin) * scale + AXIS_PAD }
+    return { origin, pad, months, seasons: seasonsBetween(origin, last), scale, width: pad + (last - origin) * scale + AXIS_PAD }
   }, [rounds, today, width, infoWidth])
 
-  // Where the start of a day is on the axis
-  const x = (day: number) => (day - axis.origin) * axis.scale
+  const x = (day: number) => placeOn(axis, day)
+  // The years, each from the first month of it that is drawn. Only their names and where they change depend on which kind
+  // they are, so nothing else moves when that is switched.
+  const nameOf = ({ year, number }: { year: number; number: number }) => yearName(yearKind, year, number)
+  const years = axis.months.filter((month, i) => i === 0 || nameOf(month) !== nameOf(axis.months[i - 1]))
   const todayX = x(today)
-  // From where one month, season or year starts to where the next does, or to the end of the axis
-  const span = (list: { day: number }[], i: number) => ({
-    left: x(list[i].day),
-    width: (i + 1 < list.length ? x(list[i + 1].day) : axis.width) - x(list[i].day),
-  })
+  // From where one month, season or year starts, or the start of the axis, to where the next does, or to the end of it
+  const span = (list: { day: number }[], i: number) => {
+    const left = i === 0 ? 0 : x(list[i].day)
+    return { left, width: (i + 1 < list.length ? x(list[i + 1].day) : axis.width) - left }
+  }
   // Whether there is more of the axis than fits, allowing for rounding
   const scrolls = infoWidth + axis.width > width + 1
 
@@ -433,31 +453,62 @@ export function AwardsTimeline({
   useLayoutEffect(() => {
     const el = scroller.current
     const before = drawn.current
-    if (el && (before.origin !== axis.origin || before.scale !== axis.scale)) {
-      const day = before.origin + el.scrollLeft / before.scale
-      el.scrollLeft = Math.max(0, (day - axis.origin) * axis.scale)
+    const moved = before.origin !== axis.origin || before.scale !== axis.scale || before.pad !== axis.pad
+    // At the very start of the same axis it stays there
+    if (el && moved && (before.origin !== axis.origin || el.scrollLeft > 0)) {
+      const day = before.origin + (el.scrollLeft - before.pad) / before.scale
+      el.scrollLeft = Math.max(0, placeOn(axis, day))
     }
     drawn.current = axis
     findOutOfView()
     followScroll()
   }, [axis])
 
-  // Whether the header has been scrolled past, up to where the short one's lower edge is, which then takes its place. The
-  // page scrolls, or the dialog the timeline is expanded in.
-  const [pinned, setPinned] = useState(false)
-  useEffect(() => {
-    const el = header.current
-    if (!el) return
-    let root = frame.current?.parentElement ?? null
-    while (root && !/auto|scroll/.test(getComputedStyle(root).overflowY)) root = root.parentElement
-    const observer = new IntersectionObserver(([entry]) => setPinned(!entry.isIntersecting), {
-      root: root === document.body || root === document.documentElement ? null : root,
-      // Being below what is in view doesn't count, however far down it is
-      rootMargin: `-${PINNED_HEIGHT}px 0px 1000000px 0px`,
-    })
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
+  // The full header turns into the short one as it is scrolled past, by exactly as much as it is scrolled, either way.
+  // "Rounds" stops at the top first, and what is under it goes by behind. Once the years have gone, the seasons stop there
+  // too, and they and the months share what is left of the header, whose lower edge moves with the page as it would
+  // anyway, until it is as tall as the short one. So at either end the two look the same, and nothing jumps or fades in.
+  // These are written to the element, as they change with every bit of scrolling: how tall the seasons and months are
+  // together (--rows), and how far along they (--turn) and "Rounds" (--title) are, from 0 to 1.
+  useLayoutEffect(() => {
+    const bar = short.current
+    const rows = header.current
+    if (!bar || !rows || width === 0) return
+    let last = ""
+    const follow = () => {
+      const box = rows.getBoundingClientRect()
+      // A box that is pointed at is a little bigger (LIFT)
+      const scale = box.width / rows.offsetWidth || 1
+      const height = box.height / scale
+      const past = (bar.getBoundingClientRect().top - box.top) / scale
+      const start = (height * 2) / 3
+      const end = PINNED_HEIGHT - 1
+      const left = between(end, height - past, start)
+      const titleAt = TITLE_MIDDLE - end / 2
+      const turn = (start - left) / (start - end)
+      const title = between(0, (past - titleAt) / (height - end - titleAt), 1)
+      const behind = between(0, (past - titleAt) / 12, 1)
+      const stage = past >= height - end ? "short" : past >= height - start ? "turning" : past >= titleAt ? "title" : ""
+      const next = [stage, left, turn, title, behind].join()
+      if (next === last) return
+      last = next
+      bar.dataset.stage = stage
+      bar.style.setProperty("--rows", `${left}px`)
+      bar.style.setProperty("--turn", String(turn))
+      bar.style.setProperty("--title", String(title))
+      bar.style.setProperty("--behind", String(behind))
+    }
+    follow()
+    // The page scrolls, or the dialog the timeline is expanded in. What is above it can also grow or fold away.
+    document.addEventListener("scroll", follow, { capture: true, passive: true })
+    const observer = new ResizeObserver(follow)
+    observer.observe(rows)
+    observer.observe(document.body)
+    return () => {
+      document.removeEventListener("scroll", follow, { capture: true })
+      observer.disconnect()
+    }
+  }, [width === 0, wide])
 
   // Choosing a past round takes the view back to it. Once none are left, the view goes forward to the start of this
   // month, while they fold away.
@@ -471,7 +522,7 @@ export function AwardsTimeline({
     if (!added && !emptied) return
     const day = added ? dayOf(added.round.opens) : originOf(all.filter((r) => !r.past))
     const frame = requestAnimationFrame(() =>
-      scrollTo((day - drawn.current.origin) * drawn.current.scale - (added ? AXIS_PAD : 0), true),
+      scrollTo(day === drawn.current.origin ? 0 : placeOn(drawn.current, day) - (added ? AXIS_PAD : 0), true),
     )
     return () => cancelAnimationFrame(frame)
   }, [shownPast])
@@ -486,9 +537,11 @@ export function AwardsTimeline({
     const underWay = rounds
       .filter((r) => dayOf(r.round.stages.result.closes) >= today)
       .map((r) => dayOf(r.round.opens))
-    const start = x(monthStart(Math.min(today, ...underWay)))
-    // Just past the line that month starts with, which would double the edge of the column beside it
-    scrollTo(start > 0 ? start + 1 : 0, false)
+    const first = Math.min(today, ...underWay)
+    const month = monthStart(first)
+    // Just past the line that month starts with, which would double the edge of the column beside it, unless what is first
+    // is right there and would be drawn against that edge
+    scrollTo(month === axis.origin ? 0 : Math.min(x(month) + 1, x(first) - AXIS_PAD), false)
   }, [width])
 
   // A link to a round leads to its row, and along the axis to its bars if they are out of view. A past round is still
@@ -506,8 +559,7 @@ export function AwardsTimeline({
         inline: "nearest",
       })
       if (!entry.past) {
-        const { origin, scale } = drawn.current
-        scrollTo((dayOf(entry.round.opens) - origin) * scale - AXIS_PAD, !linked.arrived)
+        scrollTo(placeOn(drawn.current, dayOf(entry.round.opens)) - AXIS_PAD, !linked.arrived)
       }
     })
     return () => cancelAnimationFrame(frame)
@@ -631,7 +683,7 @@ export function AwardsTimeline({
             </>
           )}
           <span className="flex pt-1 empty:hidden">
-            <RoundApplyButton round={round} always />
+            <RoundApplyButton round={round} />
           </span>
         </div>
 
@@ -771,35 +823,46 @@ export function AwardsTimeline({
           </div>
         </div>
         {chosen}
-        <TimelineKey bars={wanted.flatMap(({ round }) => stageBars(round, today))} />
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 sm:flex-nowrap">
+          <TimelineKey bars={wanted.flatMap(({ round }) => stageBars(round, today))} className="gap-x-3 sm:min-h-7" />
+          <YearToggle kind={yearKind} onChange={onYearKind} />
+        </div>
 
         {/* On the page it lifts as the page's other main boxes do. Expanded, it is the page. */}
         <div ref={frame} className={cn("relative", onExpand && [LIFT, "rounded-2xl [--lift:1.0052]"])}>
           {/* The short header: the seasons and the months, over the rounds for as long as any of them are in view. It isn't in
-              what scrolls sideways, as nothing in there can stay at the top of the page, so it is scrolled along with it. */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-40">
-            <div
-              style={{ height: PINNED_HEIGHT }}
-              className={cn(
-                "sticky top-0 border-x border-b border-border bg-(--surface) transition-[opacity,visibility] duration-150 [--surface:var(--background)] motion-reduce:transition-none",
-                pinned ? "pointer-events-auto" : "invisible opacity-0",
-              )}
-            >
+              what scrolls sideways, as nothing in there can stay at the top of the page, so it is scrolled along with it.
+              It takes over from the full one while the two still look the same, and then changes shape (see above), so
+              everything in it goes from how it is there to how it is here by --turn. It leaves before the frame's round
+              corners at the bottom do. The shadow, in its own colour, covers the part of a pixel that some screens leave
+              between it and the top. */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-x-px top-0 bottom-4 z-40">
+            <div ref={short} style={{ height: PINNED_HEIGHT }} className="group/short sticky top-0 [--surface:var(--background)]">
               {wide && (
                 <div
-                  style={{ width: INFO_WIDTH }}
-                  className="absolute inset-y-0 left-0 flex items-center border-r border-border px-4 font-heading text-base font-bold"
+                  style={{ width: INFO_WIDTH, "--title-height": `${TITLE_HEIGHT}px` } as React.CSSProperties}
+                  className="pointer-events-auto invisible absolute top-0 left-0 z-1 h-(--title-height) rounded-tl-2xl border-r border-border bg-(--surface) shadow-[0_-1px_0_var(--surface)] group-data-[stage=short]/short:h-full group-data-[stage=short]/short:rounded-none group-data-[stage=short]/short:border-b group-data-[stage=short]/short:visible group-data-[stage=title]/short:visible group-data-[stage=turning]/short:visible"
                 >
-                  Rounds
+                  <span
+                    style={{ height: PINNED_HEIGHT - 1 }}
+                    className="flex items-center px-4 font-heading text-[calc(1.25rem-var(--title,0)*0.25rem)] leading-tight font-bold tracking-tight"
+                  >
+                    Rounds
+                  </span>
+                  {/* What goes by under it fades out as it gets there */}
+                  <span className="pointer-events-none absolute inset-x-0 top-full h-4 bg-linear-to-b from-(--surface) to-transparent opacity-(--behind,0) group-data-[stage=short]/short:hidden" />
                 </div>
               )}
               {/* A little taller than the header, for "Today" to hang from it */}
               <div
                 ref={pinnedAxis}
                 style={{ left: infoWidth }}
-                className="pointer-events-none absolute top-0 right-0 -bottom-5 overflow-hidden text-xs whitespace-nowrap"
+                className="pointer-events-none invisible absolute top-0 right-0 h-[calc(var(--rows,0px)+1.3125rem)] overflow-hidden whitespace-nowrap shadow-[0_-1px_0_var(--surface)] group-data-[stage=short]/short:visible group-data-[stage=turning]/short:visible"
               >
-                <div className="relative" style={{ width: axis.width, height: PINNED_HEIGHT - 1 }}>
+                <div
+                  className="pointer-events-auto relative box-content h-(--rows) border-b border-border bg-(--surface) text-[calc(0.875rem-var(--turn,0)*0.125rem)]"
+                  style={{ width: axis.width }}
+                >
                   {axis.seasons.map(({ day, season }, i) => {
                     const SeasonIcon = SEASON_ICONS[season]
                     return (
@@ -809,26 +872,34 @@ export function AwardsTimeline({
                         style={span(axis.seasons, i)}
                       >
                         <span className="sticky left-0 z-12 flex h-full w-fit items-center gap-1.5 px-2 font-semibold">
-                          <SeasonIcon weight="bold" className="size-3.5 shrink-0 text-muted-foreground" />
+                          <SeasonIcon weight="bold" className="size-[calc(1rem-var(--turn,0)*0.125rem)] shrink-0 text-muted-foreground" />
                           {season}
                         </span>
                       </span>
                     )
                   })}
-                  {axis.months.map(({ day, label, year }, i) => (
+                  {/* The month's number makes way for its year, as the row of years has gone */}
+                  {axis.months.map(({ day, number, label, year }, i) => (
                     <span
                       key={day}
                       className="absolute top-1/2 h-1/2 border-border not-data-first:border-l"
                       data-first={i === 0 || undefined}
                       style={span(axis.months, i)}
                     >
-                      <span className="sticky left-0 z-12 flex h-full w-fit items-center gap-1 px-2 font-semibold">
-                        {label} <span className="font-normal text-muted-foreground tabular-nums">{year}</span>
+                      <span className="sticky left-0 z-12 flex h-full w-fit items-center px-2 font-semibold">
+                        <span className="mr-[calc((1-var(--turn,0))*0.375rem)] flex h-5 w-[calc((1-var(--turn,0))*1.25rem)] shrink-0 items-center justify-center overflow-hidden rounded-md bg-foreground/10 text-xs font-bold tabular-nums opacity-[calc(1-var(--turn,0)*1.6)]">
+                          {number}
+                        </span>
+                        {label}
+                        <span className={cn("ml-[calc(var(--turn,0)*0.25rem)] font-normal text-muted-foreground tabular-nums opacity-[calc(var(--turn,0)*1.6-0.6)]", yearKind === "calendar" ? "w-[calc(var(--turn,0)*2.35em)]" : "w-[calc(var(--turn,0)*3.9em)]")}>
+                          {nameOf({ year, number })}
+                        </span>
                       </span>
                     </span>
                   ))}
+                  {/* It goes from standing on the line under the months to hanging from it */}
                   <span
-                    className="absolute top-full z-10 -translate-x-1/2 rounded-b bg-destructive px-1.5 py-0.5 text-[10px] leading-none font-medium text-background"
+                    className="absolute top-full z-10 [translate:-50%_calc((var(--turn,0)-1)*100%)] rounded-t-[calc((1-var(--turn,0))*0.25rem)] rounded-b-[calc(var(--turn,0)*0.25rem)] bg-destructive px-1.5 py-0.5 text-[10px] leading-none font-medium text-background"
                     style={{ left: todayX }}
                   >
                     Today
@@ -857,7 +928,7 @@ export function AwardsTimeline({
               {/* What a round is, over the column of them. Then the years, the seasons, which the rounds are named after,
                   and the months, over the same column as the bars, with today beneath them. None of it can be pressed, so
                   it is the colour of the page. */}
-              <div ref={header} className={cn("flex border-b border-border bg-(--surface) [--surface:var(--background)]", !wide && "flex-col")}>
+              <div className={cn("flex border-b border-border bg-(--surface) [--surface:var(--background)]", !wide && "flex-col")}>
                 <div
                   style={infoStyle}
                   className={cn(
@@ -869,23 +940,28 @@ export function AwardsTimeline({
                   <RoundsIntro />
                 </div>
                 <div
+                  ref={header}
                   aria-hidden="true"
                   className="relative min-h-36 shrink-0 overflow-clip whitespace-nowrap"
                   style={{ width: axis.width }}
                 >
                   {/* Three rows of the same height. The name of a year, a season or a month stays in view for as long as any
                       of it does. */}
-                  {axis.years.map(({ day, year }, i) => (
+                  {years.map((month, i) => (
                     <span
-                      key={day}
-                      className="absolute top-0 h-1/3 border-b border-l border-border first:border-l-0"
-                      style={span(axis.years, i)}
+                      key={month.day}
+                      className="absolute top-0 h-1/3 overflow-x-clip border-b border-l border-border first:border-l-0"
+                      style={span(years, i)}
                     >
                       <span
-                        className="sticky z-12 flex h-full w-fit items-center px-2 text-sm font-bold tabular-nums"
+                        key={yearKind}
+                        className="sticky z-12 flex h-full w-fit animate-in items-center gap-1.5 px-2 text-sm font-bold tabular-nums duration-300 fade-in motion-reduce:animate-none"
                         style={{ left: infoWidth }}
                       >
-                        {year}
+                        {nameOf(month)}
+                        {yearKind === "financial" && (
+                          <span className="text-xs font-normal text-muted-foreground">April to March</span>
+                        )}
                       </span>
                     </span>
                   ))}

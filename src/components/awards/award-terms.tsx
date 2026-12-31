@@ -3,7 +3,7 @@ import { ArrowDownIcon } from "@phosphor-icons/react/dist/ssr/ArrowDown"
 import { BuildingOfficeIcon } from "@phosphor-icons/react/dist/ssr/BuildingOffice"
 import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots"
 import { CoinsIcon } from "@phosphor-icons/react/dist/ssr/Coins"
-import { HandshakeIcon } from "@phosphor-icons/react/dist/ssr/Handshake"
+import { FlowerIcon } from "@phosphor-icons/react/dist/ssr/Flower"
 import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 import { PersonArmsSpreadIcon } from "@phosphor-icons/react/dist/ssr/PersonArmsSpread"
 import { PlusIcon } from "@phosphor-icons/react/dist/ssr/Plus"
@@ -23,7 +23,7 @@ interface Part {
 
 const PARTS: Part[] = [
   { id: "grant", name: "Grant", meaning: "Money you don't pay back", icon: CoinsIcon },
-  { id: "programme", name: "Programme", meaning: "Access to support services", icon: HandshakeIcon },
+  { id: "programme", name: "Programme", meaning: "Access to support services", icon: FlowerIcon },
 ]
 
 interface Question {
@@ -39,7 +39,7 @@ export const QUESTIONS: Question[][] = [
   [
     { id: "award", tab: "Award", question: "What is an Award?", icon: MedalIcon },
     { id: "grant", tab: "Grant", question: "What is a Grant?", icon: CoinsIcon },
-    { id: "programme", tab: "Programme", question: "What is a Programme?", icon: HandshakeIcon },
+    { id: "programme", tab: "Programme", question: "What is a Programme?", icon: FlowerIcon },
   ],
   [{ id: "round", tab: "Round", question: "What is a Round?", icon: CalendarDotsIcon }],
   [

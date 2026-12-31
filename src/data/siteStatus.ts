@@ -1,5 +1,5 @@
 import { addedAt, createEmDashClient, emdashRequest, referenceChildIds } from "../lib/emdash.ts";
-import { accentFor } from "../lib/accent.ts";
+import { accentFor, accentTint } from "../lib/accent.ts";
 import { toGrant } from "../lib/award-entry.ts";
 import { toPartner, type Partner } from "../lib/partners.ts";
 import { awardNameLines, grantName, programmeName } from "../lib/names.ts";
@@ -122,6 +122,7 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
       accent: programme.accent[500],
       accentLight: programme.accent[300],
       accentDark: programme.accent[800],
+      accentHighlight: accentTint(programme.colour)["--highlight"],
       partners: ids.flatMap((id) => organisations.get(id) ?? []),
       windows: windowsFor((award) => award.programme.slug === programme.slug),
       added: programme.added,
@@ -146,6 +147,7 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
         accent: accent[500],
         accentLight: accent[300],
         accentDark: accent[800],
+        accentHighlight: accentTint(award.programme.colour)["--highlight"],
         partners: [],
         windows: windowsByAward.get(award.slug) ?? [],
         added: award.added,
@@ -169,6 +171,7 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
       accent: violet[500],
       accentLight: violet[300],
       accentDark: violet[800],
+      accentHighlight: accentTint("violet")["--highlight"],
       partners: [],
       windows: windowsFor((award) => award.grantSlug === grant.slug),
       added: addedAt(item),

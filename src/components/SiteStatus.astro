@@ -127,7 +127,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
                                     <!-- Where the page has the full timeline, it goes down to that rather than to another page. When there are rounds the panel has no room for, it says so instead (see #renderMore). -->
                                     <a href="/awards#timeline" data-full-timeline class={ICON_LINK}>
                                         <span data-more class={ICON_LINK_TEXT}>See the full timeline</span>
-                                        <PhosphorIcon name="arrow-right" weight="bold" class={`${ICON_LINK_ARROW} group-data-here/link:rotate-90 group-data-here/link:group-hover/link:translate-x-0 group-data-here/link:group-hover/link:translate-y-0.5`} />
+                                        <PhosphorIcon name="arrow-right" weight="bold" class={`${ICON_LINK_ARROW} group-data-here/status:rotate-90 group-data-here/status:group-hover/link:translate-x-0 group-data-here/status:group-hover/link:translate-y-0.5`} />
                                     </a>
                                 </div>
                                 <!-- Hydrates when the browser is idle, so it is ready by the time the panel is opened. As tall as the cards beside it. -->
@@ -318,20 +318,26 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
             }).observe(this.querySelector("[data-pill]")!);
             // Down to the full timeline when it is on this page, once the panel has folded, as the page moves up as it does
             const full = this.querySelector<HTMLAnchorElement>("[data-full-timeline]")!;
-            const here = () => full.toggleAttribute("data-here", document.getElementById("timeline") !== null);
+            const here = () => this.toggleAttribute("data-here", document.getElementById("timeline") !== null);
             here();
             window.addEventListener("awards:timeline-ready", here);
             full.addEventListener("click", (event) => {
                 const timeline = document.getElementById("timeline");
                 if (!timeline || event.metaKey || event.ctrlKey || event.shiftKey) return;
                 event.preventDefault();
-                this.#setOpen(false);
                 const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-                const folding = this.querySelector("[data-panel]")!.getAnimations().map((animation) => animation.finished);
-                void Promise.allSettled(folding).then(() => {
+                void this.#fold().then(() => {
                     timeline.focus({ preventScroll: true });
                     timeline.scrollIntoView({ behavior, block: "start" });
                 });
+            });
+            // A round's button goes to it on that timeline in the same way, where it is outlined (awards/award-lanes.tsx).
+            // On any other page it is a link to the round's address, which does that too.
+            this.addEventListener("click", (event) => {
+                const slug = (event.target as Element).closest<HTMLElement>("a[data-go-to-round]")?.dataset.goToRound;
+                if (!slug || !this.hasAttribute("data-here") || event.metaKey || event.ctrlKey || event.shiftKey) return;
+                event.preventDefault();
+                void this.#fold().then(() => window.dispatchEvent(new CustomEvent("awards:go-to-round", { detail: slug })));
             });
             // How many rounds fit in the bar changes with its width, and so how many more there are to see
             new ResizeObserver(() => this.#renderLabel()).observe(this.#lead);
@@ -461,14 +467,15 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
                     .join("");
                 // New is not the same as open: say when it can be applied for, unless it can be now
                 const when = availability(item.windows, now);
-                // Its grant and its support services, with the plus between them that awards have everywhere (awards/award-gives.tsx)
+                // Its grant and its support services, which matter as much as each other, so they look the same, with the plus
+                // between them in its programme's colour, as on an award's card on the timeline (awards/award-gives.tsx)
                 const gives = [
-                    item.amount && `<span class="text-lg/6 font-extrabold whitespace-nowrap text-(--a-text)">${escapeHtml(item.amount)}</span>`,
-                    item.support && `<span class="whitespace-nowrap">${item.amount ? `<span class="font-bold text-(--a-text)">+ </span>` : ""}${escapeHtml(item.support)}</span>`,
+                    item.amount && `<span class="whitespace-nowrap">${escapeHtml(item.amount)}</span>`,
+                    item.support && `<span class="whitespace-nowrap">${item.amount ? `<span class="font-bold text-(--a-highlight)">+ </span>` : ""}${escapeHtml(item.support)}</span>`,
                 ]
                     .filter(Boolean)
                     .join(" ");
-                return `<li class="relative isolate overflow-hidden rounded-xl bg-card" style="--a-300:${item.accentLight};--a-400:${item.accent};--a-500:${item.accent};--a-800:${item.accentDark};--a-text:${accentText(item.accentDark, item.accentLight)}">
+                return `<li class="relative isolate overflow-hidden rounded-xl bg-card" style="--a-300:${item.accentLight};--a-400:${item.accent};--a-500:${item.accent};--a-800:${item.accentDark};--a-text:${accentText(item.accentDark, item.accentLight)};--a-highlight:${item.accentHighlight}">
                     <span aria-hidden="true" class="absolute inset-0 -z-10" style="background: radial-gradient(16rem 8rem at 100% 0%, light-dark(color-mix(in oklab, var(--a-500) 14%, transparent), color-mix(in oklab, var(--a-500) 24%, transparent)), transparent 70%), radial-gradient(12rem 6rem at 0% 100%, light-dark(color-mix(in oklab, var(--a-300) 25%, transparent), color-mix(in oklab, var(--a-800) 40%, transparent)), transparent 70%)"></span>
                     <a href="${escapeHtml(item.href)}" ${SHEET_ATTRIBUTE[item.kind]}="${escapeHtml(item.id)}" class="group block rounded-xl border border-border px-4 py-3 before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-(--a-400) hover:before:opacity-0 ${PRESS}">
                         <span class="flex items-start gap-3">
@@ -477,7 +484,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
                                 <span class="block text-xs/5 font-semibold text-(--a-text)">${escapeHtml(KIND_LABEL[item.kind])}</span>
                                 <span class="block text-base/6 font-bold text-balance text-foreground">${(item.nameLines ?? [item.name]).filter(Boolean).map((line) => `<span class="block">${escapeHtml(line)}</span>`).join(" ")}</span>
                                 ${item.summary ? `<span class="mt-1 line-clamp-2 block text-sm/5 text-body">${escapeHtml(item.summary)}</span>` : ""}
-                                ${gives ? `<span class="mt-1.5 block text-sm/6 text-muted-foreground">${gives}</span>` : ""}
+                                ${gives ? `<span class="mt-1.5 block text-sm/6 text-muted-foreground tabular-nums">${gives}</span>` : ""}
                                 ${when ? `<span class="mt-1.5 flex items-center gap-1.5 text-xs/5 font-semibold text-(--a-text)"><span aria-hidden="true" class="text-sm">${calendar}</span>${escapeHtml(when)}</span>` : ""}
                                 ${partners ? `<span class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">${partners}</span>` : ""}
                             </span>
@@ -523,6 +530,12 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
             if (Math.abs(moved) > 1) window.scrollBy({ top: moved, behavior: "instant" });
             if (focused) this.#toggle.focus({ preventScroll: true });
             requestAnimationFrame(() => this.removeAttribute("data-instant"));
+        }
+
+        /** Folds the panel, and is done once it has, when the page has stopped moving up. */
+        #fold() {
+            this.#setOpen(false);
+            return Promise.allSettled(this.querySelector("[data-panel]")!.getAnimations().map((animation) => animation.finished));
         }
 
         #setOpen(open: boolean) {

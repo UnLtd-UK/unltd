@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight"
 import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -26,8 +27,9 @@ import {
 import { TimelineKey } from "./timeline-key"
 import { AwardGives } from "./award-gives"
 import { Applications, RoundStatus } from "./round-facts"
-import { RoundApplyButton } from "./round-apply-button"
-import { RoundsContext } from "./rounds-context"
+import { LinkButton } from "./link-button"
+import { CHECK_HOVER } from "./round-apply-button"
+import { roundAddress } from "./round-link"
 import { StageTooltipContent } from "./stage-tooltip"
 
 const DAY_MS = 86400000
@@ -83,7 +85,8 @@ function AwardsCount({ awards }: { awards: Award[] }) {
 // The rounds that matter most right now as a compact timeline for the panel at the top of every page: one slim row for each, all on
 // one scale that fits the width it is given, so there is nothing to scroll. It draws the same stages in
 // the same colours as the awards page's timeline. Hovering shows the dates and the awards. It is there to be read: only
-// the eligibility button of a round is pressed.
+// the button that goes to the round on the awards page is pressed. That page says what applying involves, so checking
+// eligibility starts there rather than here.
 function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
   const [today] = useState(() => dayOf(currentTime()))
   // How wide the axis is, to tell whether a month's name would run into "Today"
@@ -228,8 +231,23 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
                       <AwardsCount awards={rows} />
                     </span>
                     <Applications round={round} className="mt-1" />
-                    <span className="mt-1.5 flex empty:hidden">
-                      <RoundApplyButton round={round} size="xs" />
+                    {/* On the awards page itself, the banner's script goes down to the round instead (SiteStatus.astro) */}
+                    <span className="mt-1.5 flex">
+                      <LinkButton
+                        href={roundAddress(round.slug)}
+                        data-go-to-round={round.slug}
+                        size="xs"
+                        className={cn(CHECK_HOVER, "group/go")}
+                        aria-label={`Go to the ${roundTitle(round)} Round`}
+                      >
+                        Go to Round
+                        <ArrowRightIcon
+                          aria-hidden="true"
+                          weight="bold"
+                          data-icon="inline-end"
+                          className="transition-transform group-hover/go:translate-x-0.5 group-data-here/status:rotate-90 group-data-here/status:group-hover/go:translate-x-0 group-data-here/status:group-hover/go:translate-y-0.5 motion-reduce:transition-none"
+                        />
+                      </LinkButton>
                     </span>
                   </div>
 
@@ -310,10 +328,8 @@ export default function RoundsWidgetBanner({ catalogue }: { catalogue: Catalogue
   if (!ready) return null
   const { groups } = groupRounds(catalogue)
   return (
-    <RoundsContext.Provider value={groups.map(({ round }) => round)}>
-      <div className="awards-theme flex flex-1 flex-col text-foreground">
-        <RoundsWidget groups={groups} />
-      </div>
-    </RoundsContext.Provider>
+    <div className="awards-theme flex flex-1 flex-col text-foreground">
+      <RoundsWidget groups={groups} />
+    </div>
   )
 }

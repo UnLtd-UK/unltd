@@ -6,7 +6,7 @@ import { marked } from "marked";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import { ENQUIRIES_EMAIL } from "@lib/enquiries";
 import { faqAnchor, groupFaqs } from "@lib/faq-topics";
-import { CARD_LINK, TEXT_LINK } from "@lib/actions";
+import { FOLD, FOLD_CARET, FOLD_SUMMARY, TEXT_LINK } from "@lib/actions";
 
 interface Props {
     faqs: FaqEntry[];
@@ -27,10 +27,10 @@ const topics = groupFaqs(faqs);
             </h3>
             <div class="flex flex-col gap-2">
                 {topic.faqs.map(({ question, answer }) => (
-                    <details id={faqAnchor(question)} data-faq class="group/faq scroll-mt-24 rounded-xl open:border open:border-border">
-                        <summary class:list={[CARD_LINK, "flex cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 text-sm/snug font-semibold group-open/faq:-m-px [&::-webkit-details-marker]:hidden"]}>
+                    <details id={faqAnchor(question)} data-faq class:list={[FOLD, "scroll-mt-24"]}>
+                        <summary class={FOLD_SUMMARY}>
                             {question}
-                            <PhosphorIcon name="caret-down" weight="bold" class="size-4 shrink-0 text-highlight transition-transform duration-200 group-open/faq:rotate-180 motion-reduce:transition-none" />
+                            <PhosphorIcon name="caret-down" weight="bold" class={FOLD_CARET} />
                         </summary>
                         <div
                             class="prose prose-sm max-w-prose px-4 pt-3 pb-4 text-muted-foreground prose-a:font-bold prose-a:text-foreground"

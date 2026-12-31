@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots"
 import { CoinsIcon } from "@phosphor-icons/react/dist/ssr/Coins"
-import { HandshakeIcon } from "@phosphor-icons/react/dist/ssr/Handshake"
+import { FlowerIcon } from "@phosphor-icons/react/dist/ssr/Flower"
 import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 
 import {
@@ -128,7 +128,7 @@ export default function AwardsPage({
       id: "programme",
       label: "All Programmes",
       name: "Programmes",
-      icon: HandshakeIcon,
+      icon: FlowerIcon,
       options: unique(
         choices.map(({ programme: { id, name, tint }, services }) => ({
           value: id,

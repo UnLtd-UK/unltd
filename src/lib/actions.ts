@@ -10,6 +10,15 @@ export const PRESS =
 export const CARD_LINK = `rounded-xl border border-border bg-action ${PRESS}`;
 
 /**
+ * A box that folds open: a <details> with FOLD, whose <summary> has FOLD_SUMMARY and ends with a caret with FOLD_CARET.
+ * Open, a line goes round it and what was in it, so that it is clear that the one belongs to the other.
+ */
+export const FOLD = "group/fold rounded-xl open:border open:border-border";
+export const FOLD_SUMMARY = `${CARD_LINK} flex cursor-pointer list-none items-center gap-2.5 px-4 py-3 text-sm/snug font-semibold group-open/fold:-m-px [&::-webkit-details-marker]:hidden`;
+export const FOLD_CARET =
+  "ml-auto size-4 shrink-0 text-highlight transition-transform duration-200 group-open/fold:rotate-180 motion-reduce:transition-none";
+
+/**
  * Boxes that go together are one box, with a line between them. The one that is pointed at comes forward, so that its
  * outline is whole.
  */

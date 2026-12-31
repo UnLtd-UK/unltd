@@ -13,6 +13,7 @@ import SheetPanel from "@components/awards/sheet/SheetPanel.astro";
 import SupportList from "@components/awards/sheet/SupportList.astro";
 import { TERM_ICONS } from "@lib/term-cards";
 import { CARD_LINK, TEXT_LINK } from "@lib/actions";
+import { accentTint } from "@lib/accent";
 import { grantAmount } from "@lib/awards";
 import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
 import { SessionCard } from "@components/awards/session-card";
@@ -93,6 +94,7 @@ const sessions = events.map((event) => {
             end: event.end,
             title: event.name.text,
             format: event.online_event ? "Online" : (event.venue?.name ?? "Venue to be confirmed"),
+            tint: accentTint(programme.colour),
         },
         summary: summary.length > 220 ? `${summary.slice(0, 217).trimEnd()}...` : summary,
     };

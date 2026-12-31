@@ -11,7 +11,8 @@ export function RoundsIntro() {
   return (
     <div className="flex flex-col items-start gap-1">
       <h2 className="font-heading text-xl leading-tight font-bold tracking-tight">Rounds</h2>
-      <p className="text-sm/snug text-pretty text-muted-foreground">
+      {/* Lines of whole pixels, so that the line under the header is as strong in this column as over the axis */}
+      <p className="text-sm/5 text-pretty text-muted-foreground">
         <Terms>
           You send one application and, if you're successful, we match you to the most appropriate Award. You can
           only apply for one Round at a time. If a Round reaches capacity, its Application Stage finishes early.

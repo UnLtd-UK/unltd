@@ -44,6 +44,8 @@ export interface ShowcaseItem {
   accent: string;
   accentLight: string;
   accentDark: string;
+  /** The shade of it that the icons and marks on its card have, for a light and a dark page. */
+  accentHighlight: string;
   partners: { name: string; logo: { src: string } | null }[];
   /**
    * The rounds its awards can be applied for in: an award's own, a grant's or a programme's awards' together.

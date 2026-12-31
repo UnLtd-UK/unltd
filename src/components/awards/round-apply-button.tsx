@@ -36,20 +36,11 @@ export const CHECK_HOVER =
 
 // The way into applying for a round. Awards in a round are applied for together, so the button
 // belongs to the round and leads to that round's own application route: the eligibility check is
-// the first step. While the round is open it is a link. With `always`, a round that is not open
-// shows the button too. Where the eligibility check is its own step, before the application, it can
+// the first step. While the round is open it is a link. A round that is not open shows the button too. Where the eligibility check is its own step, before the application, it can
 // be started before the round opens, and a note says when applying can start. Otherwise it can't be
 // pressed yet (or any more), and says when it can be: from the day it opens, or that it has closed.
 // A round with no route has no link.
-export function RoundApplyButton({
-  round,
-  size = "sm",
-  always = false,
-}: {
-  round: AwardRound
-  size?: "xs" | "sm" | "default"
-  always?: boolean
-}) {
+export function RoundApplyButton({ round }: { round: AwardRound }) {
   const status = getRoundStatus(round)
   const rounds = useRounds()
   const check = eligibilityCheck(round, rounds.length > 0 ? rounds : [round])
@@ -58,7 +49,7 @@ export function RoundApplyButton({
     return (
       <LinkButton
         href={round.route.url}
-        size={size}
+        size="sm"
         className={CHECK_HOVER}
         target="_blank"
         rel="noopener noreferrer"
@@ -69,14 +60,13 @@ export function RoundApplyButton({
       </LinkButton>
     )
   }
-  if (!always) return null
 
   if (status.state === "upcoming" && check.can && round.route) {
     return (
       <span className="flex flex-col items-start gap-1.5">
         <LinkButton
           href={round.route.url}
-          size={size}
+          size="sm"
           className={CHECK_HOVER}
           target="_blank"
           rel="noopener noreferrer"
@@ -100,7 +90,7 @@ export function RoundApplyButton({
         ? "Round full"
         : "Applications closed"
   return (
-    <Button variant="outline" size={size} disabled>
+    <Button variant="outline" size="sm" disabled>
       {status.state === "upcoming" && (
         <CalendarBlankIcon aria-hidden="true" data-icon="inline-start" />
       )}
