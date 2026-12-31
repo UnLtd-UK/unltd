@@ -3,6 +3,7 @@
 // budget for all of them, and financial data where the grant asks for it (lib/prepare.ts).
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import { CARD_LINK } from "@lib/actions";
+import { COPY } from "@lib/awards-copy";
 import { BUDGET_GUIDE, FINANCIAL_DATA_GUIDE, needsFinancialData } from "@lib/prepare";
 
 interface Props {
@@ -10,16 +11,17 @@ interface Props {
 }
 
 const { grantSlug } = Astro.props;
+const { before_you_apply: TEXT } = COPY;
 const guides = [
-    { href: BUDGET_GUIDE, icon: "calculator", title: "Prepare your budget", text: "How much to ask for, and what it can cover" },
+    { href: BUDGET_GUIDE, icon: "calculator", title: TEXT.budget_title, text: TEXT.budget_text },
     ...(needsFinancialData(grantSlug)
-        ? [{ href: FINANCIAL_DATA_GUIDE, icon: "chart-line-up", title: "Prepare your financial data", text: "You need to send this with your application" }]
+        ? [{ href: FINANCIAL_DATA_GUIDE, icon: "chart-line-up", title: TEXT.financial_data_title, text: TEXT.financial_data_text }]
         : []),
 ];
 ---
 
 <section aria-labelledby="before-you-apply">
-    <h2 id="before-you-apply" class="font-heading text-lg font-bold">Before you apply</h2>
+    <h2 id="before-you-apply" class="font-heading text-lg font-bold">{TEXT.title}</h2>
     <ul class="mt-3 flex flex-col gap-2">
         {guides.map(({ href, icon, title, text }) => (
             <li class="flex flex-col">

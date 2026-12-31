@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react"
 import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots"
 
 import { TEXT_LINK } from "@lib/actions"
+import { COPY } from "@lib/awards-copy"
 import { getRoundStatus, type Award, type RoundGroup } from "@lib/awards"
 import { cn } from "@lib/utils"
 import { AwardsTimeline, type TimelineRound } from "./awards-timeline"
@@ -70,19 +71,19 @@ export function RoundsTimeline({
       empty={
         past.length > 0 ? (
           <>
-            No open or planned Round matches these filters.{" "}
+            {COPY.rounds.only_past_match_text}{" "}
             <button
               type="button"
               onClick={() => onShowPast(past.map(({ round }) => round.roundId))}
               className={cn(TEXT_LINK, "cursor-pointer text-foreground")}
             >
-              Show the past ones that do
+              {COPY.rounds.only_past_match_button}
             </button>
           </>
         ) : groups.length === 0 && filters.some(({ chosen }) => chosen.length > 0) ? (
-          "No Round matches these filters. Try another Programme or Grant."
+          COPY.rounds.no_match_text
         ) : (
-          "No Rounds are listed yet. Check back for new dates."
+          COPY.rounds.no_rounds_text
         )
       }
     />

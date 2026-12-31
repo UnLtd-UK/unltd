@@ -4,6 +4,7 @@
 import type { FaqEntry } from "@data/faq.ts";
 import { marked } from "marked";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
+import { COPY } from "@lib/awards-copy";
 import { ENQUIRIES_EMAIL } from "@lib/enquiries";
 import { faqAnchor, groupFaqs } from "@lib/faq-topics";
 import { FOLD, FOLD_CARET, FOLD_SUMMARY, TEXT_LINK } from "@lib/actions";
@@ -18,7 +19,7 @@ const topics = groupFaqs(faqs);
 ---
 
 <section id="faq" aria-labelledby="faq-title" class:list={["flex min-w-0 scroll-mt-6 flex-col gap-6", className]}>
-    <h2 id="faq-title" class="font-heading text-2xl font-bold tracking-tight">Frequently asked questions</h2>
+    <h2 id="faq-title" class="font-heading text-2xl font-bold tracking-tight">{COPY.faqs.title}</h2>
     {topics.map((topic) => (
         <div class="flex flex-col gap-3">
             <h3 class="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight">
@@ -43,7 +44,7 @@ const topics = groupFaqs(faqs);
     ))}
     {/* Last, for whoever has looked through them all */}
     <p class="text-sm text-muted-foreground">
-        Can't find your answer? Email <a href={`mailto:${ENQUIRIES_EMAIL}`} class:list={[TEXT_LINK, "text-foreground"]}>{ENQUIRIES_EMAIL}</a>
+        {COPY.faqs.contact_text} <a href={`mailto:${ENQUIRIES_EMAIL}`} class:list={[TEXT_LINK, "text-foreground"]}>{ENQUIRIES_EMAIL}</a>
     </p>
 </section>
 

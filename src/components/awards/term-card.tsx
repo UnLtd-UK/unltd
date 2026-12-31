@@ -8,21 +8,32 @@ import { Terms } from "@/components/glossary/terms"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { CARD_LINK, TEXT_LINK } from "@lib/actions"
 import { ROUND_PHASES, grantAmount } from "@lib/awards"
+import { COPY, fill } from "@lib/awards-copy"
 import { grantName, programmeName } from "@lib/names"
 import type { CurrentProgramme } from "@lib/programmes-runtime"
 import { cardAddress, termInHash, termWeight, termsOn, type CardId, type CardRef, type CardStage, type TermCardData } from "@lib/term-cards"
 import { cn } from "@lib/utils"
 import { StageDetails } from "./application-stages"
 import { BUDGET_GUIDE } from "@lib/prepare"
-import { AwardParts, Pair, QUESTIONS } from "./award-terms"
+import { AwardParts, Pair, QUESTIONS, termName } from "./award-terms"
 import { DialogShell, showDialog } from "./dialog-shell"
+import { withLinks } from "./linked-text"
 import type { CardView } from "./term-cards"
 import { stageOf } from "./timeline-stages"
 
+const {
+  award_card: AWARD,
+  grant_card: GRANT,
+  programme_card: PROGRAMME,
+  round_card: ROUND,
+  social_entrepreneur_card: ENTREPRENEUR,
+  social_venture_card: VENTURE,
+} = COPY
+
 // The person and the business, which are easy to take for each other
 const WHO: React.ComponentProps<typeof Pair>["parts"] = [
-  { id: "social-entrepreneur", name: "Social Entrepreneur", meaning: "The person", icon: PersonArmsSpreadIcon },
-  { id: "social-venture", name: "Social Venture", meaning: "The business", icon: BuildingOfficeIcon },
+  { id: "social-entrepreneur", name: termName("social-entrepreneur"), meaning: ENTREPRENEUR.short_answer, icon: PersonArmsSpreadIcon },
+  { id: "social-venture", name: termName("social-venture"), meaning: VENTURE.short_answer, icon: BuildingOfficeIcon },
 ]
 
 const partnerList = new Intl.ListFormat("en-GB", { type: "conjunction" })
@@ -102,30 +113,20 @@ function RoundAnswer({
     <>
       <div className="flex flex-col gap-4 text-sm">
         <p className="text-lg/snug font-semibold text-pretty">
-          <Terms>
-            A Round is a set period when you can apply for our Awards. After it closes, we review
-            every application and make our decisions.
-          </Terms>
+          <Terms>{ROUND.answer}</Terms>
         </p>
         <ul className="flex list-disc flex-col gap-2 pl-5 text-muted-foreground marker:text-highlight">
           <Terms>
-            <li>
-              Each Round has its own dates and its own Awards. It's named after the season when you can
-              apply.
-            </li>
-            <li>
-              You apply to a Round, not to a single Award. We consider you for all the Awards in it. If
-              you're successful, we match you to the most appropriate one.
-            </li>
-            <li>You can only apply in one open Round at a time.</li>
-            <li>A Round takes a limited number of applications. If it reaches capacity, its Application Stage finishes early.</li>
+            {ROUND.points.map(({ text }) => (
+              <li key={text}>{text}</li>
+            ))}
           </Terms>
         </ul>
       </div>
 
       <div ref={stages} className="flex flex-col gap-3 border-t pt-5">
         <h3 className="font-heading text-base font-bold">
-          <Terms>The four Round Stages</Terms>
+          <Terms>{ROUND.stages_title}</Terms>
         </h3>
         <Tabs value={stage} onValueChange={(value) => onStage(value as CardStage)} className="flex-col gap-5">
           <TabsList aria-label="Choose a Round Stage" className="h-10 w-full">
@@ -287,11 +288,11 @@ export default function TermCard({
         <>
           <div className="flex flex-col gap-4 text-sm">
             <p className="text-lg/snug font-semibold text-pretty">
-              <Terms>An Award is a Grant and a Programme. You get both together, from one application.</Terms>
+              <Terms>{AWARD.answer}</Terms>
             </p>
             <AwardParts />
             <p className="text-muted-foreground">
-              So it's more than money. To apply, you need to want both the funding and the support.
+              {AWARD.text}
             </p>
           </div>
           <div ref={parts} className="scroll-mt-4 border-t pt-5">
@@ -308,16 +309,12 @@ export default function TermCard({
               </TabsList>
 
               <TabsContent value="grant" className="flex flex-col gap-4">
-                <h3 className="font-heading text-xl font-bold">What is a Grant?</h3>
+                <h3 className="font-heading text-xl font-bold">{GRANT.question}</h3>
                 <p className="text-base/snug font-semibold text-pretty">
-                  <Terms>
-                    A Grant is money you don't pay back. It isn't a loan.
-                  </Terms>
+                  <Terms>{GRANT.answer}</Terms>
                 </p>
                 <p className="text-muted-foreground">
-                  <Terms>
-                    How much you can apply for depends on the Grant in your Award.
-                  </Terms>
+                  <Terms>{GRANT.text}</Terms>
                 </p>
                 {content ? (
                   <ul className="divide-y rounded-xl border bg-card px-4">
@@ -328,7 +325,7 @@ export default function TermCard({
                           {grantAmount(minimum, maximum)}
                         </span>
                         {!spendWithin && duration && (
-                          <span className="w-full text-muted-foreground">You must spend it within {duration} of your first payment</span>
+                          <span className="w-full text-muted-foreground">{fill(GRANT.duration_text, { duration })}</span>
                         )}
                       </li>
                     ))}
@@ -343,7 +340,7 @@ export default function TermCard({
                       weight="bold"
                       className="mt-0.5 size-4 shrink-0 text-highlight"
                     />
-                    You must spend it within {spendWithin} of your first payment.
+                    {fill(GRANT.duration_text, { duration: spendWithin })}.
                   </p>
                 )}
                 <a
@@ -351,10 +348,8 @@ export default function TermCard({
                   href={BUDGET_GUIDE}
                 >
                   <span className="flex flex-col">
-                    <span className="font-semibold">Your application budget</span>
-                    <span className="text-muted-foreground">
-                      What you can and can't spend a Grant on
-                    </span>
+                    <span className="font-semibold">{GRANT.budget_title}</span>
+                    <span className="text-muted-foreground">{GRANT.budget_text}</span>
                   </span>
                   <ArrowRightIcon
                     aria-hidden="true"
@@ -365,40 +360,32 @@ export default function TermCard({
               </TabsContent>
 
               <TabsContent value="programme" className="flex flex-col gap-4">
-                <h3 className="font-heading text-xl font-bold">What is a Programme?</h3>
+                <h3 className="font-heading text-xl font-bold">{PROGRAMME.question}</h3>
                 <p className="text-base/snug font-semibold text-pretty">
-                  <Terms>
-                    With your Grant, you join one of our Programmes. Each one has its own focus.
-                  </Terms>
+                  <Terms>{PROGRAMME.answer}</Terms>
                 </p>
                 <p className="text-muted-foreground">
-                  <Terms>
-                    A focus is often a sector, an age group or a place, and some Programmes are
-                    branded with our partners. When you apply in a Round, we consider you for all
-                    its Awards. If you're successful, we match you to the most appropriate one.
-                  </Terms>
+                  <Terms>{PROGRAMME.text}</Terms>
                 </p>
                 {content ? (
                   <>
                     <ProgrammeList
-                      title="Our general Programme"
-                      note="Always running, and suits nearly every Social Entrepreneur."
+                      title={PROGRAMME.general_title}
+                      note={PROGRAMME.general_text}
                       programmes={content.programmes.filter((programme) => programme.alwaysRunning)}
                       onOpen={leave}
                     />
                     <ProgrammeList
-                      title="Our focused Programmes"
-                      note="These change over time."
+                      title={PROGRAMME.focused_title}
+                      note={PROGRAMME.focused_text}
                       programmes={content.programmes.filter((programme) => !programme.alwaysRunning)}
                       onOpen={leave}
                     />
                     {content.services.length > 0 && (
                       <div className="flex flex-col gap-2">
-                        <h3 className="font-heading text-base font-bold">Support you could get</h3>
+                        <h3 className="font-heading text-base font-bold">{PROGRAMME.services_title}</h3>
                         <p className="text-muted-foreground">
-                          <Terms>
-                            Which support services you get depends on the Programme.
-                          </Terms>
+                          <Terms>{PROGRAMME.services_text}</Terms>
                         </p>
                         <ul className="flex flex-wrap gap-2">
                           {content.services.map((service) => (
@@ -431,50 +418,37 @@ export default function TermCard({
 
           <TabsContent value="social-entrepreneur" className="flex flex-col gap-4">
             <p className="text-lg/snug font-semibold text-pretty">
-              <Terms>A Social Entrepreneur is the person who starts or leads a Social Venture.</Terms>
+              <Terms>{ENTREPRENEUR.answer}</Terms>
             </p>
-            <Pair parts={WHO} current="Social Entrepreneur" />
+            <Pair parts={WHO} current="social-entrepreneur" />
             <p className="text-muted-foreground">
-              They come from all kinds of backgrounds. What unites them is a passion to solve a
-              social problem, and the entrepreneurial flair to make it happen.
+              {ENTREPRENEUR.text}
             </p>
             <p className="text-muted-foreground">
-              <Terms>When you apply, this is you: the founder or leader. The Social Venture is your business.</Terms>
+              <Terms>{ENTREPRENEUR.applying_text}</Terms>
             </p>
           </TabsContent>
 
           <TabsContent value="social-venture" className="flex flex-col gap-4">
             <p className="text-lg/snug font-semibold text-pretty">
-              <Terms>A Social Venture is</Terms>{" "}
-              <q cite="https://www.socialenterprise.org.uk/all-about-social-enterprise/">
-                a business with a social and/or environmental mission as its primary purpose
-              </q>
+              <Terms>{VENTURE.answer}</Terms>{" "}
+              <q cite={VENTURE.quote_url}>{VENTURE.quote}</q>
               .
             </p>
             <p className="text-muted-foreground">
-              That is how{" "}
-              <a
-                href="https://www.socialenterprise.org.uk/all-about-social-enterprise/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cn(TEXT_LINK, "text-foreground")}
-              >
-                Social Enterprise UK
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>{" "}
-              defines a social enterprise. We say <Terms>Social Venture</Terms>, and mean the same thing.
+              <Terms>{withLinks(VENTURE.text)}</Terms>
             </p>
-            <Pair parts={WHO} current="Social Venture" />
+            <Pair parts={WHO} current="social-venture" />
             <div className="flex flex-col gap-2">
-              <p><Terms>To get an Award, your venture needs to:</Terms></p>
+              <p><Terms>{VENTURE.needs_title}</Terms></p>
               <ul className="flex list-disc flex-col gap-1 pl-5 font-semibold marker:text-highlight">
-                <li>be clearly driven by a social purpose</li>
-                <li>do more than raise awareness of a social issue</li>
-                <li>have the potential to be financially sustainable with our support</li>
+                {VENTURE.needs.map(({ text }) => (
+                  <li key={text}>{text}</li>
+                ))}
               </ul>
             </div>
             <p className="text-muted-foreground">
-              It doesn't need a legal structure yet. You can apply before you've decided on one.
+              {VENTURE.legal_structure_text}
             </p>
           </TabsContent>
         </Tabs>

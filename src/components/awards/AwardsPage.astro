@@ -13,6 +13,7 @@ import { grantName, programmeName } from "@lib/names";
 import { cssText } from "@lib/accent";
 import { tintOutline } from "@lib/accent-text";
 import { CARD_LINK, FOLD, FOLD_CARET, FOLD_SUMMARY } from "@lib/actions";
+import { COPY } from "@lib/awards-copy";
 import { cn } from "@lib/utils";
 import { catalogueFromCms, termCardData } from "@lib/awards-from-cms";
 import { loadSiteShell } from "@lib/site-shell";
@@ -40,9 +41,6 @@ interface Props {
 const { awards, data, programme, grant, award, round, grantColumns, programmeColumns, posts, morePosts } = Astro.props;
 const { faqs, rounds, programmeEvents, welshGovernmentLogo } = data;
 
-const description =
-    "You have an idea, or you are already creating positive social impact with your venture and are looking to develop. We combine funding and support specifically tailored to you.";
-
 // The header menu's line about Awards, so the page and the menu always say the same
 const { navigation } = await loadSiteShell(Astro);
 const subtitle = navigation.code.header.main
@@ -67,8 +65,8 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
 ---
 
 <Template
-    name={programme ? programmeName(programme.title) : (grant ? grantName(grant.title) : (award?.name ?? (round ? `${round.round.round} Round` : "Awards")))}
-    description={programme?.summary || grant?.subtitle || (award ? `The criteria and support for the ${award.name}.` : round ? `The dates of the ${round.round.round} Round, and the Awards in it.` : description)}
+    name={programme ? programmeName(programme.title) : (grant ? grantName(grant.title) : (award?.name ?? (round ? `${round.round.round} Round` : COPY.page.title)))}
+    description={programme?.summary || grant?.subtitle || (award ? `The criteria and support for the ${award.name}.` : round ? `The dates of the ${round.round.round} Round, and the Awards in it.` : COPY.page.description)}
     rounds={rounds}
     hasSheet
 >
@@ -90,7 +88,7 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
                     <div class="flex flex-col gap-3 lg:col-start-1 lg:row-span-2 lg:row-start-1">
                         <div class="flex items-center gap-3.5">
                             <PhosphorIcon name="medal" weight="fill" class="-ml-1.5 size-9 shrink-0 text-highlight sm:size-11" />
-                            <h1 class="font-heading text-4xl leading-none font-bold tracking-tight sm:text-5xl">Awards</h1>
+                            <h1 class="font-heading text-4xl leading-none font-bold tracking-tight sm:text-5xl">{COPY.page.title}</h1>
                         </div>
                         <AwardIntro subtitle={subtitle} />
                         <div aria-hidden="true" class="mt-3 flex animate-pulse flex-col gap-2.5 motion-reduce:animate-none">
@@ -121,7 +119,7 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
                             {/* A Programme's icon, in violet: amber is for what is current */}
                             <summary class={FOLD_SUMMARY}>
                                 <PhosphorIcon name={TERM_ICONS.programme} weight={termWeight("programme")} class="size-4.5 shrink-0 text-violet-600 dark:text-violet-400" />
-                                Past Programmes
+                                {COPY.page.past_programmes_title}
                                 <PhosphorIcon name="caret-down" weight="bold" class={FOLD_CARET} />
                             </summary>
                             {/* Small cards, as an Award's is where it opens a drawer (sheet/AwardLink.astro), each with its Programme's colour */}

@@ -38,6 +38,7 @@ import {
 import { Terms } from "@/components/glossary/terms"
 import { cn } from "@/lib/utils"
 import { tintOutline } from "@lib/accent-text"
+import { COPY, fill } from "@lib/awards-copy"
 import { awardNameLines } from "@lib/names"
 import { seasonOf, type Season } from "@lib/round-name"
 import { currentTime, formatShortDate, londonDay as dayOf } from "@lib/site-status"
@@ -673,7 +674,7 @@ export function AwardsTimeline({
           <Applications round={round} />
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <SealCheckIcon aria-hidden="true" weight="fill" className="size-4 shrink-0 text-violet-600 dark:text-violet-400" />
-            Every applicant hears back by {formatShortDate(round.stages.result.closes)}
+            {fill(COPY.rounds.decision_text, { date: formatShortDate(round.stages.result.closes) })}
           </span>
           <RoundAwards label={`Awards in the ${roundTitle(round)} Round`} awards={awardList} />
           {otherAwards.length > 0 && (
@@ -849,7 +850,7 @@ export function AwardsTimeline({
                     style={{ height: PINNED_HEIGHT - 1 }}
                     className="flex items-center px-4 font-heading text-[calc(1.25rem-var(--title,0)*0.25rem)] leading-tight font-bold tracking-tight"
                   >
-                    Rounds
+                    {COPY.rounds.title}
                   </span>
                   {/* What goes by under it fades out as it gets there */}
                   <span className="pointer-events-none absolute inset-x-0 top-full h-4 bg-linear-to-b from-(--surface) to-transparent opacity-(--behind,0) group-data-[stage=short]/short:hidden" />

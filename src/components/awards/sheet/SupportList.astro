@@ -4,12 +4,14 @@
 // say, so it is the same for every award with that programme.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { ProgrammeService } from "@data/programmes.ts";
+import { COPY } from "@lib/awards-copy";
 
 interface Props {
     services: ProgrammeService[];
 }
 
 const { services } = Astro.props;
+const { support: TEXT } = COPY;
 ---
 
 <ul class="mt-6 divide-y border-y">
@@ -27,8 +29,8 @@ const { services } = Astro.props;
                     </div>
                     {/* Every service has an end, so one whose length isn't in EmDash yet says so rather than seeming to have none */}
                     <p class="shrink-0 @md:text-right">
-                        <span class="text-xs/4 text-muted-foreground @md:block">{service.duration ? "You will get this for" : "How long you get this"}</span>{" "}
-                        <span class:list={["text-sm/5 @md:mt-0.5 @md:block", service.duration ? "font-bold text-accent-text" : "font-semibold text-muted-foreground"]}>{service.duration || "To be confirmed"}</span>
+                        <span class="text-xs/4 text-muted-foreground @md:block">{service.duration ? TEXT.label : TEXT.unknown_label}</span>{" "}
+                        <span class:list={["text-sm/5 @md:mt-0.5 @md:block", service.duration ? "font-bold text-accent-text" : "font-semibold text-muted-foreground"]}>{service.duration || TEXT.unknown_text}</span>
                     </p>
                 </div>
             </li>

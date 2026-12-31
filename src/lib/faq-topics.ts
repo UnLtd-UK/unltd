@@ -1,5 +1,6 @@
 import slugify from "slugify";
 import type { FaqEntry } from "../data/faq.ts";
+import { COPY } from "./awards-copy.ts";
 
 /**
  * Where a question can be linked to: /awards#faq-<question>. The prefix keeps it from ever clashing with the
@@ -18,12 +19,12 @@ export interface FaqTopic {
 // EmDash FAQs have no topic of their own, so each is placed by the words in its question: the first of these
 // that matches has it. `order` is where the topic comes on the page, which follows someone through applying.
 const TOPICS = [
-  { order: 4, title: "After you apply", icon: "envelope-open", words: /unsuccessful|outcome|feedback|appeal|reapply/i },
-  { order: 3, title: "Getting help", icon: "chats-teardrop", words: /additional needs|barriers|member of staff/i },
-  { order: 2, title: "Your application", icon: "note-pencil", words: /application|online form/i },
-  { order: 1, title: "Who and what we fund", icon: "target", words: /eligible|can i apply|legal structure|years|support from unltd/i },
+  { order: 4, title: COPY.faqs.after_title, icon: "envelope-open", words: /unsuccessful|outcome|feedback|appeal|reapply/i },
+  { order: 3, title: COPY.faqs.help_title, icon: "chats-teardrop", words: /additional needs|barriers|member of staff/i },
+  { order: 2, title: COPY.faqs.application_title, icon: "note-pencil", words: /application|online form/i },
+  { order: 1, title: COPY.faqs.funding_title, icon: "target", words: /eligible|can i apply|legal structure|years|support from unltd/i },
   // A question about anything else still shows
-  { order: 5, title: "Other questions", icon: "question", words: /(?:)/ },
+  { order: 5, title: COPY.faqs.other_title, icon: "question", words: /(?:)/ },
 ];
 
 /** The questions under the topic each is about, without the topics that have none. */

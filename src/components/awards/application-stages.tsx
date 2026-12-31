@@ -11,6 +11,7 @@ import type { Icon } from "@phosphor-icons/react"
 
 import type { RoundPhaseStep } from "@/lib/awards"
 import { Terms } from "@/components/glossary/terms"
+import { COPY } from "@lib/awards-copy"
 import { cn } from "@/lib/utils"
 
 const ITEM_ICONS: Record<string, Icon> = {
@@ -55,7 +56,7 @@ export function StageDetails({ step, className }: { step: RoundPhaseStep; classN
             className="mt-0.5 size-4 shrink-0 text-muted-foreground"
           />
           <div className="flex flex-col">
-            <span className="text-sm font-medium">If unsuccessful</span>
+            <span className="text-sm font-medium">{COPY.round_card.unsuccessful_title}</span>
             <span className="text-xs text-muted-foreground"><Terms>{step.ifUnsuccessful}</Terms></span>
           </div>
         </div>

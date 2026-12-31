@@ -1,4 +1,5 @@
 import type { CssVariables } from "./accent.ts"
+import { COPY } from "./awards-copy.ts"
 import { byRelevance, currentTime, formatShortDate, londonDay, plural, urgencyOf } from "./site-status.ts"
 export { formatShortDate, plural } from "./site-status.ts"
 
@@ -167,75 +168,17 @@ export interface RoundPhaseStep {
   ifUnsuccessful?: string
 }
 
-// The stages every round goes through, in order. This is the same for every round, so it's
-// written here rather than held in the CMS.
+const { round_card: STAGE_COPY } = COPY
+const stepsOf = (stage: RoundPhaseStep["id"]) =>
+  STAGE_COPY.stage_steps.filter((step) => step.stage === stage).map(({ id, title, text }) => ({ id, title, text }))
+
+// The stages every round goes through, in order. This is the same for every round, so its words are
+// with the rest of the page's (data/awards-page.json) rather than in each round.
 export const ROUND_PHASES: RoundPhaseStep[] = [
-  {
-    id: "apply",
-    items: [
-      {
-        id: "eligibility",
-        title: "Check your eligibility",
-        text: "Complete our eligibility checker. It's a required first step before you can apply.",
-      },
-      {
-        id: "submit",
-        title: "Submit your application",
-        text: "Complete all sections of the application form through our portal. We assess applications in Rounds, so submit before the Round closes or capacity is full to be considered.",
-      },
-    ],
-  },
-  {
-    id: "review",
-    items: [
-      {
-        id: "suitability",
-        title: "Suitability check",
-        text: "Your application is reviewed against our eligibility criteria and our three key assessment areas: social impact, inclusion and financial sustainability.",
-      },
-      {
-        id: "assessment",
-        title: "Support Manager assessment",
-        text: "Support Managers discuss your application together. Strong applications are invited to Panel.",
-      },
-    ],
-    ifUnsuccessful:
-      "Receive feedback on the main reason your application was unsuccessful and links to other funding and support available.",
-  },
-  {
-    id: "panel",
-    items: [
-      {
-        id: "meeting",
-        title: "Panel meeting",
-        text: "Discuss your venture with staff and experienced Social Entrepreneurs in a supportive setting.",
-      },
-      {
-        id: "committee",
-        title: "Committee approval",
-        text: "Final recommendations go to our Awards Committee for approval.",
-      },
-    ],
-    ifUnsuccessful:
-      "Receive feedback on your venture highlighting strengths, suggestions for improvement and links to other funding and support available.",
-  },
-  {
-    id: "result",
-    items: [
-      {
-        id: "approval",
-        title: "Award approval",
-        text: "Receive your Award amount, approved budget and details on how to accept our offer.",
-      },
-      {
-        id: "winner",
-        title: "You are an Award winner",
-        text: "Welcome to the community. You get an invitation to our welcome workshop and an introduction to your dedicated Support Manager.",
-      },
-    ],
-    ifUnsuccessful:
-      "Receive our decision and feedback on your venture highlighting strengths, suggestions for improvement and links to other funding and support available.",
-  },
+  { id: "apply", items: stepsOf("apply") },
+  { id: "review", items: stepsOf("review"), ifUnsuccessful: STAGE_COPY.unsuccessful_review_text },
+  { id: "panel", items: stepsOf("panel"), ifUnsuccessful: STAGE_COPY.unsuccessful_panel_text },
+  { id: "result", items: stepsOf("result"), ifUnsuccessful: STAGE_COPY.unsuccessful_result_text },
 ]
 
 export type RoundState = "upcoming" | "open" | "closed"

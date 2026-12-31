@@ -12,10 +12,12 @@ import AwardLink from "@components/awards/sheet/AwardLink.astro";
 import SheetPanel from "@components/awards/sheet/SheetPanel.astro";
 import SupportList from "@components/awards/sheet/SupportList.astro";
 import { TERM_ICONS } from "@lib/term-cards";
-import { CARD_LINK, TEXT_LINK } from "@lib/actions";
+import { CARD_LINK } from "@lib/actions";
+import { COPY, fill } from "@lib/awards-copy";
 import { accentTint } from "@lib/accent";
 import { grantAmount } from "@lib/awards";
 import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
+import { LinkedText } from "@components/awards/linked-text";
 import { SessionCard } from "@components/awards/session-card";
 import type { Award } from "@data/awards";
 import type { Event } from "@data/eventCollections";
@@ -26,6 +28,8 @@ import { statedCriteria } from "@lib/programme-entry";
 import { currentTime, dateParts } from "@lib/site-status";
 import type { PostMention } from "@lib/posts-runtime";
 import { formatShortDate } from "@utils/post-format";
+
+const { programme_drawer: TEXT, information_sessions: SESSIONS, support: SUPPORT } = COPY;
 
 interface Props {
     programme: ProgrammeEntry;
@@ -51,9 +55,6 @@ const criteria = [
     { heading: "Social Entrepreneur", icon: TERM_ICONS["social-entrepreneur"], rows: statedCriteria(programme.entrepreneurCriteria) },
     { heading: "Social Venture", icon: TERM_ICONS["social-venture"], rows: statedCriteria(programme.ventureCriteria) },
 ].filter((group) => group.rows.length > 0);
-
-// A programme lists only the criteria it changes; the grant sets the rest
-const eligibilityNote = "This Programme lists only the criteria it changes. The Grant sets the rest.";
 
 // The tabs are always there, so every programme reads the same, and one that has
 // not been filled in yet says so rather than going missing
@@ -119,11 +120,6 @@ const dates = [
 ].filter((date) => !!date);
 const hasDurations = services.every((service) => service.duration);
 const empty = "text-muted-foreground";
-const comingSoon = {
-    about: "More about this Programme is coming soon.",
-    support: "The support this Programme offers is coming soon.",
-    eligibility: "This Programme doesn't change any of the criteria. The Grant sets them all.",
-};
 ---
 
 <SheetLayout
@@ -162,7 +158,7 @@ const comingSoon = {
         {
             partners.length > 0 && (
                 <div>
-                    <h2 class="text-sm font-semibold text-muted-foreground">Partners and funders</h2>
+                    <h2 class="text-sm font-semibold text-muted-foreground">{TEXT.partners_title}</h2>
                     <ul class="mt-3 flex flex-wrap items-center gap-x-8 gap-y-5">
                         {partners.map((partner) => (
                             <li
@@ -207,15 +203,7 @@ const comingSoon = {
         {
             programme.slug !== FUNDER_PROGRAMME && (
                 <p class="text-sm/6 text-muted-foreground">
-                    Learn more about the{" "}
-                    <a
-                        href={`/awards/programmes/${FUNDER_PROGRAMME}`}
-                        data-programme-sheet={FUNDER_PROGRAMME}
-                        class:list={[TEXT_LINK, "text-foreground"]}
-                    >
-                        Millennium Awards Trust
-                    </a>
-                    , which funds UnLtd.
+                    <LinkedText text={TEXT.funder_text} />
                 </p>
             )
         }
@@ -228,9 +216,9 @@ const comingSoon = {
                 >
                     <PhosphorIcon name="video-camera" weight="fill" class="mt-px shrink-0 text-lg text-highlight" />
                     <span class="flex min-w-0 flex-1 flex-col gap-1">
-                        <span class="text-sm/snug font-semibold">Come to an information session</span>
+                        <span class="text-sm/snug font-semibold">{SESSIONS.link_title}</span>
                         <span class="text-sm/snug text-pretty text-muted-foreground">
-                            Anyone can come
+                            {SESSIONS.link_text}
                             <span class="sr-only">. </span>
                             <span class="block">
                                 {sessions.length > 1 ? "Next one: " : ""}{nextDate.weekday} {nextDate.day} {nextDate.month}, {nextSession.start.local.slice(11, 16)}
@@ -249,7 +237,7 @@ const comingSoon = {
         {
             videos.length > 0 && (
                 <section aria-labelledby="stories-heading" class:list={[content.length > 0 && "mt-12"]}>
-                    <h2 id="stories-heading" class="font-heading text-lg font-bold">Stories from Award winners</h2>
+                    <h2 id="stories-heading" class="font-heading text-lg font-bold">{TEXT.stories_title}</h2>
                     <div class="mt-6 grid gap-6 @2xl:grid-cols-2">
                         {videos.map((video) => (
                             <Video video={video} />
@@ -259,14 +247,14 @@ const comingSoon = {
             )
         }
 
-        {content.length === 0 && videos.length === 0 && <p class={empty}>{comingSoon.about}</p>}
+        {content.length === 0 && videos.length === 0 && <p class={empty}>{TEXT.coming_soon_text}</p>}
     </SheetPanel>
 
     {
         awards.length > 0 && (
             <SheetPanel id="awards">
-                <h2 class="font-heading text-lg font-bold">Awards with this Programme</h2>
-                <p class="mt-1 text-sm/6 text-muted-foreground">Each one comes with the support listed on the Support tab.</p>
+                <h2 class="font-heading text-lg font-bold">{TEXT.awards_title}</h2>
+                <p class="mt-1 text-sm/6 text-muted-foreground">{TEXT.awards_text}</p>
                 <ul class="mt-4 flex flex-col gap-2">
                     {awards.map((award) => (
                         <li class="flex flex-col">
@@ -282,16 +270,15 @@ const comingSoon = {
         {
             services.length > 0 ? (
                 <>
-                    <h2 class="font-heading text-lg font-bold">The support you get</h2>
+                    <h2 class="font-heading text-lg font-bold">{SUPPORT.title}</h2>
                     <p class="mt-1 text-sm/6 text-muted-foreground">
-                        Our support is personalised, ensuring you get practical help to overcome your specific
-                        challenges and to grow efficiently.
-                        {hasDurations && " Each part shows how long you will receive it for."}
+                        {TEXT.support_text}
+                        {hasDurations && ` ${TEXT.support_durations_text}`}
                     </p>
                     <SupportList services={services} />
                 </>
             ) : (
-                <p class={empty}>{comingSoon.support}</p>
+                <p class={empty}>{TEXT.no_support_text}</p>
             )
         }
     </SheetPanel>
@@ -301,13 +288,13 @@ const comingSoon = {
             current={programme.slug}
             columns={withAwards(columns, allAwards, (award) => award.programme.slug)}
             kind="Programme"
-            note={eligibilityNote}
+            note={TEXT.criteria_text}
             empty="Set by the Grant"
         >
             {
                 criteria.length > 0 ? (
                     <>
-                        <p class="mb-5 text-sm/6 text-muted-foreground">{eligibilityNote}</p>
+                        <p class="mb-5 text-sm/6 text-muted-foreground">{TEXT.criteria_text}</p>
                         <div class="flex flex-col gap-5">
                             {criteria.map((group, index) => (
                                 <Criteria id={`criteria-${index}`} heading={group.heading} icon={group.icon} rows={group.rows} />
@@ -315,7 +302,7 @@ const comingSoon = {
                         </div>
                     </>
                 ) : (
-                    <p class={empty}>{comingSoon.eligibility}</p>
+                    <p class={empty}>{TEXT.no_criteria_text}</p>
                 )
             }
         </EligibilityCompare>
@@ -324,9 +311,9 @@ const comingSoon = {
     {
         sessions.length > 0 && (
             <SheetPanel id="sessions">
-                <h2 class="font-heading text-lg font-bold">Information sessions</h2>
+                <h2 class="font-heading text-lg font-bold">{TEXT.sessions_title}</h2>
                 <p class="mt-1 text-sm/6 text-muted-foreground">
-                    Join the UnLtd team to find out more about this Programme and ask your questions.
+                    {TEXT.sessions_text}
                 </p>
                 <ul class="mt-4 flex flex-col gap-3">
                     {sessions.map(({ session, summary }) => (
@@ -342,9 +329,9 @@ const comingSoon = {
     {
         posts.length > 0 && (
             <SheetPanel id="posts">
-                <h2 class="font-heading text-lg font-bold">Mentioned in blog posts</h2>
+                <h2 class="font-heading text-lg font-bold">{TEXT.posts_title}</h2>
                 <p class="mt-1 text-sm/6 text-muted-foreground">
-                    Blog posts that mention the {programmeName(title)}, newest first.
+                    {fill(TEXT.posts_text, { programme: programmeName(title) })}
                 </p>
                 <ul class="mt-6 flex flex-col gap-2">
                     {posts.map((post) => (
@@ -366,7 +353,7 @@ const comingSoon = {
                         </li>
                     ))}
                 </ul>
-                {morePosts && <p class="mt-4 text-sm/6 text-muted-foreground">There are more. <a href="/blog" class:list={[TEXT_LINK, "text-foreground"]}>Browse the blog</a> to find them.</p>}
+                {morePosts && <p class="mt-4 text-sm/6 text-muted-foreground"><LinkedText text={TEXT.more_posts_text} /></p>}
             </SheetPanel>
         )
     }

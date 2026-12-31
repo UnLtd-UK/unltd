@@ -4,6 +4,7 @@ import { CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr/CalendarBlank"
 import { Button } from "@/components/ui/button"
 import { LinkButton } from "./link-button"
 import { eligibilityCheck, getRoundStatus, roundTitle, type AwardRound } from "@/lib/awards"
+import { COPY } from "@lib/awards-copy"
 import { useRounds } from "./rounds-context"
 
 const day = new Intl.DateTimeFormat("en-GB", {
@@ -53,9 +54,9 @@ export function RoundApplyButton({ round }: { round: AwardRound }) {
         className={CHECK_HOVER}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Check your eligibility: ${roundTitle(round)} Round (opens in a new tab)`}
+        aria-label={`${COPY.eligibility_check.button}: ${roundTitle(round)} Round (opens in a new tab)`}
       >
-        Check your eligibility
+        {COPY.eligibility_check.button}
         <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />
       </LinkButton>
     )
@@ -70,9 +71,9 @@ export function RoundApplyButton({ round }: { round: AwardRound }) {
           className={CHECK_HOVER}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`Check your eligibility: ${roundTitle(round)} Round (opens in a new tab). You can't apply until ${weekdayDate(round.opens)}.`}
+          aria-label={`${COPY.eligibility_check.button}: ${roundTitle(round)} Round (opens in a new tab). You can't apply until ${weekdayDate(round.opens)}.`}
         >
-          Check your eligibility
+          {COPY.eligibility_check.button}
           <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />
         </LinkButton>
         <span className="text-xs text-muted-foreground">

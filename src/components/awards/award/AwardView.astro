@@ -20,9 +20,12 @@ import BeforeYouApply from "@components/awards/sheet/BeforeYouApply.astro";
 import AwardPair from "@components/awards/award/AwardPair.astro";
 import RoundLink from "@components/awards/sheet/RoundLink.astro";
 import { getRoundStatus, type AwardRound } from "@lib/awards";
+import { COPY, fill } from "@lib/awards-copy";
 import { awardColumns } from "@lib/criteria-compare";
 import { awardNameLines, programmeName } from "@lib/names";
 import { currentTime } from "@lib/site-status";
+
+const { award_drawer: TEXT, support: SUPPORT } = COPY;
 
 interface Props {
     award: Award;
@@ -63,7 +66,7 @@ const tabs = [
         {
             rounds.length > 0 ? (
                 <section aria-labelledby="award-rounds" class="flex flex-col gap-2">
-                    <h2 id="award-rounds" class="font-heading text-base font-bold">Apply in</h2>
+                    <h2 id="award-rounds" class="font-heading text-base font-bold">{TEXT.rounds_title}</h2>
                     {rounds.map((round) => <RoundLink round={round} />)}
                 </section>
             ) : (
@@ -77,7 +80,7 @@ const tabs = [
             {
                 uses.length > 0 && (
                     <section aria-labelledby="award-usage">
-                        <h2 id="award-usage" class="font-heading text-lg font-bold">What you can use the Grant for</h2>
+                        <h2 id="award-usage" class="font-heading text-lg font-bold">{TEXT.uses_title}</h2>
                         <ul class="mt-3 space-y-2">
                             {uses.map((use) => (
                                 <li class="flex items-start gap-2.5 text-base/6">
@@ -93,16 +96,16 @@ const tabs = [
             {
                 award.programmeServices.length > 0 && (
                     <section aria-labelledby="award-support">
-                        <h2 id="award-support" class="font-heading text-lg font-bold">The support you get</h2>
+                        <h2 id="award-support" class="font-heading text-lg font-bold">{SUPPORT.title}</h2>
                         <p class="mt-1 text-sm/6 text-muted-foreground">
-                            This comes with the {programmeName(award.programme.name)}, alongside your Grant.
+                            {fill(TEXT.support_text, { programme: programmeName(award.programme.name) })}
                         </p>
                         <SupportList services={award.programmeServices} />
                     </section>
                 )
             }
             <BeforeYouApply grantSlug={award.grantSlug} />
-            {uses.length === 0 && award.programmeServices.length === 0 && <p class="text-muted-foreground">More about this Award is coming soon.</p>}
+            {uses.length === 0 && award.programmeServices.length === 0 && <p class="text-muted-foreground">{TEXT.coming_soon_text}</p>}
         </div>
     </SheetPanel>
 
@@ -117,7 +120,7 @@ const tabs = [
                     </div>
                 </EligibilityCompare>
             ) : (
-                <p class="text-muted-foreground">The eligibility criteria for this Award are coming soon.</p>
+                <p class="text-muted-foreground">{TEXT.no_criteria_text}</p>
             )
         }
     </SheetPanel>

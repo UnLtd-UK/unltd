@@ -15,13 +15,15 @@ import {
   type Catalogue,
   type RoundGroup,
 } from "@lib/awards"
-import { JOINED_FIRST, JOINED_LAST, LIFT, TEXT_LINK } from "@lib/actions"
+import { JOINED_FIRST, JOINED_LAST, LIFT } from "@lib/actions"
+import { COPY } from "@lib/awards-copy"
 import { grantName, programmeName } from "@lib/names"
 import type { TermCardData } from "@lib/term-cards"
 import { cn } from "@lib/utils"
 import { AwardIntro, AwardQuestions } from "./award-terms"
 import { HowApplyingWorks } from "./how-applying-works"
 import { AwardsSidebarExtras, type InfoSession } from "./awards-sidebar"
+import { withLinks } from "./linked-text"
 import { weekdayDate } from "./round-apply-button"
 import type { Filter, FilterOption } from "./round-filters"
 import { roundInAddress, roundInHash, type LinkedRound } from "./round-link"
@@ -217,7 +219,7 @@ export default function AwardsPage({
             id="awards-lane"
             className="font-heading text-4xl leading-none font-bold tracking-tight sm:text-5xl"
           >
-            Awards
+            {COPY.page.title}
           </h1>
         </div>
         <AwardIntro subtitle={subtitle} />
@@ -235,11 +237,7 @@ export default function AwardsPage({
       </div>
       {/* Beside the way to start, for anyone wondering whether an Award is for someone like them */}
       <p className="-mt-2 text-sm/relaxed text-pretty text-muted-foreground">
-        We're committed to supporting underrepresented entrepreneurs. Read our{" "}
-        <a href="/equity-commitments" className={cn(TEXT_LINK, "text-foreground")}>
-          equity commitments
-        </a>
-        .
+        {withLinks(COPY.page.equity_text)}
       </p>
       <AwardQuestions cards={cards} />
       <div className="flex flex-col gap-3">

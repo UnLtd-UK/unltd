@@ -3,6 +3,7 @@ import { Terms } from "@/components/glossary/terms"
 
 import EmbedLoader from "@components/EmbedLoader"
 import { LIFT } from "@lib/actions"
+import { COPY } from "@lib/awards-copy"
 import { currentTime } from "@lib/site-status"
 import { cn } from "@lib/utils"
 import { SessionCard, type InfoSession } from "./session-card"
@@ -12,8 +13,6 @@ export type { InfoSession }
 /** The sessions that haven't finished, soonest first. */
 export const upcomingSessions = (sessions: InfoSession[]) =>
   sessions.filter((session) => Date.parse(session.end.utc) > currentTime().getTime())
-
-const VIDEO_ID = "leYUo0Wy5SE"
 
 // What sits beside the awards on the public page: a short video from award winners, and the open
 // information sessions. The other ways to get help are with the page's main actions (ways-to-get-help.tsx).
@@ -37,22 +36,19 @@ function Video() {
   return (
     <section id="our-award-winners" aria-labelledby="awards-video" className="flex flex-col gap-3">
       <h2 id="awards-video" className="font-heading text-lg font-semibold">
-        <Terms>Hear from Award winners</Terms>
+        <Terms>{COPY.video.title}</Terms>
       </h2>
       {/* As wide as the column, always: with a least height alone, the ratio would make it wider than a phone's. What is
           there before the video, until it is allowed, needs that height for its words. */}
       <div className={cn("relative aspect-video w-full overflow-hidden border bg-muted not-has-[iframe]:min-h-52", LIFT)}>
         <EmbedLoader
-          src={`https://www.youtube.com/watch?v=${VIDEO_ID}`}
-          title="UnLtd Awards: how they can help you on your social entrepreneurship journey"
+          src={COPY.video.url}
+          title={COPY.video.video_title}
           className="awards-embed"
         />
       </div>
       <p className="text-sm text-muted-foreground">
-        <Terms>
-          Watch this short video to learn more about how UnLtd Awards can help you on your social
-          entrepreneurship journey.
-        </Terms>
+        <Terms>{COPY.video.text}</Terms>
       </p>
     </section>
   )
@@ -114,12 +110,10 @@ function InfoSessions({ sessions }: { sessions: InfoSession[] }) {
     >
       <div className="flex flex-col gap-1">
         <h2 id="awards-sessions-title" className="font-heading text-lg font-semibold">
-          Information sessions
+          {COPY.information_sessions.title}
         </h2>
         <p className="text-sm text-muted-foreground">
-          <Terms>
-            Come to an open session to find out more about the Awards. Anyone can come.
-          </Terms>
+          <Terms>{COPY.information_sessions.text}</Terms>
         </p>
       </div>
       <ul className="flex flex-col gap-3">
@@ -130,7 +124,7 @@ function InfoSessions({ sessions }: { sessions: InfoSession[] }) {
         ))}
       </ul>
       <p className="text-sm text-muted-foreground">
-        More sessions are coming soon. Check back for dates.
+        {COPY.information_sessions.more_text}
       </p>
     </section>
   )

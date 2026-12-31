@@ -8,10 +8,13 @@ import { MapPinIcon } from "@phosphor-icons/react/dist/ssr/MapPin"
 import { VideoCameraIcon } from "@phosphor-icons/react/dist/ssr/VideoCamera"
 
 import { CARD_LINK, JOINED_BETWEEN, JOINED_FIRST, JOINED_LAST, LIFT } from "@lib/actions"
+import { COPY } from "@lib/awards-copy"
 import { ENQUIRIES_EMAIL } from "@lib/enquiries"
 import { dateParts } from "@lib/site-status"
 import { cn } from "@lib/utils"
 import { upcomingSessions, type InfoSession } from "./awards-sidebar"
+
+const { information_sessions: SESSIONS, speak_to_someone: SPEAK } = COPY
 
 export interface Logo {
   url: string
@@ -57,13 +60,13 @@ export function InformationSessionLink({ sessions }: { sessions: InfoSession[] }
   const date = next && dateParts(next.start.utc)
   return (
     <div className={LIFT}>
-      <Way href="#awards-sessions" icon={VideoCameraIcon} title="Come to an information session" onThisPage>
-        Anyone can come
+      <Way href="#awards-sessions" icon={VideoCameraIcon} title={SESSIONS.link_title} onThisPage>
+        {SESSIONS.link_text}
         <span className="sr-only">. </span>
         <span className="block">
           {date
             ? `Next one: ${date.weekday} ${date.day} ${date.month}, ${next.start.local.slice(11, 16)}`
-            : "New dates are coming soon"}
+            : SESSIONS.no_dates_text}
         </span>
       </Way>
     </div>
@@ -79,30 +82,29 @@ export function SpeakToSomeone({ walesLogo }: { walesLogo: Logo }) {
       className="flex scroll-mt-6 flex-col gap-3 pt-3"
     >
       <h2 id="awards-support" className="font-heading text-lg font-semibold">
-        Speak to someone
+        {SPEAK.title}
       </h2>
       <ul className={cn("flex flex-col", LIFT)}>
         <li>
           <Way
-            href="/resources/additional-support/assistance-for-those-with-additional-support-needs"
+            href={SPEAK.assistance_url}
             icon={ChatsTeardropIcon}
-            title="One to one pre-application assistance"
+            title={SPEAK.assistance_title}
             className={JOINED_FIRST}
           >
-            If you have additional support needs or face barriers to applying
+            {SPEAK.assistance_text}
           </Way>
         </li>
         <li>
           <Way
-            href="/resources/additional-support/assistance-for-those-living-in-wales"
+            href={SPEAK.wales_url}
             icon={MapPinIcon}
-            title="Support if you live in Wales"
+            title={SPEAK.wales_title}
             className={JOINED_BETWEEN}
           >
-            Help to find funding, advice and signposting with Social Business Wales, especially if you're
-            not ready for an UnLtd Award
+            {SPEAK.wales_text}
             <span className="mt-3 flex flex-col items-start gap-1.5 text-xs">
-              Supported by
+              {SPEAK.wales_logo_text}
               <img
                 src={walesLogo.url}
                 alt={walesLogo.alt}
@@ -115,7 +117,7 @@ export function SpeakToSomeone({ walesLogo }: { walesLogo: Logo }) {
           </Way>
         </li>
         <li>
-          <Way href={`mailto:${ENQUIRIES_EMAIL}`} icon={EnvelopeSimpleIcon} title="Ask us a question" className={JOINED_LAST}>
+          <Way href={`mailto:${ENQUIRIES_EMAIL}`} icon={EnvelopeSimpleIcon} title={SPEAK.question_title} className={JOINED_LAST}>
             Email <span className="font-medium break-words text-foreground">{ENQUIRIES_EMAIL}</span>
           </Way>
         </li>

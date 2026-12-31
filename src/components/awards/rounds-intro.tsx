@@ -2,6 +2,7 @@ import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight"
 
 import { Terms } from "@/components/glossary/terms"
 import { ICON_LINK, ICON_LINK_ARROW, ICON_LINK_TEXT } from "@lib/actions"
+import { COPY } from "@lib/awards-copy"
 import { explainTerm } from "@lib/term-cards"
 import { cn } from "@lib/utils"
 
@@ -10,13 +11,10 @@ import { cn } from "@lib/utils"
 export function RoundsIntro() {
   return (
     <div className="flex flex-col items-start gap-1">
-      <h2 className="font-heading text-xl leading-tight font-bold tracking-tight">Rounds</h2>
+      <h2 className="font-heading text-xl leading-tight font-bold tracking-tight">{COPY.rounds.title}</h2>
       {/* Lines of whole pixels, so that the line under the header is as strong in this column as over the axis */}
       <p className="text-sm/5 text-pretty text-muted-foreground">
-        <Terms>
-          You send one application and, if you're successful, we match you to the most appropriate Award. You can
-          only apply for one Round at a time. If a Round reaches capacity, its Application Stage finishes early.
-        </Terms>
+        <Terms>{COPY.rounds.text}</Terms>
       </p>
       <button
         type="button"

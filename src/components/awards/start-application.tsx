@@ -13,6 +13,7 @@ import {
   type AwardRound,
   type RoundGroup,
 } from "@/lib/awards"
+import { COPY } from "@lib/awards-copy"
 import { cn } from "@/lib/utils"
 import { LinkButton } from "./link-button"
 import { CHECK_HOVER, weekdayDate } from "./round-apply-button"
@@ -40,7 +41,7 @@ const STATUS_DOT = {
 function Label({ status }: { status?: RoundsStatus }) {
   return (
     <span className="flex flex-col gap-1">
-      <span className="text-base/snug">Check your eligibility</span>
+      <span className="text-base/snug">{COPY.eligibility_check.button}</span>
       {status && (
         <span className="flex items-start gap-1.5 text-sm/snug font-semibold">
           <span
@@ -94,7 +95,7 @@ export function StartApplication({
     return (
       <Button variant="outline" size="lg" disabled className={cn(BIG, "justify-center", className)}>
         {next && <CalendarBlankIcon aria-hidden="true" data-icon="inline-start" />}
-        {next ? `Check eligibility from ${weekdayDate(next)}` : "No Round is open right now"}
+        {next ? `Check eligibility from ${weekdayDate(next)}` : COPY.eligibility_check.no_round_text}
       </Button>
     )
   }
@@ -135,7 +136,7 @@ export function StartApplication({
           {/* It's drawn outside the page, so it needs the awards' theme to get their amber */}
           <Menu.Popup className="awards-theme flex w-(--anchor-width) max-w-[calc(100vw-2rem)] origin-(--transform-origin) flex-col gap-2 rounded-xl border border-border bg-card p-2.5 text-foreground shadow-xl outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none">
             <p className="px-1 pt-0.5 pb-1 text-xs text-muted-foreground">
-              Choose a Round. You can only apply in one at a time.
+              {COPY.eligibility_check.choose_text}
             </p>
             {choices.map((round) => {
               const { state, days } = getRoundStatus(round)

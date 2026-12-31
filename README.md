@@ -36,6 +36,12 @@ The "Coming up" panel of the status bar at the top of every page ([SiteStatus.as
 
 "How applying works" ([how-applying-works.tsx](src/components/awards/how-applying-works.tsx)) is at the top of the page, joined to "Check your eligibility", which it leads to: five steps from the applicant's side, which explain each key term where it first comes up, so it can be read without knowing any of them. What happens inside each stage is in the answer to "What is a Round?" ([term-card.tsx](src/components/awards/term-card.tsx)), which the guide leads to. What a Round is stays on that card, with a tab under it for each stage. `/awards#how-applying-works` opens it.
 
+### The awards page's words
+
+The headings, descriptions, button text and links on the awards page, and in its dialogs and drawers, that don't come from EmDash are in [awards-page.json](src/data/awards-page.json), so edit them there. It has a group for each part of the page, and each field is text or a list of records of text, with names EmDash allows, so that it can become an EmDash singleton once those are supported. Components take it from `COPY` in [awards-copy.ts](src/lib/awards-copy.ts).
+
+In the texts that already have one, `[words](/address)` is a link, and `{date}`, `{amount}`, `{duration}` and `{programme}` are where something worked out goes. In the lists, leave each `stage` and `id` as it is: they choose the colour, tab and icon. What is worked out (a Round's name, its status, dates and counts) and the names of controls such as "Copy link" are still in the code, and the key terms are in [glossary.json](src/data/glossary.json).
+
 ### Drawers and their links
 
 An award, a grant and a programme each open in a drawer ([Sheet.astro](src/components/awards/sheet/Sheet.astro)) over whatever page the reader is on. It has two views: the narrow one it opens in, and an expanded one, a dialog as wide as the page's content with the page blurred behind it. A phone only has the first.
