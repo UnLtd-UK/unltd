@@ -25,6 +25,7 @@ import {
   type StageId,
 } from "./timeline-stages"
 import { TimelineKey } from "./timeline-key"
+import { AwardGives } from "./award-gives"
 import { CARD_LINK, LIFT } from "@lib/actions"
 import {
   getRoundStatus,
@@ -209,7 +210,7 @@ function RoundAwards({ label, awards, quiet }: { label: string; awards: Award[];
             <span className="flex min-w-0 flex-col gap-0.5 pt-0.5">
               <span className="text-xs leading-snug font-semibold"><AwardName award={award} /></span>
               <span className="text-[11px] text-muted-foreground tabular-nums">
-                {grantAmount(award.minimum, award.maximum)}
+                <AwardGives amount={grantAmount(award.minimum, award.maximum)} services={award.services} />
               </span>
             </span>
           </a>

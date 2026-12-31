@@ -61,7 +61,7 @@ function DottedOutline({ split = false, className }: { split?: boolean; classNam
   return (
     <svg
       aria-hidden="true"
-      className={cn("pointer-events-none absolute inset-0 size-full overflow-visible text-foreground/45", className)}
+      className={cn("pointer-events-none absolute inset-0 size-full overflow-visible text-foreground/30", className)}
     >
       <rect width="100%" height="100%" rx="16" fill="none" {...dots} />
       {split && <line x1="50%" x2="50%" y1="8" y2="100%" {...dots} />}

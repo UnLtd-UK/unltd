@@ -84,7 +84,7 @@ const tabs = [
                         <ul class="mt-4 flex flex-col gap-2">
                             {awards.map((award) => (
                                 <li class="flex flex-col">
-                                    <AwardLink slug={award.slug} name={award.name} grantTitle={award.grantTitle} amount={grantAmount(award.minimum, award.grant)} colour={award.programme.colour} />
+                                    <AwardLink slug={award.slug} name={award.name} grantTitle={award.grantTitle} amount={grantAmount(award.minimum, award.grant)} services={award.programmeServices.length} colour={award.programme.colour} />
                                 </li>
                             ))}
                         </ul>

@@ -65,6 +65,7 @@ const awards = allAwards
             name: award.name,
             grantTitle: award.grantTitle,
             amount: grantAmount(award.minimum, award.grant),
+            services: award.programmeServices.length,
             uses: Object.entries(award.grantUsability ?? {})
                 .filter(([, included]) => included)
                 .map(([label]) => label),

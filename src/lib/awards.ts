@@ -1,5 +1,5 @@
 import type { CssVariables } from "./accent.ts"
-import { byRelevance, currentTime, formatShortDate, londonDay, urgencyOf } from "./site-status.ts"
+import { byRelevance, currentTime, formatShortDate, londonDay, plural, urgencyOf } from "./site-status.ts"
 export { formatShortDate, plural } from "./site-status.ts"
 
 interface Offering {
@@ -17,6 +17,8 @@ export interface Award extends Offering {
   grant: Offering
   minimum: number
   maximum: number
+  /** How many support services its programme gives. 0 when they haven't been listed yet. */
+  services: number
   access?: "open" | "invite-only"
 }
 
@@ -301,3 +303,6 @@ export function grantAmount(minimum: number, maximum: number) {
   if (minimum <= 0) return `Up to ${formatMoney(maximum)}`
   return minimum < maximum ? `${formatMoney(minimum)} to ${formatMoney(maximum)}` : formatMoney(maximum)
 }
+
+/** The other half of an award, counted: "6 support services", or only "support services" while its programme lists none. */
+export const supportServices = (count: number) => (count > 0 ? plural(count, "support service") : "support services")

@@ -4,7 +4,7 @@ import { StateSwatch } from "./state-swatch"
 import { STAGES, STATE_KEY, type Progress, type StageId } from "./timeline-stages"
 
 // The key to what is on a timeline as it stands, the same for the full one and the compact one in the status bar: today,
-// the stages, then how one that is over or still to come is drawn, which uses their colours. Anything with no bar to
+// the stages, then how one that is over or still to come is drawn, whichever it is. Anything with no bar to
 // match is left out, so nobody goes looking for it. One that is under way is simply solid, as its swatch is.
 export function TimelineKey({ bars }: { bars: { id: StageId; progress: Progress }[] }) {
   const stages = (Object.keys(STAGES) as StageId[]).filter((id) => bars.some((bar) => bar.id === id))

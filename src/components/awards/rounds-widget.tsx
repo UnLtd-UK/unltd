@@ -24,6 +24,7 @@ import {
   type StageId,
 } from "./timeline-stages"
 import { TimelineKey } from "./timeline-key"
+import { AwardGives } from "./award-gives"
 import { Applications, RoundStatus } from "./round-facts"
 import { RoundApplyButton } from "./round-apply-button"
 import { RoundsContext } from "./rounds-context"
@@ -68,9 +69,9 @@ function AwardsCount({ awards }: { awards: Award[] }) {
           {awards.map((award) => (
             <li key={award.id} className="flex flex-col">
               <span>{award.name}</span>
-              {award.maximum > 0 && (
-                <span className="text-muted-foreground">{grantAmount(award.minimum, award.maximum)}</span>
-              )}
+              <span className="text-muted-foreground">
+                <AwardGives amount={grantAmount(award.minimum, award.maximum)} services={award.services} />
+              </span>
             </li>
           ))}
         </ul>

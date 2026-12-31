@@ -61,6 +61,7 @@ export function catalogueFromCms(products: Award[], entries: CatalogueRound[]): 
     programme: { id: a.programme.slug, name: a.programme.name, tint: accentTint(a.programme.colour) },
     minimum: a.minimum,
     maximum: a.grant,
+    services: a.programmeServices.length,
   }));
   return { awards, rounds };
 }
