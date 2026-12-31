@@ -8,13 +8,13 @@ const { post } = Astro.props as { post: PostEntry };
 const authors = formatAuthors(post.authors);
 ---
 
-<li class="col-span-1 divide-y divide-gray-200 rounded-lg">
+<li class="col-span-1 divide-y divide-border rounded-lg">
     <a href={`/blog/${post.slug}`}>
         <article
-            class="flex flex-col items-start justify-between transition hover:bg-violet-100 dark:hover:bg-violet-900 hover:outline-violet-200 hover:dark:outline-violet-800 p-6 rounded-2xl"
+            class="flex flex-col items-start justify-between transition hover:bg-muted hover:outline-ring p-6 rounded-2xl"
         >
             <div
-                class="relative w-full h-64 bg-violet-800 rounded-2xl border border-violet-600"
+                class="relative w-full h-64 bg-muted rounded-2xl border border-border"
             >
                 {
                     post.image ? (
@@ -35,7 +35,7 @@ const authors = formatAuthors(post.authors);
                         <div class="flex justify-center items-center h-64">
                             <PhosphorIcon
                                 name="image-broken" weight="fill"
-                                class="text-4xl text-violet-400"
+                                class="text-4xl text-muted-foreground"
                             />
                         </div>
                     )
@@ -45,13 +45,13 @@ const authors = formatAuthors(post.authors);
                 <div class="mt-8 flex items-center gap-x-4 text-xs">
                     <time
                         datetime={post.date}
-                        class="text-violet-600 dark:text-violet-300"
+                        class=" text-muted-foreground"
                     >
                         {formatPostDate(post.date)}
                     </time>
                     {
                         post.tag && (
-                            <span class="relative z-10 rounded-full bg-violet-100 dark:bg-violet-900 px-3 py-1.5 font-medium text-violet-600 dark:text-violet-300">
+                            <span class="relative z-10 rounded-full bg-muted px-3 py-1.5 font-medium text-muted-foreground">
                                 {post.tag.label}
                             </span>
                         )
@@ -60,14 +60,14 @@ const authors = formatAuthors(post.authors);
 
                 <div class="group relative flex flex-col gap-1">
                     <h3
-                        class="mt-3 text-lg font-semibold leading-6 text-violet-700 dark:text-violet-200"
+                        class="mt-3 text-lg font-semibold leading-6 text-body"
                     >
                         <span class="absolute inset-0"></span>
                         {post.title}
                     </h3>
                     {
                         authors && (
-                            <p class="text-xs text-violet-700 dark:text-violet-300">
+                            <p class="text-xs text-muted-foreground">
                                 By {authors}
                             </p>
                         )
@@ -75,7 +75,7 @@ const authors = formatAuthors(post.authors);
                 </div>
                 {
                     post.subtitle && (
-                        <p class="mt-5 text-sm leading-6 text-violet-600 dark:text-violet-300">
+                        <p class="mt-5 text-sm leading-6 text-muted-foreground">
                             {post.subtitle}
                         </p>
                     )

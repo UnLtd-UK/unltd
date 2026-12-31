@@ -20,23 +20,23 @@ interface Props {
 }
 
 const rounds = await resolveRounds(Astro.props.rounds);
-const { currentRound, nextRound, devDateTime } = getRoundData(rounds);
+const { currentRound, nextRound } = getRoundData(rounds);
 const {
     state,
     round: displayRound,
     urgency,
     closedReason,
-} = getRoundStatus({ currentRound, nextRound, devDateTime });
+} = getRoundStatus({ currentRound, nextRound });
 
 // ─── Badge styling ──────────────────────────────────────────────────────
 const badgeClassMap = {
-    opening: "bg-indigo-500/20 text-indigo-400 ring-indigo-500/30",
-    open: "bg-emerald-500/20 text-emerald-400 ring-emerald-500/30",
+    opening: "bg-foreground/10 text-foreground ring-border",
+    open: "bg-emerald-500/20 text-emerald-900 dark:text-emerald-400 ring-emerald-500/30",
     closing:
         urgency === "critical"
-            ? "bg-red-500/20 text-red-400 ring-red-500/30"
-            : "bg-amber-500/20 text-amber-400 ring-amber-500/30",
-    closed: "bg-slate-500/20 text-slate-400 ring-slate-500/30",
+            ? "bg-red-500/20 text-red-700 dark:text-red-300 ring-red-500/30"
+            : "bg-primary/20 text-accent-text ring-highlight/30",
+    closed: "bg-foreground/10 text-muted-foreground ring-border",
 } as const;
 
 const badgeClass = badgeClassMap[state] ?? badgeClassMap.open;

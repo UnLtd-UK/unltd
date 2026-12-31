@@ -75,7 +75,14 @@ pnpm preview
 ```
 
 ### Drafts
-Only `published` content is read at build time. Drafts are previewed in EmDash itself: the blog, pages, resources and contact pages are rendered on demand, so open a draft with EmDash's preview link (see [Pages](#pages) and [Blog posts](#blog-posts)). Content that is built into the static pages (programmes, awards, people and so on) has no preview: it appears after it is published and the site is next deployed.
+Only `published` content is read at build time. Drafts are previewed in EmDash itself: the blog, pages, resources and contact pages are rendered on demand, so open a draft with EmDash's preview link (see [Pages](#pages) and [Blog posts](#blog-posts)). Content that is built into the static pages (people and the round banner, for example) has no preview: it appears after it is published and the site is next deployed.
+
+To see everything in EmDash that is not published yet as if it were, run `pnpm dev:draft`. A branch's preview can do the same: add the branch to the `PREVIEW_DRAFTS` list in [deploy-preview.yml](.github/workflows/deploy-preview.yml) (it is `feature/jan-2027` for now) and push. That preview says it is showing drafts and is not indexed, but it is public on workers.dev, so list a branch only while nothing in EmDash must stay private, and take it off the list before the branch is merged. Only a preview build can show drafts: the production build never does (see [drafts-mode.ts](src/lib/drafts-mode.ts)).
+
+### Pretending it is another date
+To see rounds, countdowns and sessions as they will be, start the dev server with a date: `pnpm dev:draft --date=2027-01-11` (or `pnpm dev`). A date on its own means midday; add a time with `--date=2027-01-11T08:30`. To keep it between restarts, put `DEV_DATETIME=2027-01-11` in `.env` (the flag wins). It is read when the server starts, so restart after changing it. A badge on every page says which date is showing, and the clock stands still at it.
+
+A branch's preview gets its date from `PREVIEW_DATE` in [deploy-preview.yml](.github/workflows/deploy-preview.yml) (`feature/jan-2027` is set to 11 January 2027): push to update it, and remove it before the branch is merged. The production build always has the real date. In code, use `currentTime()` from [site-status.ts](src/lib/site-status.ts), not `new Date()`, for anything that depends on the date.
 
 ## Redirects
 

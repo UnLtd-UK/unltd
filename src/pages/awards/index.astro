@@ -51,22 +51,22 @@ import VideoShowcase from "@components/awards/VideoShowcase.astro";
     <Container>
         <Breadcrumbs breadcrumbs={breadcrumbs} />
     </Container>
-    <Container id="hero" class="bg-violet-975 py-16 mt-8">
+    <Container id="hero" class="bg-background py-16 mt-8">
         <HeroWithChecker />
     </Container>
-    <Container id="our-award-winners" class="bg-violet-900 py-16 mt-8">
+    <Container id="our-award-winners" class="bg-card py-16 mt-8">
         <VideoShowcase />
     </Container>
-    <Container id="our-awards" class="bg-violet-975 py-16 mt-8">
+    <Container id="our-awards" class="bg-background py-16 mt-8">
         <Awards awards={awards} />
     </Container>
-    <Container id="how-applying-works" class="bg-violet-900 py-16 mt-8">
+    <Container id="how-applying-works" class="bg-card py-16 mt-8">
         <div class="flex flex-col gap-8">
             <div class="text-center">
-                <h2 class="text-3xl md:text-4xl font-bold text-violet-100 mb-4">
+                <h2 class="text-3xl md:text-4xl font-bold text-foreground mb-4">
                     How applying works
                 </h2>
-                <p class="text-lg text-violet-300 max-w-2xl mx-auto">
+                <p class="text-lg text-muted-foreground max-w-2xl mx-auto">
                     Our application process has clear stages so you know exactly
                     what to expect at every step.
                 </p>
@@ -75,10 +75,10 @@ import VideoShowcase from "@components/awards/VideoShowcase.astro";
             <RoundTable rounds={rounds} />
         </div>
     </Container>
-    <Container id="apply" class="bg-violet-975 py-16 mt-8 scroll-mt-24">
+    <Container id="apply" class="bg-background py-16 mt-8 scroll-mt-24">
         <EligibilityChecker />
     </Container>
-    <Container id="application-assistance" class="bg-violet-900 py-16 mt-8">
+    <Container id="application-assistance" class="bg-card py-16 mt-8">
         <Sessions faqs={faqs} programmeEvents={programmeEvents} welshGovernmentLogo={welshGovernmentLogo} />
     </Container>
 </Template>

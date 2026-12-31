@@ -5,8 +5,8 @@
  * Rendered at build time — rebuilt every ~2 hours via CI.
  *
  * States:
- * - Closed:  slate — "Award Applications Closed"
- * - Opening: indigo — "Award Applications Opening Soon"
+ * - Closed:  neutral — "Award Applications Closed"
+ * - Opening: neutral — "Award Applications Opening Soon"
  * - Open:    emerald — "Award Applications Open"
  * - Closing: amber/red — "Award Applications Closing Soon"
  */
@@ -32,9 +32,9 @@ const {
 
 const rounds = await resolveRounds(providedRounds);
 
-const { currentRound, nextRound, devDateTime } = getRoundData(rounds);
+const { currentRound, nextRound } = getRoundData(rounds);
 const { state, round: displayRound, urgency } =
-    getRoundStatus({ currentRound, nextRound, devDateTime });
+    getRoundStatus({ currentRound, nextRound });
 
 // Hide only when there's no round data at all
 const hidden = !displayRound;
@@ -44,31 +44,25 @@ const showCapacity =
 // ─── Styling maps ───────────────────────────────────────────────────────
 const styleMap = {
     opening: {
-        bar: "bg-linear-to-r from-indigo-500 to-indigo-400",
-        badge: "bg-indigo-500/20 text-indigo-400 ring-indigo-500/30",
-        // darker shade needed for WCAG AA contrast (4.5:1) with white CTA text
-        cta: "bg-indigo-600 hover:bg-indigo-500 text-white",
+        bar: "bg-input",
+        cta: "bg-primary hover:bg-primary-hover text-primary-foreground",
     },
     open: {
         bar: "bg-linear-to-r from-emerald-500 to-emerald-400",
-        badge: "bg-emerald-500/20 text-emerald-400 ring-emerald-500/30",
+        // a shade dark enough for white words on it (4.5:1)
         cta: "bg-emerald-700 hover:bg-emerald-600 text-white",
     },
     closing: {
         bar: urgency === "critical"
             ? "bg-linear-to-r from-red-500 to-red-400"
-            : "bg-linear-to-r from-amber-500 to-amber-400",
-        badge: urgency === "critical"
-            ? "bg-red-500/20 text-red-400 ring-red-500/30"
-            : "bg-amber-500/20 text-amber-400 ring-amber-500/30",
+            : "bg-primary",
         cta: urgency === "critical"
-            ? "bg-red-600 hover:bg-red-500 text-white"
-            : "bg-amber-700 hover:bg-amber-600 text-white",
+            ? "bg-red-700 hover:bg-red-600 text-white"
+            : "bg-primary hover:bg-primary-hover text-primary-foreground",
     },
     closed: {
-        bar: "bg-linear-to-r from-slate-500 to-slate-400",
-        badge: "bg-slate-500/20 text-slate-400 ring-slate-500/30",
-        cta: "bg-slate-600 hover:bg-slate-500 text-white",
+        bar: "bg-border",
+        cta: "bg-muted hover:bg-border text-foreground",
     },
 } as const;
 
@@ -76,7 +70,7 @@ const s = styleMap[state] ?? styleMap.open;
 ---
 
 {!hidden && (
-    <div class="relative overflow-hidden bg-linear-to-r from-violet-975 via-violet-900 to-violet-975 border-b border-violet-800/50">
+    <div class="relative overflow-hidden bg-card border-b border-border">
         <!-- Status indicator bar -->
         <div class={`absolute top-0 left-0 right-0 h-1 ${s.bar}`} />
 
@@ -86,13 +80,13 @@ const s = styleMap[state] ?? styleMap.open;
                 <div class="flex flex-col gap-2">
                     <div class="flex items-center gap-3">
                         <div class="flex items-center gap-3 flex-wrap">
-                            <h3 class="text-base font-semibold text-white">
+                            <h3 class="text-base font-semibold text-foreground">
                                 Award Applications
                             </h3>
                             <RoundBadge rounds={rounds} />
                         </div>
 
-                        <span class="hidden sm:inline text-violet-500">|</span>
+                        <span class="hidden sm:inline text-muted-foreground">|</span>
                         <RoundSubtitle rounds={rounds} />
                     </div>
                     {showCapacity && displayRound && (
@@ -115,7 +109,7 @@ const s = styleMap[state] ?? styleMap.open;
                     </a>
                     <a
                         href={awardsUrl}
-                        class="hidden lg:inline-flex items-center gap-1.5 text-sm font-medium text-amber-400 hover:text-amber-300 transition-colors"
+                        class="hidden lg:inline-flex items-center gap-1.5 text-sm font-medium text-accent-text hover:underline transition-colors"
                     >
                         View Awards
                         <PhosphorIcon name="arrow-right" weight="bold" class="text-xs" />

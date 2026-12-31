@@ -18,13 +18,13 @@ interface Props {
 }
 
 const rounds = await resolveRounds(Astro.props.rounds);
-const { currentRound, nextRound, devDateTime } = getRoundData(rounds);
+const { currentRound, nextRound } = getRoundData(rounds);
 const {
     state,
     round: displayRound,
     closesCountdown,
     opensCountdown,
-} = getRoundStatus({ currentRound, nextRound, devDateTime });
+} = getRoundStatus({ currentRound, nextRound });
 
 const dayLabel = (n: number) => (n === 1 ? "day" : "days");
 
@@ -64,17 +64,17 @@ const subtitleParts = (() => {
 
 {
     subtitleParts && (
-        <p class="text-sm text-violet-300">
+        <p class="text-sm text-muted-foreground">
             {subtitleParts.text ? (
-                <span class="text-violet-400">{subtitleParts.text}</span>
+                <span class="text-muted-foreground">{subtitleParts.text}</span>
             ) : (
                 <>
                     {subtitleParts.prefix}
-                    <span class="font-medium text-white">
+                    <span class="font-medium text-foreground">
                         {subtitleParts.date}
                     </span>
                     {subtitleParts.suffix && (
-                        <span class="text-violet-400 ml-1">
+                        <span class="text-muted-foreground ml-1">
                             {subtitleParts.suffix}
                         </span>
                     )}
