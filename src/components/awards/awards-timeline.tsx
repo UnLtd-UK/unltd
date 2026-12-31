@@ -35,6 +35,8 @@ import {
 } from "@/lib/awards"
 import { Terms } from "@/components/glossary/terms"
 import { cn } from "@/lib/utils"
+import { tintOutline } from "@lib/accent-text"
+import { awardNameLines } from "@lib/names"
 import { seasonOf, type Season } from "@lib/round-name"
 import { currentTime, formatShortDate, londonDay as dayOf } from "@lib/site-status"
 
@@ -166,7 +168,18 @@ function OutOfView({
   )
 }
 
-// The awards of a round, one under another, each of which opens its own drawer. The medal has the colour of their programme.
+// Its programme on one line and its grant on the next, with a space between for a screen reader
+function AwardName({ award }: { award: Award }) {
+  const [first, second] = awardNameLines(award.name, award.grant.name)
+  return (
+    <>
+      <span className="block">{first}</span> {second && <span className="block">{second}</span>}
+    </>
+  )
+}
+
+// The awards of a round, one under another, each of which opens its own drawer. The medal has the colour of their
+// programme, and so does the outline when one is pointed at.
 // `quiet` ones are those the filters aren't for: they have no fill, and their words are as quiet as the round's details.
 function RoundAwards({ label, awards, quiet }: { label: string; awards: Award[]; quiet?: boolean }) {
   return (
@@ -179,21 +192,22 @@ function RoundAwards({ label, awards, quiet }: { label: string; awards: Award[];
           <a
             href={`/awards/${award.id}`}
             data-award-sheet={award.id}
-            className={cn(CARD_LINK, "flex w-full items-center gap-2.5 py-2 pr-3 pl-2 text-left", quiet && "bg-transparent text-muted-foreground")}
+            style={tintOutline(award.programme.tint) as React.CSSProperties | undefined}
+            className={cn(CARD_LINK, "flex w-full items-start gap-2 px-2.5 py-2 text-left", quiet && "bg-transparent text-muted-foreground")}
           >
             {/* Mixed with the page's colour rather than let the violet of the card through, which would muddy it */}
             <span
               aria-hidden="true"
               style={quiet ? undefined : (award.programme.tint as React.CSSProperties | undefined)}
               className={cn(
-                "flex size-8 shrink-0 items-center justify-center rounded-lg",
+                "flex size-5.5 shrink-0 items-center justify-center rounded-full",
                 quiet ? "bg-foreground/5 text-muted-foreground" : "bg-[color-mix(in_oklab,var(--tint)_35%,var(--background))] text-highlight",
               )}
             >
-              <MedalIcon weight="fill" className="size-4.5" />
+              <MedalIcon weight="fill" className="size-3.5" />
             </span>
-            <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-xs leading-snug font-semibold text-balance">{award.name}</span>
+            <span className="flex min-w-0 flex-col gap-0.5 pt-0.5">
+              <span className="text-xs leading-snug font-semibold"><AwardName award={award} /></span>
               <span className="text-[11px] text-muted-foreground tabular-nums">
                 {grantAmount(award.minimum, award.maximum)}
               </span>

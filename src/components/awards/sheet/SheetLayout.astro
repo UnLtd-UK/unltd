@@ -29,6 +29,8 @@ interface Props {
     kind: "programme" | "grant" | "award";
     slug: string;
     title: string;
+    /** The title in two lines, where it has them, as an award's does. */
+    titleLines?: [string, string];
     subtitle?: string;
     /** What the row of tabs is called to a screen reader. */
     tabsLabel?: string;
@@ -38,7 +40,7 @@ interface Props {
     tabs?: Tab[];
 }
 
-const { kind, slug, title, subtitle, colour, tabsLabel, tabs = [] } = Astro.props;
+const { kind, slug, title, titleLines = [title, ""], subtitle, colour, tabsLabel, tabs = [] } = Astro.props;
 const headingId = `${kind}-title`;
 
 // The tabs are always on one line, which they share equally when their names leave room for that. Where there are
@@ -64,7 +66,7 @@ const theme = kind === "programme" ? cssText(accentTheme(colour)) : undefined;
                     id={headingId}
                     class="font-heading text-3xl/tight font-bold tracking-tight text-balance"
                 >
-                    {title}
+                    <span class="block">{titleLines[0]}</span>{" "}{titleLines[1] && <span class="block">{titleLines[1]}</span>}
                 </h1>
                 {subtitle && <p class="text-base/7 text-muted-foreground">{subtitle}</p>}
             </div>

@@ -19,7 +19,7 @@ import AwardPair from "@components/awards/award/AwardPair.astro";
 import RoundLink from "@components/awards/sheet/RoundLink.astro";
 import { getRoundStatus, type AwardRound } from "@lib/awards";
 import { awardColumns } from "@lib/criteria-compare";
-import { programmeName } from "@lib/names";
+import { awardNameLines, programmeName } from "@lib/names";
 import { currentTime } from "@lib/site-status";
 
 interface Props {
@@ -55,7 +55,7 @@ const tabs = [
 ];
 ---
 
-<SheetLayout kind="award" slug={award.slug} title={award.name} tabsLabel="About this Award" tabs={tabs}>
+<SheetLayout kind="award" slug={award.slug} title={award.name} titleLines={awardNameLines(award.name, award.grantTitle)} tabsLabel="About this Award" tabs={tabs}>
     <Fragment slot="header">
         <AwardPair award={award} />
         {

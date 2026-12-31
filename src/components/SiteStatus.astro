@@ -452,7 +452,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
                             <span class="block text-xs/5 font-semibold text-(--a-text)">${escapeHtml(KIND_LABEL[item.kind])}</span>
                             <span aria-hidden="true" class="text-base text-(--a-text) transition-transform group-hover:translate-x-0.5">${arrow}</span>
                         </span>
-                        <span class="block text-base/6 font-bold text-balance text-foreground">${escapeHtml(item.name)}</span>
+                        <span class="block text-base/6 font-bold text-balance text-foreground">${(item.nameLines ?? [item.name]).filter(Boolean).map((line) => `<span class="block">${escapeHtml(line)}</span>`).join(" ")}</span>
                         ${item.summary ? `<span class="mt-1 line-clamp-2 block text-sm/5 text-body">${escapeHtml(item.summary)}</span>` : ""}
                         ${when ? `<span class="mt-2 flex items-center gap-1.5 text-xs/5 font-semibold text-(--a-text)"><span aria-hidden="true" class="text-sm">${calendar}</span>${escapeHtml(when)}</span>` : ""}
                         ${item.amount ? `<span class="mt-2 block text-lg/6 font-extrabold text-(--a-text)">${escapeHtml(item.amount)}</span>` : ""}

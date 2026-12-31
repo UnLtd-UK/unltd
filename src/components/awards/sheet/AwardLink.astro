@@ -2,36 +2,44 @@
 // An award in a sheet: the card the timeline draws, which opens the award in its place.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import { accentTint, cssText } from "@lib/accent";
+import { tintOutline } from "@lib/accent-text";
 import { CARD_LINK } from "@lib/actions";
+import { awardNameLines } from "@lib/names";
 
 interface Props {
     slug: string;
     name: string;
+    /** The title of its grant, which its name ends with. */
+    grantTitle: string;
     /** What it gives, such as "£500 to £8,000" (see grantAmount). */
     amount: string;
     /** What it can be spent on, such as "Social Venture costs". */
     uses?: string[];
-    /** The name of its programme's colour, for the medal. A programme's own drawer is all in that colour already, so it isn't needed there. */
+    /** The name of its programme's colour, for the medal and the outline. A programme's own drawer is all in that colour already, so it isn't needed there. */
     colour?: string;
 }
 
-const { slug, name, amount, uses = [], colour } = Astro.props;
+const { slug, name, grantTitle, amount, uses = [], colour } = Astro.props;
+const tint = colour !== undefined ? accentTint(colour) : undefined;
+const outline = tintOutline(tint);
+const [first, second] = awardNameLines(name, grantTitle);
 ---
 
 <a
     href={`/awards/${slug}`}
     data-award-sheet={slug}
-    class:list={[CARD_LINK, "flex items-start gap-3 py-3.5 pr-4 pl-3"]}
+    style={outline && cssText(outline)}
+    class:list={[CARD_LINK, "flex items-start gap-3 px-4 py-3.5"]}
 >
     <span
         aria-hidden="true"
-        style={colour !== undefined ? cssText(accentTint(colour)) : undefined}
-        class:list={["flex size-9 shrink-0 items-center justify-center rounded-lg text-xl text-highlight", colour !== undefined ? "bg-[color-mix(in_oklab,var(--tint)_35%,var(--background))]" : "bg-[color-mix(in_oklab,var(--primary)_35%,var(--background))]"]}
+        style={tint && cssText(tint)}
+        class:list={["-ml-0.5 flex size-6.5 shrink-0 items-center justify-center rounded-full text-base text-highlight", tint ? "bg-[color-mix(in_oklab,var(--tint)_35%,var(--background))]" : "bg-[color-mix(in_oklab,var(--primary)_35%,var(--background))]"]}
     >
         <PhosphorIcon name="medal" weight="fill" />
     </span>
     <span class="flex min-w-0 flex-1 flex-col gap-1">
-        <span class="text-base/snug font-semibold text-balance">{name}</span>
+        <span class="text-base/snug font-semibold"><span class="block">{first}</span>{" "}{second && <span class="block">{second}</span>}</span>
         <span class="text-sm text-muted-foreground tabular-nums">{amount}</span>
         {uses.length > 0 && <span class="text-sm text-muted-foreground">Can be used for: {uses.join(", ")}</span>}
     </span>

@@ -30,15 +30,15 @@ const data = JSON.stringify(windows);
     data-closes-at={closesAt}
     data-kind={initial.kind}
     class:list={[
-        "group/apply flex items-center gap-2 text-sm font-semibold text-muted-foreground",
+        "group/apply flex items-baseline gap-2 font-heading text-lg/snug font-bold text-muted-foreground",
         tinted ? "data-[kind=open]:text-accent-text" : "data-[kind=open]:text-emerald-800 dark:data-[kind=open]:text-emerald-300",
     ]}
 >
     <span
         aria-hidden="true"
-        class="size-2 shrink-0 rounded-full bg-muted-foreground/50 group-data-[kind=open]/apply:bg-emerald-500 group-data-[kind=upcoming]/apply:bg-amber-500"
+        class="relative -top-px size-2.5 shrink-0 rounded-full bg-muted-foreground/50 group-data-[kind=open]/apply:bg-emerald-500 group-data-[kind=upcoming]/apply:bg-amber-500"
     ></span>
-    <span data-text>{ended ? "No longer accepting applications" : initial.text}</span>
+    <span data-text class="text-balance">{ended ? "No longer accepting applications" : initial.text}</span>
 </apply-status>
 
 <script>

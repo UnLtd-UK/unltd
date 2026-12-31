@@ -2,7 +2,7 @@ import { addedAt, createEmDashClient, emdashRequest, referenceChildIds } from ".
 import { accentFor } from "../lib/accent.ts";
 import { toGrant } from "../lib/award-entry.ts";
 import { toPartner, type Partner } from "../lib/partners.ts";
-import { awardSummary, grantName, programmeName } from "../lib/names.ts";
+import { awardNameLines, awardSummary, grantName, programmeName } from "../lib/names.ts";
 import { roundName } from "../lib/round-name.ts";
 import { grantAmount, separateEligibility } from "../lib/awards.ts";
 import { catalogueFromCms, type CatalogueRound } from "../lib/awards-from-cms.ts";
@@ -136,6 +136,7 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
         kind: "award" as const,
         id: award.slug,
         name: award.name,
+        nameLines: awardNameLines(award.name, award.grantTitle),
         href: `/awards/${award.slug}`,
         summary: awardSummary(award.grantTitle, award.programme.name),
         amount: grantAmount(award.minimum, award.grant),

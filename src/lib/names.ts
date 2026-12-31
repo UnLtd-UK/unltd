@@ -26,6 +26,15 @@ export function withKind(name: string, kind: Kind): string {
 export const awardName = (grantTitle: string, programmeTitle: string) =>
   withKind(`${programmeTitle} ${grantTitle}`, "award");
 
+/**
+ * An award's name in the two lines it has on a card and above its drawer: the programme's, then the grant's with Award
+ * ("Starting Up Award"). The second is "" for one that isn't named from its grant.
+ */
+export function awardNameLines(name: string, grantTitle: string): [string, string] {
+  const last = withKind(grantTitle, "award");
+  return last && name.endsWith(` ${last}`) ? [name.slice(0, -last.length).trim(), last] : [name, ""];
+}
+
 export const grantName = (title: string) => withKind(title, "grant");
 export const programmeName = (title: string) => withKind(title, "programme");
 

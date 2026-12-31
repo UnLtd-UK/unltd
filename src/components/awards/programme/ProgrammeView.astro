@@ -63,6 +63,7 @@ const awards = allAwards
         return {
             slug: award.slug,
             name: award.name,
+            grantTitle: award.grantTitle,
             amount: grantAmount(award.minimum, award.grant),
             uses: Object.entries(award.grantUsability ?? {})
                 .filter(([, included]) => included)
@@ -108,10 +109,10 @@ const notStarted = startsAt !== null && now < startsAt.getTime();
 const ended = endsAt !== null && now >= endsAt.getTime();
 // Only what is known is said: a programme can be open-ended, or its end not decided yet
 const dates = [
-    startsAt && { label: notStarted ? "Starts" : "Started", value: monthYear(startsAt) },
+    startsAt && { label: notStarted ? "Starts" : "Started", value: monthYear(startsAt), says: false },
     programme.runs.indefinitely
-        ? { label: "Ends", value: "No end date" }
-        : endsAt && { label: ended ? "Ended" : "Ends", value: monthYear(endsAt) },
+        ? { label: "Ends", value: "No end date", says: true }
+        : endsAt && { label: ended ? "Ended" : "Ends", value: monthYear(endsAt), says: false },
 ].filter((date) => !!date);
 const hasDurations = services.every((service) => service.duration);
 const empty = "text-muted-foreground";
@@ -132,35 +133,28 @@ const comingSoon = {
     tabs={tabs}
 >
     <Fragment slot="header">
-        <Availability
-            awardSlugs={awards.map((award) => award.slug)}
-            closesAt={programme.runs.indefinitely ? undefined : (programme.runs.end ?? undefined)}
-            tinted
-        />
-        {
-            dates.length > 0 && (
-                // Two halves of one box in the Programme's colour, with an arrow from the one to the other, or the one there is
-                <dl
-                    aria-label="When this Programme runs"
-                    class:list={["relative grid rounded-xl border-2 border-input bg-card", dates.length > 1 && "grid-cols-2"]}
-                >
-                    {dates.map(({ label, value }, index) => (
-                        <div class:list={["flex flex-col gap-0.5 py-3", index === 0 ? "pr-5 pl-4" : "border-l-2 border-input pr-4 pl-6"]}>
-                            <dt class="text-xs font-medium text-muted-foreground">{label}</dt>
-                            <dd class="font-heading text-base/snug font-bold text-balance">{value}</dd>
-                        </div>
-                    ))}
-                    {dates.length > 1 && (
-                        <span
-                            aria-hidden="true"
-                            class="absolute top-1/2 left-1/2 flex size-7 -translate-1/2 items-center justify-center rounded-full bg-primary text-primary-foreground"
-                        >
-                            <PhosphorIcon name="arrow-right" weight="bold" class="text-sm" />
-                        </span>
-                    )}
-                </dl>
-            )
-        }
+        <div class="flex flex-col gap-1.5">
+            <Availability
+                awardSlugs={awards.map((award) => award.slug)}
+                closesAt={programme.runs.indefinitely ? undefined : (programme.runs.end ?? undefined)}
+                tinted
+            />
+            {
+                dates.length > 0 && (
+                    // Quiet, as whether it can be applied for matters more
+                    <dl aria-label="When this Programme runs" class="flex flex-wrap items-center gap-x-2 text-sm/6 text-muted-foreground">
+                        {dates.map(({ label, value, says }, index) => (
+                            <div class="flex items-center gap-1">
+                                {index > 0 && <PhosphorIcon name="arrow-right" weight="bold" class="mr-1 text-xs text-highlight" />}
+                                {/* "No end date" says what it is */}
+                                <dt class:list={[says && "sr-only"]}>{label}</dt>
+                                <dd class="font-semibold">{value}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                )
+            }
+        </div>
 
         {
             partners.length > 0 && (

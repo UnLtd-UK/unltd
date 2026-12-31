@@ -32,6 +32,8 @@ export interface ShowcaseItem {
   /** Never changes, so it can be remembered in the visitor's browser. */
   id: string;
   name: string;
+  /** The name in the two lines its card has it on, for an award. */
+  nameLines?: [string, string];
   href: string;
   summary: string;
   /** What it gives, for example "£500 to £8,000", or "" when it has no amount. */
