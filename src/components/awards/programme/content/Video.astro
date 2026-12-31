@@ -52,7 +52,7 @@ const thumbnailUrl = video.thumbnail || getYouTubeThumbnail(video.url);
     class="group relative block"
 >
     <div
-        class={`relative aspect-video w-full overflow-hidden rounded-2xl shadow-lg ring-1 ${styles.border || "ring-gray-200"}`}
+        class={`relative aspect-video w-full overflow-hidden rounded-2xl shadow-lg ring-1 ring-border`}
     >
         {
             thumbnailUrl && (
@@ -92,7 +92,7 @@ const thumbnailUrl = video.thumbnail || getYouTubeThumbnail(video.url);
     {
         video.title && (
             <h3
-                class={`mt-4 text-base font-semibold ${styles.text} group-hover:opacity-80 transition`}
+                class="mt-4 text-base font-semibold text-foreground transition group-hover:opacity-80"
             >
                 {video.title}
             </h3>

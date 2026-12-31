@@ -1,11 +1,5 @@
-import {
-  getEmDashCollection,
-  getEmDashEntry,
-  getEmDashReferences,
-  type CacheHint,
-  type EditProxy,
-  type PortableTextBlock,
-} from "emdash";
+import type { CacheHint, EditProxy, PortableTextBlock } from "emdash";
+import { getEmDashCollection, getEmDashEntry, getEmDashReferences } from "./drafts.ts";
 import { calculateReadTime } from "@data/functions/read-time";
 
 // Reads resources straight from EmDash's database in the Worker, so they are
@@ -128,7 +122,7 @@ export async function getResourceGroups(): Promise<{ groups: ResourceGroup[]; ca
       do {
         const page = await getEmDashReferences("groups", entry.id, "resources", { limit: 100, cursor });
         if (page.error) throw page.error;
-        hints.push(page.cacheHint);
+        if (page.cacheHint) hints.push(page.cacheHint);
         for (const link of page.entries) {
           placed.add(link.id);
           const resource = byId.get(link.id);

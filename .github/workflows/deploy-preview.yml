@@ -34,9 +34,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build site
-        run: pnpm run build
-
       - name: Generate worker name from branch
         id: worker-name
         run: |
@@ -47,20 +44,26 @@ jobs:
           echo "name=${WORKER_NAME}" >> $GITHUB_OUTPUT
           echo "Worker name: ${WORKER_NAME}"
 
-      - name: Deploy preview worker
-        run: |
-          pnpm exec wrangler deploy \
-            --config wrangler.jsonc \
-            --name ${{ steps.worker-name.outputs.name }} \
-            --domain ${{ steps.worker-name.outputs.name }}.unltd.org.uk \
-            --compatibility-date 2025-11-17
+      - name: Build and deploy preview worker
+        env:
+          # cloudflare.config.ts names the Worker from this
+          WORKER_NAME: ${{ steps.worker-name.outputs.name }}
+          # Branches whose preview shows the drafts in EmDash (never-published entries), as pnpm dev:draft
+          # does, to see what is due to go live. The preview is public on workers.dev, so list a branch only
+          # while there is nothing in EmDash that must stay private. The preview says it is showing drafts
+          # and is not indexed.
+          PREVIEW_DRAFTS: ${{ contains(fromJSON('["feature/jan-2027"]'), github.ref_name) && '1' || '' }}
+          # The date a branch's preview pretends it is (2027-01-11, or with a time), as pnpm dev --date does,
+          # to see it as it will be then. Empty is the real date.
+          PREVIEW_DATE: ${{ github.ref_name == 'feature/jan-2027' && '2027-01-11' || '' }}
+        run: pnpm exec cf deploy
 
       - name: Comment preview URL
         uses: actions/github-script@v9
         with:
           script: |
             const workerName = '${{ steps.worker-name.outputs.name }}';
-            const previewUrl = `https://${workerName}.unltd.org.uk`;
+            const previewUrl = `https://${workerName}.unltd.workers.dev`;
 
             // Find associated PR
             const { data: prs } = await github.rest.pulls.list({

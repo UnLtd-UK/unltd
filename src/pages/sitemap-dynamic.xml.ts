@@ -41,7 +41,7 @@ export const GET: APIRoute = async ({ site, cache }) => {
     { path: "/resources" },
     // Hidden groups are only reachable by direct link, so they are left out.
     ...groups.filter((group) => !group.hidden).flatMap((group) => group.resources.map((resource) => ({ path: resource.href }))),
-    ...programmeSlugs.map((slug) => ({ path: `/awards/${slug}` })),
+    ...programmeSlugs.map((slug) => ({ path: `/awards/programmes/${slug}` })),
     { path: "/contact" },
     ...emails.map((email) => ({ path: `/contact/${email.slug}` })),
     { path: "/newsletters" },

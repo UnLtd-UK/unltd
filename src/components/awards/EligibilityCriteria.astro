@@ -16,12 +16,12 @@ const { awardKeys, eligibilityData, awardInfo } = buildEligibility(
     <!-- Header -->
     <div class="text-center mb-12">
         <h2
-            class="text-3xl md:text-4xl font-bold text-violet-900 dark:text-violet-100 mb-4"
+            class="text-3xl md:text-4xl font-bold text-foreground mb-4"
         >
             Full Eligibility Criteria
         </h2>
         <p
-            class="text-lg text-violet-700 dark:text-violet-300 max-w-2xl mx-auto"
+            class="text-lg text-muted-foreground max-w-2xl mx-auto"
         >
             Want to check through the eligibility criteria before you begin?
             Here's a detailed breakdown of all eligibility requirements for each
@@ -33,17 +33,17 @@ const { awardKeys, eligibilityData, awardInfo } = buildEligibility(
     <div class="space-y-12 mb-16">
         {
             eligibilityData.map((category, categoryIdx) => (
-                <div class="bg-white rounded-2xl border border-violet-200 overflow-hidden shadow-sm">
-                    <div class="bg-violet-50 border-b border-violet-200 px-6 py-4 flex items-center gap-3">
+                <div class="bg-card rounded-2xl border border-border overflow-hidden shadow-sm">
+                    <div class="bg-muted border-b border-border px-6 py-4 flex items-center gap-3">
                         {category.name === "Social entrepreneur" ? (
                             <PhosphorIcon
                                 name="user" weight="fill"
-                                class="h-5 w-5 text-violet-600"
+                                class="h-5 w-5 text-highlight"
                             />
                         ) : (
                             <PhosphorIcon
                                 name="buildings" weight="fill"
-                                class="h-5 w-5 text-violet-600"
+                                class="h-5 w-5 text-highlight"
                             />
                         )}
                         <h3 class="font-semibold text-foreground">
@@ -54,8 +54,8 @@ const { awardKeys, eligibilityData, awardInfo } = buildEligibility(
                         <div class="overflow-x-auto -mx-4 sm:mx-0">
                             <table class="w-full min-w-200">
                                 <thead>
-                                    <tr class="border-b border-slate-200">
-                                        <th class="text-left py-4 px-4 font-semibold text-slate-900 w-[40%]">
+                                    <tr class="border-b border-border">
+                                        <th class="text-left py-4 px-4 font-semibold text-foreground w-[40%]">
                                             Criteria
                                         </th>
                                         {awardKeys.map((code) => {
@@ -63,7 +63,7 @@ const { awardKeys, eligibilityData, awardInfo } = buildEligibility(
                                             return (
                                                 <th
                                                     data-award={code}
-                                                    class="text-center py-4 px-2 font-medium text-slate-700 text-xs transition-colors duration-300"
+                                                    class="text-center py-4 px-2 font-medium text-body text-xs transition-colors duration-300"
                                                 >
                                                     <span class="block text-xs font-semibold">
                                                         {info?.name}
@@ -79,13 +79,13 @@ const { awardKeys, eligibilityData, awardInfo } = buildEligibility(
                                             return (
                                                 <tr
                                                     class:list={[
-                                                        "border-b border-slate-100",
+                                                        "border-b border-border/60",
                                                         criterionIdx % 2 === 0
-                                                            ? "bg-white"
-                                                            : "bg-slate-50/50",
+                                                            ? "bg-card"
+                                                            : "bg-foreground/3",
                                                     ]}
                                                 >
-                                                    <td class="py-4 px-4 text-sm text-slate-700">
+                                                    <td class="py-4 px-4 text-sm text-body">
                                                         <span class="inline-flex items-start gap-1.5">
                                                             <span>
                                                                 {criterion.name}
@@ -95,7 +95,7 @@ const { awardKeys, eligibilityData, awardInfo } = buildEligibility(
                                                                     href={
                                                                         criterion.learnMoreUrl
                                                                     }
-                                                                    class="shrink-0 text-violet-400 hover:text-violet-600 mt-0.5"
+                                                                    class="shrink-0 text-muted-foreground hover:text-foreground mt-0.5"
                                                                     aria-label={`Learn more about: ${criterion.name}`}
                                                                     title="Learn more"
                                                                 >
@@ -125,7 +125,7 @@ const { awardKeys, eligibilityData, awardInfo } = buildEligibility(
                                                             >
                                                                 {rendered.type ===
                                                                 "null" ? (
-                                                                    <span class="inline-flex items-center gap-1.5 text-slate-600">
+                                                                    <span class="inline-flex items-center gap-1.5 text-muted-foreground">
                                                                         <PhosphorIcon
                                                                             name="minus" weight="bold"
                                                                             class="h-4 w-4"
@@ -136,7 +136,7 @@ const { awardKeys, eligibilityData, awardInfo } = buildEligibility(
                                                                     </span>
                                                                 ) : rendered.type ===
                                                                   "true" ? (
-                                                                    <span class="inline-flex items-center gap-1.5 text-emerald-700">
+                                                                    <span class="inline-flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
                                                                         <PhosphorIcon
                                                                             name="check" weight="bold"
                                                                             class="h-4 w-4"
@@ -147,7 +147,7 @@ const { awardKeys, eligibilityData, awardInfo } = buildEligibility(
                                                                     </span>
                                                                 ) : rendered.type ===
                                                                   "false" ? (
-                                                                    <span class="inline-flex items-center gap-1.5 text-red-600">
+                                                                    <span class="inline-flex items-center gap-1.5 text-red-700 dark:text-red-300">
                                                                         <PhosphorIcon
                                                                             name="x" weight="bold"
                                                                             class="h-4 w-4"
@@ -158,8 +158,8 @@ const { awardKeys, eligibilityData, awardInfo } = buildEligibility(
                                                                     </span>
                                                                 ) : rendered.type ===
                                                                   "array" ? (
-                                                                    <div class="text-xs text-slate-600">
-                                                                        <span class="font-medium text-emerald-700">
+                                                                    <div class="text-xs text-muted-foreground">
+                                                                        <span class="font-medium text-emerald-800 dark:text-emerald-300">
                                                                             {
                                                                                 rendered.count
                                                                             }{" "}
@@ -167,7 +167,7 @@ const { awardKeys, eligibilityData, awardInfo } = buildEligibility(
                                                                         </span>
                                                                     </div>
                                                                 ) : (
-                                                                    <span class="text-xs text-slate-700 font-medium">
+                                                                    <span class="text-xs text-body font-medium">
                                                                         {
                                                                             rendered.text
                                                                         }

@@ -1,6 +1,7 @@
 ---
 import PhosphorIcon from "@components/PhosphorIcon.astro";
-import type { EligibilityCriteria } from "@data/awards";
+import type { AwardEligibility } from "@data/awards";
+import { accentStyle } from "@lib/accent";
 
 interface Programme {
     name: string;
@@ -18,18 +19,20 @@ interface ProgrammeService {
 type GrantUsability = Record<string, boolean>;
 
 interface AwardProps {
-    code: string;
+    slug: string;
+    stage: "starting-up" | "scaling-up";
     name: string;
     description: string;
     grant: number;
     programme: Programme;
     grantUsability: GrantUsability;
     programmeServices: ProgrammeService[];
-    eligibility?: EligibilityCriteria;
+    eligibility?: AwardEligibility;
 }
 
 const {
-    code,
+    slug,
+    stage,
     name,
     description,
     grant,
@@ -39,59 +42,26 @@ const {
     eligibility,
 } = Astro.props as AwardProps;
 
-// Theme tokens for programme colours on different card backgrounds
-const colourThemes = {
-    // Amber on light background (Starting Up cards)
-    "amber-light": {
-        badgeBg: "bg-amber-100 dark:bg-amber-100",
-        badgeText: "text-amber-800 dark:text-amber-800",
-        badgeRing: "ring-1 ring-amber-600/20 dark:ring-amber-600/20",
-        serviceItemText: "text-amber-700 dark:text-amber-700",
-        descriptionText: "text-amber-700 dark:text-amber-700",
-        hoverBg: "hover:bg-amber-50 dark:hover:bg-amber-50",
-    },
-    // Amber on dark background (Scaling Up cards)
-    "amber-dark": {
-        badgeBg: "bg-amber-500/20 dark:bg-amber-500/20",
-        badgeText: "text-amber-400 dark:text-amber-400",
-        badgeRing: "ring-1 ring-amber-400/30 dark:ring-amber-400/30",
-        serviceItemText: "text-amber-400 dark:text-amber-400",
-        descriptionText: "text-amber-400 dark:text-amber-400",
-        hoverBg: "hover:bg-amber-500/10 dark:hover:bg-amber-500/10",
-    },
-    // Purple on light background (Starting Up cards)
-    "purple-light": {
-        badgeBg: "bg-purple-100 dark:bg-purple-100",
-        badgeText: "text-purple-800 dark:text-purple-800",
-        badgeRing: "ring-1 ring-purple-600/20 dark:ring-purple-600/20",
-        serviceItemText: "text-purple-700 dark:text-purple-700",
-        descriptionText: "text-purple-700 dark:text-purple-700",
-        hoverBg: "hover:bg-purple-50 dark:hover:bg-purple-50",
-    },
-    // Purple on dark background (Scaling Up cards)
-    "purple-dark": {
-        badgeBg: "bg-purple-500/20 dark:bg-purple-500/20",
-        badgeText: "text-purple-300 dark:text-purple-300",
-        badgeRing: "ring-1 ring-purple-400/30 dark:ring-purple-400/30",
-        serviceItemText: "text-purple-300 dark:text-purple-300",
-        descriptionText: "text-purple-300 dark:text-purple-300",
-        hoverBg: "hover:bg-purple-500/10 dark:hover:bg-purple-500/10",
-    },
-} as const;
+// Starting Up and Scaling Up awards sit on different surfaces (see cardBg)
+const isStartingUp = stage === "starting-up";
 
-// Determine if this is a Starting Up award (lighter) or Scaling Up award (darker)
-const isStartingUp = code.startsWith("st");
-
-// Select the appropriate theme based on programme colour and card background
 // The heading breaks before the programme name, and keeps anything an editor adds after it.
 const programmeName = programme?.name ?? "";
 const programmeAt = programmeName ? name.indexOf(programmeName) : -1;
 const headingFirst = programmeAt === -1 ? name : name.slice(0, programmeAt).trim();
 const headingSecond = programmeAt === -1 ? "" : name.slice(programmeAt).trim();
 
-const themeKey =
-    `${programme?.colour ?? "amber"}-${isStartingUp ? "light" : "dark"}` as keyof typeof colourThemes;
-const theme = colourThemes[themeKey] ?? colourThemes["amber-light"];
+// The programme's colour on the card. The classes read the --a-<shade> variables set from its "Colour"
+// field, so any colour picked in EmDash works; a programme with no colour uses purple.
+const theme = {
+    badgeBg: "bg-(--a-500)/20",
+    badgeText: "text-(--a-text)",
+    badgeRing: "ring-1 ring-(--a-500)/30",
+    serviceItemText: "text-(--a-text)",
+    descriptionText: "text-(--a-text)",
+    hoverBg: "hover:bg-(--a-500)/10",
+};
+const programmeStyle = accentStyle(programme?.colour || "purple");
 
 const grantFormatted = new Intl.NumberFormat("en-GB", {
     style: "currency",
@@ -102,39 +72,27 @@ const grantFormatted = new Intl.NumberFormat("en-GB", {
 const grantUsabilityEntries = Object.entries(grantUsability ?? {});
 const services = programmeServices ?? [];
 
-// Card background and text classes based on award type
-// Starting Up: Light background for early-stage ventures
-// Scaling Up: Dark background for established ventures
-const cardBg = isStartingUp
-    ? "bg-white dark:bg-white"
-    : "bg-slate-900 dark:bg-slate-900";
-const cardRing = isStartingUp ? "ring-1 ring-black/5" : "ring-1 ring-white/10";
-const cardShadow = isStartingUp
-    ? "shadow-2xl"
-    : "shadow-2xl shadow-violet-500/10";
+// The two kinds of award sit on different surfaces: Starting Up on the card's, Scaling Up on the muted one
+const cardBg = isStartingUp ? "bg-card" : "bg-muted";
+const cardRing = "ring-1 ring-border";
+const cardShadow = "shadow-xl shadow-black/10";
 
-// Text classes for Starting Up (dark text on light bg) vs Scaling Up (light text on dark bg)
-const titleText = isStartingUp ? "text-violet-600" : "text-violet-400";
-const descText = isStartingUp ? "text-gray-600" : "text-gray-400";
-const labelText = isStartingUp ? "text-gray-500" : "text-gray-400";
-const grantText = isStartingUp ? "text-violet-950" : "text-white";
-const headingText = isStartingUp ? "text-gray-900" : "text-gray-100";
-const excludedText = isStartingUp ? "text-red-800" : "text-red-200";
-const includedText = isStartingUp ? "text-emerald-800" : "text-emerald-200";
-const dividerBorder = isStartingUp ? "border-gray-200" : "border-white/10";
+const titleText = "text-muted-foreground";
+const descText = "text-muted-foreground";
+const labelText = "text-muted-foreground";
+const grantText = "text-foreground";
+const headingText = "text-foreground";
+const excludedText = "text-red-700 dark:text-red-200";
+const includedText = "text-emerald-800 dark:text-emerald-200";
+const dividerBorder = "border-border";
 
 // Extract age eligibility for display on the card
-const ageValue = eligibility?.age;
 const ageLabel =
-    typeof ageValue === "string"
-        ? ageValue
-        : Array.isArray(ageValue)
-          ? ageValue.join(", ")
-          : null;
+    eligibility?.entrepreneur.find((criterion) => /^(your )?age$/i.test(criterion.label.trim()))?.requirement || null;
 ---
 
 <div
-    class="-m-2 grid grid-cols-1 rounded-4xl bg-white/2.5 shadow-[inset_0_0_2px_1px_#ffffff4d] ring-1 ring-black/5 max-lg:mx-auto max-lg:w-full max-lg:max-w-md dark:shadow-[inset_0_0_2px_1px_#ffffff32]"
+    class="-m-2 grid grid-cols-1 rounded-4xl bg-foreground/2.5 ring-1 ring-black/5 max-lg:mx-auto max-lg:w-full max-lg:max-w-md dark:ring-white/10"
 >
     <div
         class="grid grid-cols-1 rounded-4xl p-2 py-2 shadow-md shadow-black/5 dark:shadow-none"
@@ -183,7 +141,7 @@ const ageLabel =
                                             <span class="inline-flex h-6 items-center">
                                                 <PhosphorIcon
                                                     name="check-circle" weight="fill"
-                                                    class="h-3.5 w-3.5 text-green-500"
+                                                    class="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"
                                                 />
                                             </span>
                                             <span>{label}</span>
@@ -206,8 +164,9 @@ const ageLabel =
                 <p class:list={["text-xs uppercase", labelText]}>Programme</p>
 
                 <a
-                    href={`/awards/${programme.slug}`}
+                    href={`/awards/programmes/${programme.slug}`}
                     class={`group block mb-4 -mx-2 px-5 py-2 rounded-xl transition-colors ${theme.hoverBg}`}
+                    style={programmeStyle}
                 >
                     <div class="flex items-center gap-2 mt-2">
                         <span
@@ -271,8 +230,7 @@ const ageLabel =
             <div class="p-6 pt-4">
                 <p
                     class:list={[
-                        "text-xs",
-                        isStartingUp ? "text-gray-600" : "text-gray-400",
+                        "text-xs text-muted-foreground",
                     ]}
                 >
                     {
@@ -282,9 +240,7 @@ const ageLabel =
                                 <span
                                     class:list={[
                                         "font-semibold",
-                                        isStartingUp
-                                            ? "text-violet-600"
-                                            : "text-violet-400",
+                                        "text-foreground",
                                     ]}
                                 >
                                     {ageLabel}
@@ -294,12 +250,9 @@ const ageLabel =
                         )
                     }
                     <a
-                        href={`/awards/eligibility-criteria#${code}`}
+                        href={`/awards/eligibility-criteria#${slug}`}
                         class:list={[
-                            "underline transition-colors",
-                            isStartingUp
-                                ? "text-violet-600 hover:text-violet-800"
-                                : "text-violet-400 hover:text-violet-300",
+                            "underline transition-colors text-muted-foreground hover:text-foreground",
                         ]}>View full eligibility criteria</a
                     >
                 </p>

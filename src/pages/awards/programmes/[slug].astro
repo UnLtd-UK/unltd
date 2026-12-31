@@ -1,0 +1,38 @@
+---
+import AcceleratorPage from "@components/accelerators/AcceleratorPage.astro";
+import ProgrammePage from "@components/awards/programme/ProgrammePage.astro";
+import { getAccelerator } from "@lib/accelerators-runtime";
+import { getProgramme } from "@lib/programmes-runtime";
+import { CMS_PAGE_CACHE } from "@lib/route-cache";
+
+// A programme's own address, the one set as the Programmes collection's URL pattern
+// in EmDash. A programme that offers services has a full page; one that doesn't is
+// a single page of its dates, About text and eligibility. Rendered on demand so a
+// new or edited programme, and an EmDash draft preview, show without a rebuild.
+// The short lifetime keeps the application dates (open, closing in N days,
+// closed) of a single page from going stale between edits.
+export const prerender = false;
+const SINGLE_PAGE_CACHE = { maxAge: 120, swr: 600 } as const;
+
+const slug = Astro.params.slug;
+if (!slug) return Astro.rewrite("/404");
+
+const programmeResult = await getProgramme(slug);
+const programme = programmeResult.programme;
+const singleResult = programme ? null : await getAccelerator(slug);
+const accelerator = singleResult?.accelerator ?? null;
+if (!programme && !accelerator) return Astro.rewrite("/404");
+
+if (Astro.cache?.enabled) {
+  // A draft preview or an editor's edit-mode view is for one person, not for the shared cache.
+  const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";
+  const preview = programmeResult.isPreview || singleResult?.isPreview;
+  if (preview || editing) Astro.cache.set(false);
+  else {
+    Astro.cache.set(programme ? programmeResult.cacheHint : singleResult!.cacheHint);
+    Astro.cache.set(programme ? CMS_PAGE_CACHE : SINGLE_PAGE_CACHE);
+  }
+}
+---
+
+{programme ? <ProgrammePage programme={programme} /> : <AcceleratorPage accelerator={accelerator!} />}

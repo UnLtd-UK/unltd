@@ -12,7 +12,7 @@
  */
 
 import { createEmDashClient, referenceChildIds } from '../lib/emdash.ts';
-import { programmes } from './programmes.ts';
+import { programmes, type ProgrammeCriterion } from './programmes.ts';
 import { sortAwards, toAward, toGrant, type AwardGrant } from '../lib/award-entry.ts';
 
 export interface ProgrammeService {
@@ -22,55 +22,48 @@ export interface ProgrammeService {
 
 export interface Programme {
     name: string;
-    code: string;
     slug: string;
     colour: string;
     description: string;
 }
 
-export type EligibilityValue = boolean | string | string[] | null;
-
-export interface EligibilityCriteria {
-    // Social entrepreneur criteria
-    age: EligibilityValue;
-    founder_or_leader: EligibilityValue;
-    living_in_uk: EligibilityValue;
-    reason_for_funding: EligibilityValue;
-    funding_academic_qualifications: EligibilityValue;
-    funding_overseas_travel: EligibilityValue;
-    funding_pay_others_delivery: EligibilityValue;
-    needs_financial_non_financial_support: EligibilityValue;
-    // Social venture criteria
-    social_purpose_driven: EligibilityValue;
-    clear_need_demonstrated: EligibilityValue;
-    benefits_uk_people_places: EligibilityValue;
-    activities_running_4_years: EligibilityValue;
-    lawful_not_discriminatory: EligibilityValue;
-    no_political_religious_campaign: EligibilityValue;
-    more_than_awareness_raising: EligibilityValue;
-    financially_sustainable: EligibilityValue;
-    incorporation_timeframe: EligibilityValue;
-    started_trading: EligibilityValue;
-    sector_classification: EligibilityValue;
-    last_year_turnover: EligibilityValue;
-    earned_18k_traded_income: EligibilityValue;
-    financial_data_projections: EligibilityValue;
-    social_venture_previously: EligibilityValue;
+/**
+ * An award's eligibility. The entrepreneur and venture criteria are the grant's, overridden by the
+ * programme's, overridden by the product's own. The award criteria (such as the Awards someone
+ * has had before) are only ever the product's own.
+ */
+export interface AwardEligibility {
+    entrepreneur: ProgrammeCriterion[];
+    venture: ProgrammeCriterion[];
+    award: ProgrammeCriterion[];
 }
 
 export interface Award {
     /** EmDash product id. */
     id: string;
-    code: string;
+    /** The award's address, from its name, as in /awards/<slug>. */
+    slug: string;
+    /**
+     * Whether the award is shown as a card in the "Our Awards" section of the awards page, and nowhere else:
+     * an unlisted award is still in its programme's and grant's Awards tabs, the comparison, the rounds and
+     * the sitemap, and opens at its own address (/awards/<slug>). Set by "Show on the awards page" in EmDash.
+     */
+    listed: boolean;
+    /** Ticked "Show in site notice": promoted in the status bar on every page. */
+    inNotice: boolean;
     name: string;
+    /** The grant's address, as in /awards/grants/<slug>. */
+    grantSlug: string;
     grantTitle: string;
     grantDescription: string;
     stage: 'starting-up' | 'scaling-up';
+    /** The most the award's grant gives. */
     grant: number;
+    minimum: number;
     programme: Programme;
     grantUsability: Record<string, boolean>;
     programmeServices: ProgrammeService[];
-    eligibility: EligibilityCriteria;
+    eligibility: AwardEligibility;
 }
 
 const PROGRAMME_RELATION = 'products_programmes';
@@ -103,29 +96,8 @@ async function fetchAwards(): Promise<Award[]> {
 export const awards: Award[] = await fetchAwards();
 
 /**
- * Helper to get an award by its code
- */
-export const getAwardByCode = (code: string): Award | undefined => {
-    return awards.find(award => award.code === code);
-};
-
-/**
- * Helper to get multiple awards by codes
- */
-export const getAwardsByCodes = (codes: string[]): Award[] => {
-    return codes.map(code => getAwardByCode(code)).filter((a): a is Award => a !== undefined);
-};
-
-/**
  * Helper to get an award by its name
  */
 export const getAwardByName = (name: string): Award | undefined => {
     return awards.find(award => award.name === name);
-};
-
-/**
- * Helper to get awards by programme code
- */
-export const getAwardsByProgramme = (code: string): Award[] => {
-    return awards.filter(award => award.programme.code === code);
 };

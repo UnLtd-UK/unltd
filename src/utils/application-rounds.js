@@ -3,7 +3,7 @@
  * Processes rounds data (see data/rounds.ts) with date formatting and status calculations
  */
 
-import { getCurrentDate } from '@config/dev.config.js';
+import { currentTime as getCurrentDate } from '@lib/site-status';
 import { parseRoundDate } from '@utils/round-date.js';
 
 /**
@@ -139,15 +139,15 @@ export const getPhaseInfo = (phase, round) => {
             label: 'Upcoming',
             shortLabel: 'Opens Soon',
             description: `Applications open ${formatDate(round.opensDate)}`,
-            badgeClass: 'bg-violet-100 text-violet-700 border-violet-200',
-            indicatorClass: 'bg-violet-400',
+            badgeClass: 'bg-muted text-muted-foreground border-border',
+            indicatorClass: 'bg-input',
             icon: 'ph-fill ph-calendar-dots'
         },
         [RoundPhase.OPEN]: {
             label: 'Open for Applications',
             shortLabel: 'Open',
             description: `Submit before ${formatDate(round.closesDate)}`,
-            badgeClass: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+            badgeClass: 'bg-emerald-500/20 text-emerald-900 border-emerald-500/40 dark:text-emerald-200',
             indicatorClass: 'bg-emerald-500',
             icon: 'ph-fill ph-door-open'
         },
@@ -155,8 +155,8 @@ export const getPhaseInfo = (phase, round) => {
             label: 'Applications Closed',
             shortLabel: 'Closed',
             description: `Assessment begins ${formatDate(round.assessmentStart)}`,
-            badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
-            indicatorClass: 'bg-slate-400',
+            badgeClass: 'bg-muted text-muted-foreground border-border',
+            indicatorClass: 'bg-input',
             icon: 'ph-fill ph-door'
         },
         [RoundPhase.ASSESSMENT]: {
@@ -165,23 +165,23 @@ export const getPhaseInfo = (phase, round) => {
             description: round.interviewStart
                 ? `Interviews from ${formatDate(round.interviewStart)}`
                 : `Results from ${formatDate(round.resultsStart)}`,
-            badgeClass: 'bg-amber-100 text-amber-700 border-amber-200',
-            indicatorClass: 'bg-amber-500',
+            badgeClass: 'bg-primary/20 text-accent-text border-highlight',
+            indicatorClass: 'bg-primary',
             icon: 'ph-fill ph-list-magnifying-glass'
         },
         [RoundPhase.INTERVIEW]: {
             label: 'Interviewing',
             shortLabel: 'Interviews',
             description: `Results from ${formatDate(round.resultsStart)}`,
-            badgeClass: 'bg-yellow-100 text-yellow-700 border-yellow-200',
-            indicatorClass: 'bg-yellow-500',
+            badgeClass: 'bg-primary/20 text-accent-text border-highlight',
+            indicatorClass: 'bg-primary',
             icon: 'ph-fill ph-chats'
         },
         [RoundPhase.AWAITING_RESULTS]: {
             label: 'Awaiting Results',
             shortLabel: 'Pending',
             description: `Results from ${formatDate(round.resultsStart)}`,
-            badgeClass: 'bg-blue-100 text-blue-700 border-blue-200',
+            badgeClass: 'bg-blue-500/20 text-blue-800 border-blue-500/40 dark:text-blue-200',
             indicatorClass: 'bg-blue-500',
             icon: 'ph-fill ph-hourglass-medium'
         },
@@ -189,7 +189,7 @@ export const getPhaseInfo = (phase, round) => {
             label: 'Sending Results',
             shortLabel: 'Results',
             description: `Notifications until ${formatDate(round.resultsEnd)}`,
-            badgeClass: 'bg-purple-100 text-purple-700 border-purple-200',
+            badgeClass: 'bg-purple-500/20 text-purple-800 border-purple-500/40 dark:text-purple-200',
             indicatorClass: 'bg-purple-500',
             icon: 'ph-fill ph-envelope-open'
         },
@@ -197,8 +197,8 @@ export const getPhaseInfo = (phase, round) => {
             label: 'Completed',
             shortLabel: 'Done',
             description: 'This round has finished',
-            badgeClass: 'bg-slate-100 text-slate-500 border-slate-200',
-            indicatorClass: 'bg-slate-300',
+            badgeClass: 'bg-muted text-muted-foreground border-border',
+            indicatorClass: 'bg-input',
             icon: 'ph-fill ph-check-circle'
         }
     };
@@ -300,8 +300,8 @@ export const getCapacityStatus = (percentage) => {
             status: 'full',
             label: 'Round Full',
             description: 'The application portal has closed as we have reached capacity for this round.',
-            badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
-            indicatorClass: 'bg-slate-400',
+            badgeClass: 'bg-muted text-muted-foreground border-border',
+            indicatorClass: 'bg-input',
             urgency: 'none'
         };
     }
@@ -310,7 +310,7 @@ export const getCapacityStatus = (percentage) => {
             status: 'almost-full',
             label: 'Almost Full',
             description: 'Very limited spots remaining. Apply now to be assessed in this round.',
-            badgeClass: 'bg-red-100 text-red-700 border-red-200',
+            badgeClass: 'bg-red-500/20 text-red-800 border-red-500/40 dark:text-red-200',
             indicatorClass: 'bg-red-500',
             urgency: 'high'
         };
@@ -320,8 +320,8 @@ export const getCapacityStatus = (percentage) => {
             status: 'filling-up',
             label: 'Filling Up',
             description: 'Limited spots remaining. Apply soon to secure your place.',
-            badgeClass: 'bg-amber-100 text-amber-700 border-amber-200',
-            indicatorClass: 'bg-amber-500',
+            badgeClass: 'bg-primary/20 text-accent-text border-highlight',
+            indicatorClass: 'bg-primary',
             urgency: 'medium'
         };
     }
@@ -330,8 +330,8 @@ export const getCapacityStatus = (percentage) => {
             status: 'moderate',
             label: 'Moderate Availability',
             description: 'Good availability. Plan your application.',
-            badgeClass: 'bg-yellow-100 text-yellow-700 border-yellow-200',
-            indicatorClass: 'bg-yellow-500',
+            badgeClass: 'bg-primary/20 text-accent-text border-highlight',
+            indicatorClass: 'bg-primary',
             urgency: 'low'
         };
     }
@@ -339,7 +339,7 @@ export const getCapacityStatus = (percentage) => {
         status: 'open',
         label: 'Accepting Applications',
         description: 'Plenty of spots available in this round.',
-        badgeClass: 'bg-emerald-100 text-emerald-700 border-emerald-200',
+        badgeClass: 'bg-emerald-500/20 text-emerald-900 border-emerald-500/40 dark:text-emerald-200',
         indicatorClass: 'bg-emerald-500',
         urgency: 'none'
     };

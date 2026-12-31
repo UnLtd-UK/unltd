@@ -16,11 +16,10 @@ interface Props {
     rounds?: RoundEntry[];
 }
 
-const { allRounds, currentRound, nextRound, devDateTime } = getRoundData(await resolveRounds(Astro.props.rounds));
+const { allRounds, currentRound, nextRound } = getRoundData(await resolveRounds(Astro.props.rounds));
 const { round: displayRound } = getRoundStatus({
     currentRound,
     nextRound,
-    devDateTime,
 });
 
 // ─── Helpers ────────────────────────────────────────────────────────────
@@ -30,24 +29,14 @@ function isAtCapacity(round: ProcessedRound): boolean {
 }
 
 function getStatusBadgeClass(round: ProcessedRound): string {
-    // Shades picked so white badge text keeps 4.5:1 contrast against the violet-950 card at 80% opacity
-    if (round.isUpcoming)
-        return "bg-indigo-500/80 text-white border border-indigo-400/50";
+    if (round.isUpcoming) return "bg-foreground/10 text-foreground border border-border";
     if (round.isOpen && !isAtCapacity(round))
-        return "bg-emerald-600/80 text-white border border-emerald-400/50";
-    if (round.isOpen || round.phase === "closed")
-        return "bg-slate-600/80 text-white border border-slate-500/50";
-    if (round.isInAssessment)
-        return "bg-amber-700/80 text-white border border-amber-400/50";
-    if (round.isInInterview)
-        return "bg-yellow-700/80 text-white border border-yellow-400/50";
-    if (round.phase === "awaiting-results")
-        return "bg-sky-600/80 text-white border border-sky-400/50";
-    if (round.isInResults)
-        return "bg-violet-500/80 text-white border border-violet-400/50";
-    if (round.phase === "completed")
-        return "bg-slate-600/80 text-white border border-slate-500/50";
-    return "bg-slate-500/80 text-white border border-slate-400/50";
+        return "bg-emerald-500/20 text-emerald-900 border border-emerald-500/40 dark:text-emerald-200";
+    if (round.isInAssessment || round.isInInterview)
+        return "bg-primary/20 text-foreground border border-highlight/50";
+    if (round.phase === "awaiting-results" || round.isInResults)
+        return "bg-sky-500/20 text-sky-800 border border-sky-500/40 dark:text-sky-200";
+    return "bg-muted text-muted-foreground border border-border";
 }
 
 function getStatusLabel(round: ProcessedRound): string {
@@ -64,10 +53,10 @@ function getStatusLabel(round: ProcessedRound): string {
 
 function getRowClass(round: ProcessedRound): string {
     if (displayRound && round.id === displayRound.id) {
-        return "bg-violet-800/40 border-l-4 border-l-violet-400";
+        return "bg-muted border-l-4 border-l-highlight";
     }
-    if (round.isOpen) return "bg-emerald-900/20";
-    if (round.isUpcoming) return "bg-indigo-900/10";
+    if (round.isOpen) return "bg-emerald-500/10";
+    if (round.isUpcoming) return "bg-foreground/5";
     // No opacity here: it compounds with the text colours below and drops well below
     // the 4.5:1 contrast threshold. "Complete" status is already conveyed by the badge.
     return "";
@@ -85,11 +74,11 @@ const hasRounds = allRounds && allRounds.length > 0;
 
 {
     hasRounds && (
-        <div class="bg-violet-950 text-white rounded-2xl p-6 md:p-8">
-            <h3 class="text-xl font-bold mb-6 text-violet-100 flex items-center gap-2">
+        <div class="bg-background text-foreground rounded-2xl p-6 md:p-8">
+            <h3 class="text-xl font-bold mb-6 text-foreground flex items-center gap-2">
                 <PhosphorIcon
                     name="calendar-dots" weight="fill"
-                    class="text-violet-300"
+                    class="text-muted-foreground"
                 />
                 Application Rounds
             </h3>
@@ -97,23 +86,23 @@ const hasRounds = allRounds && allRounds.length > 0;
             <div class="overflow-x-auto -mx-2">
                 <table class="w-full text-sm">
                     <thead>
-                        <tr class="border-b border-violet-700/50">
-                            <th class="text-left py-3 px-2 font-semibold text-violet-300 text-xs uppercase tracking-wide">
+                        <tr class="border-b border-border">
+                            <th class="text-left py-3 px-2 font-semibold text-muted-foreground text-xs uppercase tracking-wide">
                                 Status
                             </th>
-                            <th class="text-left py-3 px-2 font-semibold text-violet-300 text-xs uppercase tracking-wide">
+                            <th class="text-left py-3 px-2 font-semibold text-muted-foreground text-xs uppercase tracking-wide">
                                 Apply
                             </th>
-                            <th class="text-left py-3 px-2 font-semibold text-violet-300 text-xs uppercase tracking-wide">
+                            <th class="text-left py-3 px-2 font-semibold text-muted-foreground text-xs uppercase tracking-wide">
                                 Capacity
                             </th>
-                            <th class="text-left py-3 px-2 font-semibold text-violet-300 text-xs uppercase tracking-wide hidden md:table-cell">
+                            <th class="text-left py-3 px-2 font-semibold text-muted-foreground text-xs uppercase tracking-wide hidden md:table-cell">
                                 Application review
                             </th>
-                            <th class="text-left py-3 px-2 font-semibold text-violet-300 text-xs uppercase tracking-wide hidden md:table-cell">
+                            <th class="text-left py-3 px-2 font-semibold text-muted-foreground text-xs uppercase tracking-wide hidden md:table-cell">
                                 Panel &amp; recommendation
                             </th>
-                            <th class="text-left py-3 px-2 font-semibold text-violet-300 text-xs uppercase tracking-wide hidden md:table-cell">
+                            <th class="text-left py-3 px-2 font-semibold text-muted-foreground text-xs uppercase tracking-wide hidden md:table-cell">
                                 Result
                             </th>
                         </tr>
@@ -121,7 +110,7 @@ const hasRounds = allRounds && allRounds.length > 0;
                     <tbody>
                         {allRounds.map((round) => (
                             <tr
-                                class={`border-b border-violet-800/30 ${getRowClass(round)}`}
+                                class={`border-b border-border ${getRowClass(round)}`}
                             >
                                 <td class="py-3 px-2">
                                     <span
@@ -132,14 +121,14 @@ const hasRounds = allRounds && allRounds.length > 0;
                                 </td>
                                 <td class="py-3 px-2">
                                     <span
-                                        class={`font-medium ${round.id === displayRound?.id ? "text-white" : "text-violet-200"}`}
+                                        class={`font-medium ${round.id === displayRound?.id ? "text-foreground" : "text-body"}`}
                                     >
                                         {round.dates.opensShort}{" "}
                                         <span class="text-xs">
                                             {formatHour(round.opensDate)}
                                         </span>
                                     </span>
-                                    <span class="text-violet-300">
+                                    <span class="text-muted-foreground">
                                         {" "}
                                         – {round.dates.closesShort}{" "}
                                         <span class="text-xs">
@@ -155,25 +144,25 @@ const hasRounds = allRounds && allRounds.length > 0;
                                                 hasCapacity={round.hasCapacity}
                                                 variant="table"
                                             />
-                                            <span class="text-xs text-violet-300">
+                                            <span class="text-xs text-muted-foreground">
                                                 {round.applicationCount}/{round.applicationLimit}
                                             </span>
                                         </div>
                                     ) : (
-                                        <span class="text-violet-300">—</span>
+                                        <span class="text-muted-foreground">—</span>
                                     )}
                                 </td>
-                                <td class="py-3 px-2 hidden md:table-cell text-violet-300">
+                                <td class="py-3 px-2 hidden md:table-cell text-muted-foreground">
                                     {round.dates.assessmentStartShort} –{" "}
                                     {round.dates.assessmentEndShort}
                                 </td>
-                                <td class="py-3 px-2 hidden md:table-cell text-violet-300">
+                                <td class="py-3 px-2 hidden md:table-cell text-muted-foreground">
                                     {round.dates.interviewStartShort &&
                                     round.dates.interviewEndShort
                                         ? `${round.dates.interviewStartShort} – ${round.dates.interviewEndShort}`
                                         : "—"}
                                 </td>
-                                <td class="py-3 px-2 hidden md:table-cell text-violet-300">
+                                <td class="py-3 px-2 hidden md:table-cell text-muted-foreground">
                                     {round.dates.resultsStartShort} –{" "}
                                     {round.dates.resultsEndShort}
                                 </td>

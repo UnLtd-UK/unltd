@@ -1,6 +1,5 @@
 ---
 import { Image } from "astro:assets";
-import PhosphorIcon from "@components/PhosphorIcon.astro";
 import type { ProgrammeEntry } from "@data/programmes.ts";
 
 const { programme, styles } = Astro.props as {
@@ -19,7 +18,7 @@ const paragraphs = programme.subtitle
   .filter(Boolean);
 ---
 
-<div class={`relative isolate overflow-hidden ${styles.bg} py-20`}>
+<div class={`relative isolate overflow-hidden ${styles.bg} pt-20 pb-12`}>
   {
     programme.image && (
       <Image
@@ -55,24 +54,15 @@ const paragraphs = programme.subtitle
     >
     </div>
   </div>
-  <div class="mx-auto max-w-7xl px-6 lg:px-8 xl:mb-10">
+  <div class="mx-auto max-w-7xl px-6 lg:px-8">
     <div class="col-span-4 flex flex-col gap-8 lg:flex-row">
-      <div class="flex flex-col gap-16">
+      <div class="flex flex-col gap-8">
         <div class="flex flex-row gap-8 items-center">
           <div class="flex flex-col gap-3">
-            <div class="flex flex-row gap-4">
-              <div
-                class={`flex flex-inline items-center gap-3 pr-3 border-r ${styles.border2} ${styles.text}`}
-              >
-                <PhosphorIcon
-                  name="medal" weight="fill"
-                  class={`text-base ${styles.text2}`}
-                /><span
-                  class={`text-xs tracking-widest uppercase font-bold ${styles.text2}`}
-                  >Award Programme</span
-                >
-              </div>
-            </div>
+            <span
+              class={`text-xs tracking-widest uppercase font-bold ${styles.text2}`}
+              >Award Programme</span
+            >
 
             <h1 class={`text-6xl font-bold ${styles.text} ${styles.font}`}>
               {programme.title}
@@ -97,6 +87,37 @@ const paragraphs = programme.subtitle
           >
             Find out where this funding comes from.
           </a>
+          {
+            programme.partners.length > 0 && (
+              <div class="mt-4 flex flex-col gap-4">
+                <p
+                  class={`text-xs tracking-widest uppercase font-bold ${styles.text2}`}
+                >
+                  In partnership with
+                </p>
+                <ul class="flex flex-wrap items-center gap-x-10 gap-y-6">
+                  {programme.partners.map((partner) => (
+                    <li class="flex items-center">
+                      {partner.logo ? (
+                        <img
+                          src={partner.logo.src}
+                          alt={partner.name}
+                          width={partner.logo.width ?? undefined}
+                          height={partner.logo.height ?? undefined}
+                          loading="lazy"
+                          class="h-10 w-auto max-w-44 object-contain sm:h-12 brightness-0 dark:brightness-100"
+                        />
+                      ) : (
+                        <span class={`text-base font-bold ${styles.text}`}>
+                          {partner.name}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          }
         </div>
       </div>
     </div>

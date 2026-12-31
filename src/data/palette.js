@@ -1,22 +1,24 @@
+// The class names for each brand. UnLtd's come from the site's theme (styles/theme.css), so they follow light and
+// dark by themselves; the programmes have colours of their own.
 const palette = {
     "UnLtd": {
         "font": "font-sans",
-        "bg": "bg-violet-50 dark:bg-violet-950",
-        "bg2": "bg-violet-100 dark:bg-violet-900",
-        "bg3": "bg-violet-300 hover:bg-violet-400 dark:bg-violet-700 dark:hover:bg-violet-600",
-        "text": "text-violet-950 dark:text-violet-50",
-        "text2": "text-violet-800 dark:text-violet-200",
-        "fill": "fill-amber-900 dark:fill-amber-600",
-        "ring": "ring-violet-950/5 dark:ring-violet-50/10",
-        "ring2": "ring-violet-900/5 dark:ring-violet-100/10",
-        "border": "border-violet-400 dark:border-violet-600",
-        "border2": "border-violet-600 dark:border-violet-400",
-        "badge": "bg-amber-400/50 text-amber-600 ring-amber-500/10 dark:bg-amber-600/50 dark:text-amber-200 dark:ring-amber-400/20",
-        "divide": "divide-violet-200 dark:divide-violet-800",
-        "gradient": "from-violet-100 via-violet-100/40 dark:from-violet-900 dark:via-violet-900/40",
-        "gradient2": "from-violet-200 via-violet-50 dark:from-violet-800 dark:via-violet-950",
-        "breadcrumb": "hover:text-violet-900 text-violet-800 dark:hover:text-violet-100 dark:text-violet-200",
-        "hover": "hover:bg-violet-100 dark:hover:bg-violet-900"
+        "bg": "bg-background",
+        "bg2": "bg-muted",
+        "bg3": "bg-secondary hover:bg-border",
+        "text": "text-foreground",
+        "text2": "text-muted-foreground",
+        "fill": "fill-amber-500",
+        "ring": "ring-border",
+        "ring2": "ring-border",
+        "border": "border-border",
+        "border2": "border-input",
+        "badge": "bg-amber-500/20 text-foreground ring-amber-500/40",
+        "divide": "divide-border",
+        "gradient": "from-muted via-muted/40",
+        "gradient2": "from-muted via-background",
+        "breadcrumb": "text-muted-foreground hover:text-foreground",
+        "hover": "hover:bg-muted"
     },
     "Millennium Awards Trust": {
         "font": "font-sans",

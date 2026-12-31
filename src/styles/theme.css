@@ -1,0 +1,189 @@
+/*
+ * The site's colours, in light and dark.
+ *
+ * Everything is violet, with amber as the one accent. Components use the names below (bg-background,
+ * text-muted-foreground, border-border and so on), which change with the theme, so they need no `dark:`
+ * classes for them. The page is violet 50 in light and violet 990 in dark (our own shade, below Tailwind's 950). What sits on it (cards, and
+ * the bands across a page) is `card`, one step in at 100 and 950; `muted`, at 200 and 900, is for small things
+ * on either of them, such as tabs, icon tiles and hovers.
+ *
+ * Only two kinds of colour are not here: what means something (red for urgent, green for open, the stages of
+ * a round), which is paired with `dark:` where it is used, and the programmes, which bring their own (see
+ * lib/accent.ts).
+ *
+ * The `dark` class is on <html>. It is set before the page is drawn by the script in
+ * components/ThemeScript.astro, from what the visitor chose (components/ui/ThemeToggle.jsx) or their system.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Violet 950 is too bright for a dark page, so there is one deeper shade, the one the dark site already used */
+@theme static {
+    --color-violet-990: oklch(17% 0.085 291);
+}
+
+:root {
+    color-scheme: light;
+
+    /* Surfaces */
+    --background: var(--color-violet-50);
+    --card: var(--color-violet-100);
+    --popover: var(--color-violet-100);
+    --muted: var(--color-violet-200);
+    --secondary: var(--color-violet-200);
+
+    /* What can be pressed, and the same pointed at: see lib/actions.ts. Both let what is under them through. */
+    --action: color-mix(in oklab, var(--color-violet-500) 12%, transparent);
+    --action-hover: color-mix(in oklab, var(--color-violet-500) 24%, transparent);
+
+    /* Text, from the strongest to the quietest. All of them pass AA on every surface above. */
+    --foreground: var(--color-violet-950);
+    --body: var(--color-violet-900);
+    /* Violet's own middle shades are vivid enough to pass for links, so the quietest text is a softened 950 */
+    --muted-foreground: color-mix(in oklab, var(--color-violet-950) 75%, var(--color-violet-200));
+
+    /* Lines */
+    --border: var(--color-violet-300);
+    --input: var(--color-violet-400);
+
+    /* The accent. `primary` fills buttons and is the same in both themes. Pointed at, they go lighter, which makes the
+       dark words on them easier to read rather than harder. `highlight` is for icons, rules and underlines. Amber is
+       too light to read as small text on a light page, so `accent-text` is only amber in dark: in light it is the
+       strongest text, and an amber underline or icon marks it. */
+    --primary: var(--color-amber-500);
+    --primary-hover: var(--color-amber-400);
+    --primary-foreground: var(--color-violet-950);
+    --highlight: var(--color-amber-600);
+    --accent-text: var(--color-violet-950);
+    --ring: var(--color-violet-900);
+
+    --destructive: var(--color-red-700);
+
+    /* What the page is seen through behind anything that opens over it (see page-behind): frosted in light, dimmed in dark */
+    --overlay: color-mix(in oklab, var(--color-violet-50) 55%, transparent);
+
+    /* What lifts the main boxes of a page a little off it (shadow-raised): a tight edge, then a wide soft one. It is a deep
+       violet rather than black, which would look grey on a violet page. */
+    --raised: 0 1px 3px color-mix(in oklab, var(--color-violet-950) 8%, transparent), 0 10px 30px -8px color-mix(in oklab, var(--color-violet-950) 20%, transparent);
+    /* The same, pointed at. Only a little more, so that it grows out of the shadow that is there. */
+    --lifted: 0 2px 4px color-mix(in oklab, var(--color-violet-950) 8%, transparent), 0 14px 38px -8px color-mix(in oklab, var(--color-violet-950) 27%, transparent);
+
+    /* How they change from one to the other: slow to start and slow to stop */
+    --lift-ease: cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* EmDash's image, video, embed and gallery captions default to #666 */
+    --emdash-caption-color: var(--muted-foreground);
+}
+
+.dark {
+    color-scheme: dark;
+
+    --background: var(--color-violet-990);
+    --card: var(--color-violet-950);
+    --popover: var(--color-violet-950);
+    --muted: var(--color-violet-900);
+    --secondary: var(--color-violet-900);
+
+    --action: color-mix(in oklab, var(--color-violet-500) 20%, transparent);
+    --action-hover: color-mix(in oklab, var(--color-violet-500) 36%, transparent);
+
+    --foreground: var(--color-violet-50);
+    --body: var(--color-violet-100);
+    --muted-foreground: color-mix(in oklab, var(--color-violet-300), var(--color-violet-200));
+
+    --border: var(--color-violet-800);
+    --input: var(--color-violet-500);
+
+    /* Not all the way to the amber of the outline that goes round it, or that wouldn't show */
+    --primary-hover: color-mix(in oklab, var(--color-amber-500), var(--color-amber-400) 45%);
+    --highlight: var(--color-amber-400);
+    --accent-text: var(--color-amber-400);
+    --ring: var(--color-amber-400);
+
+    --destructive: var(--color-red-300);
+
+    --overlay: color-mix(in oklab, var(--color-violet-990) 65%, transparent);
+
+    /* A shadow hardly shows on a dark page, so there a box is raised by being lighter than the page, with a lighter edge,
+       as it already is. This only deepens the page round it, so it has to be black and stronger than in light. */
+    --raised: 0 1px 2px rgb(0 0 0 / 0.35), 0 12px 32px -8px rgb(0 0 0 / 0.55);
+    --lifted: 0 2px 4px rgb(0 0 0 / 0.4), 0 16px 40px -8px rgb(0 0 0 / 0.75);
+}
+
+@theme inline {
+    --font-heading: var(--font-nunito);
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-body: var(--body);
+    --color-card: var(--card);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--foreground);
+    --color-primary: var(--primary);
+    --color-primary-hover: var(--primary-hover);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-highlight: var(--highlight);
+    --color-accent-text: var(--accent-text);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--foreground);
+    --color-accent: var(--secondary);
+    --color-accent-foreground: var(--foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-overlay: var(--overlay);
+    --color-action: var(--action);
+    --color-action-hover: var(--action-hover);
+    --shadow-raised: var(--raised);
+    --shadow-lifted: var(--lifted);
+    --ease-lift: var(--lift-ease);
+}
+
+/* What a part of the timeline is drawn on (awards/awards-timeline.tsx). It is declared as a colour so that it can fade from one to another. */
+@property --surface {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: transparent;
+}
+
+/* The page behind a drawer, a dialog or the open banner. One look for all of them. */
+@utility page-behind {
+    background-color: var(--overlay);
+    backdrop-filter: blur(6px);
+}
+
+/* The typography plugin's colours, so prose follows the theme without `prose-invert` */
+@layer utilities {
+    .prose {
+        --tw-prose-body: var(--body);
+        --tw-prose-headings: var(--foreground);
+        --tw-prose-lead: var(--body);
+        --tw-prose-links: var(--foreground);
+        --tw-prose-bold: var(--foreground);
+        --tw-prose-counters: var(--muted-foreground);
+        --tw-prose-bullets: var(--muted-foreground);
+        --tw-prose-hr: var(--border);
+        --tw-prose-quotes: var(--foreground);
+        --tw-prose-quote-borders: var(--highlight);
+        --tw-prose-captions: var(--muted-foreground);
+        --tw-prose-kbd: var(--foreground);
+        --tw-prose-code: var(--foreground);
+        --tw-prose-pre-code: var(--color-violet-100);
+        --tw-prose-pre-bg: var(--color-violet-950);
+        --tw-prose-th-borders: var(--input);
+        --tw-prose-td-borders: var(--border);
+
+        /* As TEXT_LINK in lib/actions.ts */
+        :where(a) {
+            font-weight: 700;
+            text-decoration-color: var(--highlight);
+            text-decoration-thickness: 2px;
+            text-underline-offset: 4px;
+            transition: text-decoration-thickness 0.15s;
+        }
+        :where(a:hover) {
+            text-decoration-thickness: 4px;
+        }
+    }
+}

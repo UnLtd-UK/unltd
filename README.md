@@ -44,9 +44,9 @@ EMDASH_TOKEN=your-emdash-api-token
 
 `EMDASH_URL` is required for builds (`astro dev` defaults to the local server). There is a single EmDash instance: CI reads it from the `EMDASH_URL` GitHub repository variable (Settings > Secrets and variables > Actions > Variables), shared by production and every feature/fix preview, so changing instance means changing one variable. Draft content is previewed in EmDash itself.
 
-`astro dev` has no local database: [wrangler.astro.jsonc](wrangler.astro.jsonc) binds the real D1 database and R2 bucket with `"remote": true`, so the dev server (including the blog, which is rendered on demand) shows live content, and edits made in the dev admin change live data. This needs `wrangler login`.
+`astro dev` has no local database: the `development` mode in [cloudflare.config.ts](cloudflare.config.ts) binds the real D1 database and R2 bucket with `dev: { remote: true }`, so the dev server (including the blog, which is rendered on demand) shows live content, and edits made in the dev admin change live data. This needs `pnpm exec cf auth login` once (Wrangler's login isn't shared with `cf`).
 
-Because previews and local dev share the production database, they never run EmDash database migrations: `migrations` in [astro.config.mjs](astro.config.mjs) is `check` in dev, and `EMDASH_MIGRATIONS_MODE` in [wrangler.jsonc](wrangler.jsonc) is `check` for preview Workers and `auto` for production. If a branch upgrades EmDash and the database needs a migration, the preview (or dev server) answers 503 "Database migrations are required" until production is deployed with that EmDash version, which applies it.
+Because previews and local dev share the production database, they never run EmDash database migrations: `migrations` in [astro.config.mjs](astro.config.mjs) is `check` in dev, and `EMDASH_MIGRATIONS_MODE` in [cloudflare.config.ts](cloudflare.config.ts) is `check` for preview Workers and `auto` for production. If a branch upgrades EmDash and the database needs a migration, the preview (or dev server) answers 503 "Database migrations are required" until production is deployed with that EmDash version, which applies it.
 
 Create `EMDASH_TOKEN` as an API token with content read access in the EmDash admin, and add it as the `EMDASH_TOKEN` GitHub Actions secret.
 
@@ -75,7 +75,14 @@ pnpm preview
 ```
 
 ### Drafts
-Only `published` content is read at build time. Drafts are previewed in EmDash itself: the blog, pages, resources and contact pages are rendered on demand, so open a draft with EmDash's preview link (see [Pages](#pages) and [Blog posts](#blog-posts)). Content that is built into the static pages (programmes, awards, people and so on) has no preview: it appears after it is published and the site is next deployed.
+Only `published` content is read at build time. Drafts are previewed in EmDash itself: the blog, pages, resources and contact pages are rendered on demand, so open a draft with EmDash's preview link (see [Pages](#pages) and [Blog posts](#blog-posts)). Content that is built into the static pages (people and the round banner, for example) has no preview: it appears after it is published and the site is next deployed.
+
+To see everything in EmDash that is not published yet as if it were, run `pnpm dev:draft`. A branch's preview can do the same: add the branch to the `PREVIEW_DRAFTS` list in [deploy-preview.yml](.github/workflows/deploy-preview.yml) (it is `feature/jan-2027` for now) and push. That preview says it is showing drafts and is not indexed, but it is public on workers.dev, so list a branch only while nothing in EmDash must stay private, and take it off the list before the branch is merged. Only a preview build can show drafts: the production build never does (see [drafts-mode.ts](src/lib/drafts-mode.ts)).
+
+### Pretending it is another date
+To see rounds, countdowns and sessions as they will be, start the dev server with a date: `pnpm dev:draft --date=2027-01-11` (or `pnpm dev`). A date on its own means midday; add a time with `--date=2027-01-11T08:30`. To keep it between restarts, put `DEV_DATETIME=2027-01-11` in `.env` (the flag wins). It is read when the server starts, so restart after changing it. A badge on every page says which date is showing, and the clock stands still at it.
+
+A branch's preview gets its date from `PREVIEW_DATE` in [deploy-preview.yml](.github/workflows/deploy-preview.yml) (`feature/jan-2027` is set to 11 January 2027): push to update it, and remove it before the branch is merged. The production build always has the real date. In code, use `currentTime()` from [site-status.ts](src/lib/site-status.ts), not `new Date()`, for anything that depends on the date.
 
 ## Redirects
 
@@ -83,7 +90,7 @@ Redirects within the site are managed in the EmDash admin (`/_emdash/admin`, **R
 
 Redirects to other sites can't be managed there (EmDash only accepts site-relative destinations), so those stay in [public/_redirects](public/_redirects).
 
-This relies on `not_found_handling: "none"` in [wrangler.jsonc](wrangler.jsonc) and the catch-all route [src/pages/[...path].astro](src/pages/[...path].astro): together they send paths with no page to the Worker, where EmDash applies the redirect or serves the 404 page.
+This relies on `notFoundHandling: "none"` in [cloudflare.config.ts](cloudflare.config.ts) and the catch-all route [src/pages/[...path].astro](src/pages/[...path].astro): together they send paths with no page to the Worker, where EmDash applies the redirect or serves the 404 page.
 
 ## Pages
 
@@ -110,16 +117,17 @@ Blog posts are managed in the EmDash admin (`/_emdash/admin`), in the **Posts** 
 
 ## Wrangler
 
-### Run with Wrangler (local development with worker)
+### Local development with the Worker runtime
 ```bash
 pnpm dev
 ```
-This runs the Astro dev server with Wrangler integration for local worker development.
+This runs the Astro dev server in Cloudflare's `workerd` runtime, configured by [cloudflare.config.ts](cloudflare.config.ts).
 
 ### Deploy production environment
 ```bash
 pnpm deploy:prod
 ```
+This runs `cf deploy`, which builds the site and deploys it. Sign in first with `pnpm exec cf auth login`, or set `CLOUDFLARE_API_TOKEN`.
 
 ## Git Workflow
 

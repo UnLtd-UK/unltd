@@ -6,6 +6,8 @@ import sitemap from "@astrojs/sitemap";
 import cloudflare from "@astrojs/cloudflare";
 import { cacheCloudflare } from "@astrojs/cloudflare/cache";
 import fs from "node:fs";
+import { parseEnv } from "node:util";
+import { fileURLToPath } from "node:url";
 
 import emdash from "emdash/astro";
 import { d1, r2, sandbox } from "@emdash-cms/cloudflare";
@@ -31,6 +33,28 @@ function readEmdashHost() {
   }
 }
 const emdashHost = readEmdashHost();
+
+// The date the site pretends it is, to see rounds and the like as they will be (see src/lib/site-status.ts).
+// `astro dev` takes it from --date=2027-01-11, or DEV_DATETIME (in the environment or .env); a preview build
+// from PREVIEW_DATE. Nothing else reads any of them, so the production build always has the real date.
+// It is read when the server starts, so restart `astro dev` after changing it.
+function readSiteDate() {
+  let value;
+  if (process.argv.includes("dev")) {
+    value = process.argv.find((arg) => arg.startsWith("--date="))?.slice("--date=".length) ?? process.env.DEV_DATETIME;
+    if (value === undefined && fs.existsSync(".env")) value = parseEnv(fs.readFileSync(".env", "utf8")).DEV_DATETIME;
+  } else if (process.env.WORKER_NAME) {
+    value = process.env.PREVIEW_DATE;
+  }
+  if (!value) return "";
+  // A day on its own means midday, so that whatever opens that morning is open
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00` : value);
+  if (Number.isNaN(date.getTime())) throw new Error(`Not a date: "${value}". Use 2027-01-11 or 2027-01-11T09:30.`);
+  return date.toISOString();
+}
+
+// The "Newsletter sign-up" block of the Broadcasts plugin (src/broadcasts).
+const signUp = fileURLToPath(new URL("./src/broadcasts/sign-up.ts", import.meta.url));
 
 // Prerendered pages render in Node (prerenderEnvironment: "node" below), where
 // the `cloudflare:workers` module EmDash's middleware imports doesn't exist.
@@ -81,19 +105,34 @@ const skipEmdashMiddlewareInPrerender = {
   },
 };
 
+// Works around a bug in Astro 7.5.2: when the dev server restarts itself (Vite's own restart, which the
+// Cloudflare plugin also asks for), the old server's `buildEnd` runs after the new one has loaded the fonts, and
+// clears them. Every font file is then a 404, and later every page is an error ("No data was found for the
+// --font-nunito family"). All `buildEnd` does in dev is that clearing, so it is left out there. Builds need
+// it, as it copies the fonts to the output, and keep it. Try without this after upgrading Astro.
+const keepFontsWhenDevRestarts = {
+  name: "keep-fonts-when-dev-restarts",
+  apply: "serve",
+  configResolved({ plugins }) {
+    const fonts = plugins.find(({ name }) => name === "astro:fonts");
+    if (fonts) delete fonts.buildEnd;
+  },
+};
+
 // https://astro.build/config
 export default defineConfig({
   integrations: [alpinejs(), react(), sitemap({
     customSitemaps: ["https://unltd.org.uk/sitemap-dynamic.xml"],
-    // The icon files (src/pages/ph) are not pages.
-    filter: (page) => !new URL(page).pathname.startsWith("/ph/"),
+    // The icon files (src/pages/ph) are not pages, and the email preview is
+    // only for editors.
+    filter: (page) => !new URL(page).pathname.startsWith("/ph/") && !page.includes("/email-preview"),
   }), emdash({
     database: d1({ binding: "DB" }),
     storage: r2({ binding: "MEDIA" }),
     // Runs registry plugins in isolated Worker Loader sandboxes. Needs the
-    // LOADER worker_loaders binding (Workers paid plan) in wrangler.jsonc.
+    // LOADER binding (Workers paid plan) in cloudflare.config.ts.
     sandboxRunner: sandbox(),
-    // Uses the `EMAIL` send_email binding in wrangler.jsonc. The sender domain
+    // Uses the `EMAIL` send_email binding in cloudflare.config.ts. The sender domain
     // must be onboarded for Cloudflare Email Sending.
     plugins: [
       cloudflareEmail({
@@ -102,7 +141,8 @@ export default defineConfig({
       }),
       formsPlugin({
         optional: { defaultSpamProtection: "turnstile" }
-      })
+      }),
+      { id: "broadcasts-sign-up", version: "1.0.0", format: "native", entrypoint: signUp, componentsEntry: signUp },
     ],
     admin: {
       hiddenNavItems: ["comments", "widgets"],
@@ -113,13 +153,14 @@ export default defineConfig({
     // only on uncached responses, so behind the cache it comes and goes.
     toolbar: "client",
     // Several editors can work on the same entry at once. Needs the
-    // EMDASH_ROOMS Durable Object binding (production only, in wrangler.jsonc);
+    // EMDASH_ROOMS Durable Object binding (development and production, in
+    // cloudflare.config.ts);
     // without it the editor uses single-editor mode with edit locks.
     coEditing: true,
     // Previews and local dev share the production database, so they must not
     // migrate it: "check" serves a 503 instead of running migrations when the
     // database is behind the code. Production applies them ("auto"). The deployed
-    // Workers get their mode from EMDASH_MIGRATIONS_MODE in wrangler.jsonc.
+    // Workers get their mode from EMDASH_MIGRATIONS_MODE in cloudflare.config.ts.
     migrations: { runtime: "auto", dev: "check" },
   })],
   site: 'https://unltd.org.uk',
@@ -127,16 +168,12 @@ export default defineConfig({
   // Output stays fully static by default; @astrojs/cloudflare only adds
   // on-demand rendering capability for routes that opt in via
   // `export const prerender = false` (EmDash's own routes do).
-  // Uses a dedicated local-only Wrangler config (see wrangler.astro.jsonc) so
-  // it doesn't conflict with wrangler.jsonc's `main`, which is owned by the
-  // separate `wrangler pages functions build` step for functions/*.ts.
+  // The Worker (bindings, domains, cron) is configured in cloudflare.config.ts.
   // prerenderEnvironment stays "node" (not the adapter's default "workerd")
   // because existing build-time code (src/lib/generate-application-pdf.ts)
   // uses Node's fs/path APIs, which the workerd sandbox doesn't support.
-  // wrangler.astro.jsonc and wrangler.jsonc both enable nodejs_compat, which
-  // EmDash needs.
+  // cloudflare.config.ts enables nodejs_compat, which EmDash needs.
   adapter: cloudflare({
-    configPath: "./wrangler.astro.jsonc",
     prerenderEnvironment: "node",
   }),
   // Route caching for on-demand pages (the blog and CMS pages). Cloudflare's
@@ -147,7 +184,18 @@ export default defineConfig({
     provider: cacheCloudflare(),
   },
   vite: {
-    plugins: [tailwindcss(), stubCloudflareWorkersInPrerender, skipEmdashMiddlewareInPrerender],
+    // Drafts show only in a preview build (WORKER_NAME is only set for those) that asks for them, never in
+    // the production build: see src/lib/drafts-mode.ts
+    define: {
+      __PREVIEW_DRAFTS__: JSON.stringify(Boolean(process.env.WORKER_NAME) && process.env.PREVIEW_DRAFTS === "1"),
+      __SITE_DATE__: JSON.stringify(readSiteDate()),
+    },
+    plugins: [
+      tailwindcss(),
+      stubCloudflareWorkersInPrerender,
+      skipEmdashMiddlewareInPrerender,
+      keepFontsWhenDevRestarts,
+    ],
     ssr: {
       noExternal: ['react', 'react-dom']
     }

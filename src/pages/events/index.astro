@@ -20,12 +20,12 @@ const breadcrumbs = [
         <div class="py-12 sm:py-12">
             <div class="mx-auto max-w-7xl flex flex-col gap-2">
                 <div class="mx-auto max-w-2xl lg:mx-0">
-                    <h2
-                        class="mt-2 text-4xl font-bold tracking-tight text-violet-200 sm:text-6xl"
+                    <h1
+                        class="mt-2 text-4xl font-bold tracking-tight text-body sm:text-6xl"
                     >
                         Events
-                    </h2>
-                    <p class="mt-6 text-lg leading-8 text-violet-400">
+                    </h1>
+                    <p class="mt-6 text-lg leading-8 text-muted-foreground">
                         Anim aute id magna aliqua ad ad non deserunt sunt. Qui
                         irure qui lorem cupidatat commodo. Elit sunt amet fugiat
                         veniam occaecat fugiat aliqua.
@@ -38,12 +38,12 @@ const breadcrumbs = [
                 collectionsArray.map((collection) => (
                     <a
                         href={`/events/${collection.slug}`}
-                        class="block bg-white border border-gray-200 rounded-lg p-6 hover:-translate-y-1 hover:shadow-lg transition-all duration-200"
+                        class="block bg-card border border-border rounded-lg p-6 hover:-translate-y-1 hover:shadow-lg transition-all duration-200"
                     >
-                        <h2 class="text-xl font-semibold text-amber-700 mb-4">
+                        <h2 class="text-xl font-semibold text-accent-text mb-4">
                             {collection.name}
                         </h2>
-                        <p class="text-gray-600 leading-relaxed">
+                        <p class="text-muted-foreground leading-relaxed">
                             {collection.description}
                         </p>
                     </a>

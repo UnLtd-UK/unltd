@@ -75,7 +75,7 @@ export const home: Home = {
         {
             icon: "ph-medal",
             title: "Business and specialist skills",
-            text: "From marketing to finance, you’ll get the chance to build your business skills thanks to our experts and partners. We run workshops, learning sessions and accelerators to make sure you get the knowledge you need.",
+            text: "From marketing to finance, you’ll get the chance to build your business skills thanks to our experts and partners. We run workshops, learning sessions and programmes to make sure you get the knowledge you need.",
         },
         {
             icon: "ph-magnifying-glass",
