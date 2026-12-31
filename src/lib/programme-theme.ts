@@ -1,4 +1,4 @@
-import type { Accent } from "./accent.ts";
+import { accentVariables, type Accent } from "./accent.ts";
 
 // The classes of a programme's page, built from its "Colour" field. They have the
 // same keys as an entry of data/palette.js, but read the --a-<shade> variables that
@@ -25,8 +25,5 @@ export function programmeTheme(accent: Accent) {
     breadcrumb: "hover:text-(--a-900) text-(--a-800) dark:hover:text-(--a-100) dark:text-(--a-200)",
     hover: "hover:bg-(--a-100) dark:hover:bg-(--a-900)",
   };
-  const style = Object.entries(accent)
-    .map(([shade, colour]) => `--a-${shade}: ${colour}`)
-    .join("; ");
-  return { classes, style };
+  return { classes, style: accentVariables(accent) };
 }

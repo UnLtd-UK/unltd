@@ -223,6 +223,7 @@ export interface Grant {
   entrepreneur_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
   venture_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
   show_in_notice?: boolean;
+  duration?: string;
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
@@ -242,7 +243,6 @@ export interface Programme {
   end_date?: string;
   runs_indefinitely?: boolean;
   show_in_notice?: boolean;
-  show_in_bar?: boolean;
   about?: PortableTextBlock[];
   service_durations?: { "service"?: string | null; "duration"?: string | null }[];
   entrepreneur_criteria?: { "label"?: string | null; "requirement"?: string | null }[];
@@ -370,6 +370,21 @@ export interface SocialEntrepreneur {
   terms?: Record<string, TaxonomyTerm[]>;
 }
 
+export interface Glossary {
+  id: string;
+  slug: string | null;
+  status: string;
+  title: string;
+  plural: string;
+  definition: string;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
 export interface GroupReferences {
   resources: ReferencePage<Resource>;
 }
@@ -441,6 +456,7 @@ declare module "emdash" {
     fields: Field;
     panels: Panel;
     social_entrepreneurs: SocialEntrepreneur;
+    glossary: Glossary;
   }
   interface EmDashCollectionReferences {
     groups: GroupReferences;

@@ -1,6 +1,7 @@
 import type { CacheHint, EditProxy, PortableTextBlock } from "emdash";
 import { getEmDashCollection, getEmDashEntry } from "./drafts.ts";
 import { accentFor, type Accent } from "./accent.ts";
+import { currentTime } from "./site-status.ts";
 import { toPartner, type Partner } from "./partners.ts";
 import { programmeBody, toCriteria } from "./programme-entry.ts";
 import type { ProgrammeCriterion } from "../data/programmes.ts";
@@ -133,7 +134,7 @@ const inDays = (ms: number) => {
 };
 
 /** Where an accelerator's applications stand at `now`, or null when it has no dates. */
-export function applicationWindow(open: string | null, close: string | null, now = new Date()): ApplicationWindow | null {
+export function applicationWindow(open: string | null, close: string | null, now = currentTime()): ApplicationWindow | null {
   const start = open ? new Date(open).getTime() : null;
   const end = close ? new Date(close).getTime() : null;
   const t = now.getTime();

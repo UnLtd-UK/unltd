@@ -68,7 +68,7 @@ const state = `{
     aria-labelledby="accelerator-notice-title"
     class="accelerator-notice fixed inset-x-0 bottom-0 z-40 sm:inset-x-auto sm:bottom-5 sm:left-5 sm:w-104 lg:left-8"
 >
-    <div class="overflow-hidden bg-violet-50 text-violet-950 shadow-2xl shadow-violet-950/50 ring-1 ring-violet-950/10 rounded-t-2xl sm:rounded-2xl">
+    <div class="overflow-hidden bg-popover text-foreground shadow-lifted ring-1 ring-input rounded-t-2xl sm:rounded-2xl">
         <div class="flex items-center justify-between gap-4 py-2 pl-5 pr-2.5">
             <h2 id="accelerator-notice-title" class="text-sm font-bold">
                 New programmes from UnLtd
@@ -76,7 +76,7 @@ const state = `{
             {!isForceVisiblePage && (
                 <button
                     type="button"
-                    class="-my-0.5 flex-none cursor-pointer rounded-full p-1.5 text-violet-800 transition-colors hover:bg-violet-950/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+                    class="-my-0.5 flex-none cursor-pointer rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     @click="dismiss()"
                 >
                     <span class="sr-only">Dismiss programme notice</span>
@@ -84,24 +84,24 @@ const state = `{
                 </button>
             )}
         </div>
-        <ul class="divide-y divide-violet-200 border-t border-violet-200">
+        <ul class="divide-y divide-border border-t border-border">
             <template x-for="a in items" :key="a.id">
                 <li class="relative">
                     <span aria-hidden="true" class="absolute inset-y-0 left-0 w-1.5" :style="{ backgroundColor: a.accent }"></span>
                     <a
                         href="/awards"
                         :href="a.href"
-                        class="group flex items-start gap-3.5 py-3.5 pl-6 pr-4 transition-colors hover:bg-violet-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-violet-700"
+                        class="group flex items-start gap-3.5 py-3.5 pl-6 pr-4 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                     >
                         <span class="min-w-0 flex-auto">
-                            <span class="block text-sm/5 font-bold text-violet-950 group-hover:underline" x-text="a.name"></span>
-                            <span x-show="a.funders" class="block text-xs/5 font-semibold text-violet-700" x-text="'Funded by ' + a.funders"></span>
-                            <span x-show="a.summary" class="mt-1 hidden text-sm/5 text-violet-900 sm:block" x-text="a.summary"></span>
+                            <span class="block text-sm/5 font-bold text-foreground decoration-highlight group-hover:underline" x-text="a.name"></span>
+                            <span x-show="a.funders" class="block text-xs/5 font-semibold text-muted-foreground" x-text="'Funded by ' + a.funders"></span>
+                            <span x-show="a.summary" class="mt-1 hidden text-sm/5 text-body sm:block" x-text="a.summary"></span>
                         </span>
                         <PhosphorIcon
                             name="arrow-right"
                             weight="bold"
-                            class="mt-0.5 text-violet-600 transition-transform group-hover:translate-x-0.5"
+                            class="mt-0.5 text-highlight transition-transform group-hover:translate-x-0.5"
                         />
                     </a>
                 </li>

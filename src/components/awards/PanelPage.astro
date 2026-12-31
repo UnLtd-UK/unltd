@@ -59,24 +59,24 @@ const guests = panel.members.map((member) => ({
         <Breadcrumbs breadcrumbs={breadcrumbs} />
         <div class="flex flex-col gap-12 py-12">
             <div class="flex flex-col gap-4">
-                <h2 class="text-4xl font-bold tracking-tight text-violet-100">
+                <h2 class="text-4xl font-bold tracking-tight text-foreground">
                     Your Award Panel
                 </h2>
-                <p class="text-xl font-bold tracking-tight text-violet-100">
+                <p class="text-xl font-bold tracking-tight text-foreground">
                     {panel.programme} · {date}
                 </p>
-                <p class="text-lg leading-8 text-violet-300">
+                <p class="text-lg leading-8 text-muted-foreground">
                     Hello! We are your panel members; we are looking forward to
                     meeting you and hearing about your social venture.
                 </p>
                 <a
                     href="/resources/panel-meeting-guide"
-                    class="inline-flex w-fit items-center gap-2 text-base font-semibold text-amber-400 transition-colors hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-400"
+                    class="inline-flex w-fit items-center gap-2 text-base font-semibold text-accent-text transition-colors hover:underline decoration-highlight underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
                 >
                     Read the panel meeting guide
                     <PhosphorIcon name="arrow-right" weight="bold" class="text-sm" />
                 </a>
-                <p class="text-xs leading-5 text-violet-300">
+                <p class="text-xs leading-5 text-muted-foreground">
                     UnLtd panels reflect our commitment to inclusion, with over
                     50% of our panel members identifying as Black, Asian or
                     minority ethnic and/or disabled, and at a minimum, one panel
@@ -86,10 +86,10 @@ const guests = panel.members.map((member) => ({
             </div>
             <div class="grid grid-cols-1 gap-x-10 gap-y-12 xl:grid-cols-2 xl:items-start">
                 <div class="flex flex-col gap-6">
-                    <dl class="divide-y divide-violet-700 rounded-2xl bg-violet-900 px-6 py-2 ring-1 ring-violet-700">
+                    <dl class="divide-y divide-border rounded-2xl bg-card px-6 py-2 ring-1 ring-border">
                         {chair && (
                             <div class="py-4">
-                                <dt class="mb-3 text-xs font-medium uppercase tracking-wide text-violet-300">
+                                <dt class="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                                     UnLtd panel chair
                                 </dt>
                                 <dd>
@@ -99,7 +99,7 @@ const guests = panel.members.map((member) => ({
                         )}
                         {colleagues.length > 0 && (
                             <div class="py-4">
-                                <dt class="mb-3 text-xs font-medium uppercase tracking-wide text-violet-300">
+                                <dt class="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                                     UnLtd panel members
                                 </dt>
                                 <dd>
@@ -115,8 +115,8 @@ const guests = panel.members.map((member) => ({
                         )}
                     </dl>
                 </div>
-                <div class="rounded-2xl bg-violet-900 px-6 py-6 ring-1 ring-violet-700">
-                    <h3 class="mb-3 text-xs font-medium uppercase tracking-wide text-violet-300">
+                <div class="rounded-2xl bg-card px-6 py-6 ring-1 ring-border">
+                    <h3 class="mb-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                         Social entrepreneur panel members
                     </h3>
                     <ul class="flex flex-col gap-y-10">

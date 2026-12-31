@@ -10,12 +10,12 @@ import Container from "@components/Container.astro";
 import Logo from "@components/Logo.jsx";
 
 const styles = {
-  fill: "fill-slate-600 dark:fill-slate-400",
+  fill: "fill-muted-foreground",
 };
 ---
 
 <footer
-  class="bg-slate-200 dark:bg-violet-990 py-32"
+  class="border-t border-border bg-card dark:bg-background py-32"
   aria-labelledby="footer-heading"
 >
   <h2 id="footer-heading" class="sr-only">Footer</h2>
@@ -26,11 +26,11 @@ const styles = {
         <div class="flex gap-2">
           <PhosphorIcon
             name="map-pin" weight="fill"
-            class="text-xs text-slate-400 dark:text-slate-600"
+            class="mt-0.5 text-base text-muted-foreground"
           />
           <a href="https://goo.gl/maps/AL5FhXFppVMmZsob6" target="_blank"
             ><address
-              class="text-sm text-slate-600 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300 flex flex-col"
+              class="text-sm text-muted-foreground hover:text-foreground flex flex-col"
             >
               <span>{nav.footer.address.address1}</span>
               <span>{nav.footer.address.address2}</span>
@@ -41,10 +41,10 @@ const styles = {
         <div class="flex gap-2">
           <PhosphorIcon
             name="phone" weight="fill"
-            class="text-xs text-slate-400 dark:text-slate-600"
+            class="mt-0.5 text-base text-muted-foreground"
           />
           <a
-            class="text-sm text-slate-600 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300"
+            class="text-sm text-muted-foreground hover:text-foreground"
             href={`tel:${nav.footer.phone}`}>{nav.footer.phone}</a
           >
         </div>
@@ -53,7 +53,7 @@ const styles = {
             nav.footer.socials.map((social) => (
               <a
                 href={social.link}
-                class="text-slate-400 hover:text-slate-500 dark:text-slate-400 dark:hover:text-slate-300"
+                class="text-muted-foreground hover:text-foreground"
               >
                 <span class="sr-only">{social.name}</span>
                 <PhosphorIcon name={social.icon} class="h-6 w-6" />
@@ -68,12 +68,12 @@ const styles = {
                 <li>
                   <a
                     href={regulator.link}
-                    class="text-sm leading-6 text-slate-900 dark:text-slate-400 dark:hover:text-slate-300"
+                    class="text-sm leading-6 text-body hover:text-foreground"
                   >
                     {regulator.name}
                   </a>
                   <br />
-                  <span class="text-xs text-slate-500 dark:text-slate-400">
+                  <span class="text-xs text-muted-foreground">
                     {regulator.number}
                   </span>
                 </li>
@@ -83,7 +83,7 @@ const styles = {
           <button
             type="button"
             onclick="if (window.zaraz && typeof window.zaraz.showConsentModal === 'function') { window.zaraz.showConsentModal(); } else { console.log('Zaraz API not available'); }"
-            class="cursor-pointer text-sm leading-6 text-slate-900 dark:text-slate-400 dark:hover:text-slate-300 self-start"
+            class="cursor-pointer text-sm leading-6 text-body hover:text-foreground self-start"
           >
             Consent Banner Settings
           </button>
@@ -96,7 +96,7 @@ const styles = {
                 if (index < 2)
                   return (
                     <div class={index == 1 && `mt-10 md:mt-0`}>
-                      <h3 class="text-sm font-semibold leading-6 text-slate-700 dark:text-slate-300">
+                      <h3 class="text-sm font-semibold leading-6 text-foreground">
                         {link.name}
                       </h3>
                       <ul class="mt-6 space-y-4">
@@ -104,7 +104,7 @@ const styles = {
                           <li>
                             <a
                               href={item.href}
-                              class="text-sm leading-6 text-slate-600 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300"
+                              class="text-sm leading-6 text-muted-foreground hover:text-foreground"
                             >
                               {item.name}
                               {item.external && (
@@ -115,7 +115,7 @@ const styles = {
                               )}
                             </a>
                             {item.description && (
-                              <span class="text-xs text-slate-500 dark:text-slate-400">
+                              <span class="text-xs text-muted-foreground">
                                 {item.description}
                               </span>
                             )}
@@ -133,7 +133,7 @@ const styles = {
                 if (index > 1)
                   return (
                     <div class={index == 3 && `mt-10 md:mt-0`}>
-                      <h3 class="text-sm font-semibold leading-6 text-slate-900 dark:text-slate-300">
+                      <h3 class="text-sm font-semibold leading-6 text-foreground">
                         {link.name}
                       </h3>
                       <ul class="mt-6 space-y-4">
@@ -141,7 +141,7 @@ const styles = {
                           <li>
                             <a
                               href={item.href}
-                              class="text-sm leading-6 text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-300"
+                              class="text-sm leading-6 text-muted-foreground hover:text-foreground"
                             >
                               {item.name}
                               {item.external && (
@@ -152,7 +152,7 @@ const styles = {
                               )}
                             </a>
                             {item.description && (
-                              <span class="text-xs text-slate-500 dark:text-slate-400">
+                              <span class="text-xs text-muted-foreground">
                                 {item.description}
                               </span>
                             )}

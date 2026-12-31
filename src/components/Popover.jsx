@@ -39,46 +39,37 @@ export default function FeedbackPopover() {
 
     return (
         <Popover className="relative">
-            <Popover.Button className="cursor-pointer inline-flex items-center gap-x-1.5 rounded-md border border-violet-600 bg-violet-900 px-2.5 py-1.5 text-xs font-semibold text-violet-50 shadow-xs hover:bg-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600">
+            <Popover.Button className="cursor-pointer inline-flex items-center gap-x-1.5 rounded-md border border-border bg-muted px-2.5 py-1.5 text-xs font-semibold text-foreground shadow-xs hover:bg-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                 Give Feedback
             </Popover.Button>
-            <Popover.Panel className="absolute -left-56 mt-2 z-10 border bg-violet-975 border-violet-900 max-w-lg p-4 rounded-2xl shadow-6xl w-84">
+            <Popover.Panel className="absolute -left-56 mt-2 z-10 border bg-background border-border max-w-lg p-4 rounded-2xl shadow-6xl w-84">
                 {isSubmitted ? (
-                    <p className="flex gap-1"><CheckCircle weight="fill" aria-hidden="true" className="text-green-500" /><span className="text-xs text-violet-100">Feedback sent. You have received a confirmation email.</span></p>
+                    <p className="flex gap-1"><CheckCircle weight="fill" aria-hidden="true" className="text-green-500" /><span className="text-xs text-foreground">Feedback sent. You have received a confirmation email.</span></p>
                 ) : (
                     <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-                        <h3 className="text-md text-violet-100">Got feedback about this page?</h3>
-                        <p className="text-xs text-violet-300">Let us know if something's unclear, incorrect, or could be improved. For general enquiries or anything else, please visit our <a href="/contact" className="text-violet-100 hover:text-violet-50">Contact Us</a> page.</p>
+                        <h3 className="text-md text-foreground">Got feedback about this page?</h3>
+                        <p className="text-xs text-muted-foreground">Let us know if something's unclear, incorrect, or could be improved. For general enquiries or anything else, please visit our <a href="/contact" className="text-foreground hover:text-foreground">Contact Us</a> page.</p>
                         <div className="">
                             <fieldset>
-                                <legend className="text-violet-100 text-xs mb-2">Type</legend>
+                                <legend className="text-foreground text-xs mb-2">Type</legend>
 
                                 <div className="flex justify-stretch">
                                     <input type="radio" id="issue" name="type" disabled={isSubmitting} value="issue" className="hidden peer/option1" />
-                                    <label htmlFor="issue" className="flex gap-1 items-center cursor-pointer bg-white px-4 py-2 text-xs font-sans border-2 border-gray-700 rounded-full 
-            peer-checked/option1:bg-yellow-200 peer-checked/option1:border-yellow-600 
-            peer-focus/option1:border-dashed peer-focus/option1:border-yellow-700 
-            hover:bg-yellow-100 transition"><Warning weight="fill" aria-hidden="true" className="text-yellow-800" /><span className="text-yellow-900">Issue</span></label>
+                                    <label htmlFor="issue" className="flex gap-1 items-center cursor-pointer bg-card px-4 py-2 text-xs font-sans border-2 border-input rounded-full peer-checked/option1:bg-primary/20 peer-checked/option1:border-highlight peer-focus/option1:border-dashed hover:bg-muted transition"><Warning weight="fill" aria-hidden="true" className="text-highlight" /><span className="text-highlight">Issue</span></label>
                                     <input type="radio" id="improvement" name="type" disabled={isSubmitting} value="improvement" className="hidden peer/option2" />
-                                    <label htmlFor="improvement" className="flex gap-1 items-center cursor-pointer bg-white px-4 py-2 text-xs font-sans border-2 border-gray-700 rounded-full 
-            peer-checked/option2:bg-blue-200 peer-checked/option2:border-blue-600 
-            peer-focus/option2:border-dashed peer-focus/option2:border-blue-700 
-            hover:bg-blue-100 transition"><Lightbulb weight="fill" aria-hidden="true" className="text-blue-800" /><span className="text-blue-900">Improvement</span></label>
+                                    <label htmlFor="improvement" className="flex gap-1 items-center cursor-pointer bg-card px-4 py-2 text-xs font-sans border-2 border-input rounded-full peer-checked/option2:bg-primary/20 peer-checked/option2:border-highlight peer-focus/option2:border-dashed hover:bg-muted transition"><Lightbulb weight="fill" aria-hidden="true" className="text-highlight" /><span className="text-foreground">Improvement</span></label>
                                     <input type="radio" id="other" name="type" disabled={isSubmitting} value="other" className="hidden peer/option3" />
-                                    <label htmlFor="other" className="flex gap-1 items-center cursor-pointer bg-white px-4 py-2 text-xs font-sans border-2 border-gray-700 rounded-full 
-            peer-checked/option3:bg-green-200 peer-checked/option3:border-green-600 
-            peer-focus/option3:border-dashed peer-focus/option3:border-green-700 
-            hover:bg-green-100 transition"><DotsThree weight="bold" aria-hidden="true" className="text-green-800" /><span className="text-green-900">Other</span></label>
+                                    <label htmlFor="other" className="flex gap-1 items-center cursor-pointer bg-card px-4 py-2 text-xs font-sans border-2 border-input rounded-full peer-checked/option3:bg-primary/20 peer-checked/option3:border-highlight peer-focus/option3:border-dashed hover:bg-muted transition"><DotsThree weight="bold" aria-hidden="true" className="text-highlight" /><span className="text-foreground">Other</span></label>
                                 </div>
                             </fieldset>
                         </div>
                         <div className="">
-                            <label htmlFor="feedback-email" className="block text-xs font-medium text-violet-100">Email</label>
-                            <input disabled={isSubmitting} id="feedback-email" name="email" type="email" className="p-2 mt-1 block w-full rounded-md border border-violet-400 text-violet-200 shadow-sm focus:border-violet-500 focus:ring-violet-500 sm:text-sm" />
+                            <label htmlFor="feedback-email" className="block text-xs font-medium text-foreground">Email</label>
+                            <input disabled={isSubmitting} id="feedback-email" name="email" type="email" className="p-2 mt-1 block w-full rounded-md border border-border text-body shadow-sm focus:border-ring focus:ring-ring sm:text-sm" />
                         </div>
                         <div className="">
-                            <label htmlFor="feedback-message" className="block text-xs font-medium text-violet-100">Message</label>
-                            <textarea disabled={isSubmitting} id="feedback-message" name="message" rows="4" className="p-2 mt-1 block w-full rounded-md border border-violet-400 text-violet-200 shadow-sm focus:border-violet-500 focus:ring-violet-500 sm:text-sm"></textarea>
+                            <label htmlFor="feedback-message" className="block text-xs font-medium text-foreground">Message</label>
+                            <textarea disabled={isSubmitting} id="feedback-message" name="message" rows="4" className="p-2 mt-1 block w-full rounded-md border border-border text-body shadow-sm focus:border-ring focus:ring-ring sm:text-sm"></textarea>
                         </div>
 
                         <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer
@@ -87,7 +78,7 @@ export default function FeedbackPopover() {
                             <div className="flex justify-between text-sm leading-6">
                                 <label
                                     htmlFor="Cloudflare"
-                                    className="block text-xs font-medium text-violet-100"
+                                    className="block text-xs font-medium text-foreground"
                                 >Verification</label>
                             </div>
                             <div className="mt-2.5">
@@ -97,17 +88,17 @@ export default function FeedbackPopover() {
 
 
                         <div className="flex items-center justify-between">
-                            <p className="text-violet-300 text-xs">By clicking 'Send', you agree to our <a href="/privacy-policy" target="_blank" className="text-violet-200 hover:text-violet-100">Privacy Policy</a>.</p>
+                            <p className="text-muted-foreground text-xs">By clicking 'Send', you agree to our <a href="/privacy-policy" target="_blank" className="text-body hover:text-foreground">Privacy Policy</a>.</p>
                         </div>
 
                         <div className="flex justify-start">
 
-                            <button disabled={isSubmitting} type="submit" className="cursor-pointer inline-flex items-center px-3 py-1 border border-transparent rounded-md shadow-sm text-xs font-medium text-white bg-violet-600 hover:bg-violet-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-violet-500">
+                            <button disabled={isSubmitting} type="submit" className="cursor-pointer inline-flex items-center px-3 py-1 border border-transparent rounded-md shadow-sm text-xs font-medium text-primary-foreground bg-primary hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-ring">
                                 {isSubmitting ? 'Sending...' : 'Send'}
                             </button>
 
                         </div>
-                        {isError && (<p className="flex gap-1"><XCircle weight="fill" aria-hidden="true" className="text-red-500" /><span className="text-xs text-violet-100">There was an issue. Please email <a className="underline" href="mailto:digital@unltd.org.uk">digital@unltd.org.uk</a>.</span></p>)}
+                        {isError && (<p className="flex gap-1"><XCircle weight="fill" aria-hidden="true" className="text-red-500" /><span className="text-xs text-foreground">There was an issue. Please email <a className="underline" href="mailto:digital@unltd.org.uk">digital@unltd.org.uk</a>.</span></p>)}
                     </form>
                 )}
             </Popover.Panel>

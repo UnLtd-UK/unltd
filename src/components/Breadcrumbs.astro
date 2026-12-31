@@ -15,7 +15,7 @@ const { breadcrumbs, styles = palette["UnLtd"] } = Astro.props;
           <div>
             <a
               href="/"
-              class={`${styles.text} hover:text-violet-900 dark:hover:text-violet-100 transition`}
+              class={`${styles.text} transition`}
             >
               <PhosphorIcon
                 name="house" weight="fill"
@@ -32,11 +32,11 @@ const { breadcrumbs, styles = palette["UnLtd"] } = Astro.props;
               <div class="flex items-center">
                 <PhosphorIcon
                   name="caret-right" weight="bold"
-                  class={`hover:text-violet-900 ${styles.breadcrumb} text-xs`}
+                  class={`${styles.breadcrumb} text-xs`}
                 />
                 <a
                   href={`${crumb.path}`}
-                  class={`ml-4 text-xs font-medium hover:text-violet-900 ${styles.breadcrumb} transition`}
+                  class={`ml-4 text-xs font-medium ${styles.breadcrumb} transition`}
                 >
                   {crumb.name}
                 </a>

@@ -22,12 +22,12 @@ const editing = Boolean(getEditMeta(value));
 // Give each h2/h3 a unique slug id, using EmDash's one-level-lower heading numbering.
 const withIds = editing ? value : withHeadingIds(value);
 
-// EmDash tables default to light greys, which leave the light prose text
-// unreadable on the dark theme; these variables are what its Table component reads.
+// EmDash tables default to light greys, which can't be read on the dark theme;
+// these variables are what its Table component reads.
 const tableTheme = (
   accent
-    ? ["--color-border: var(--a-600)", "--color-surface: var(--a-900)", "--color-bg-subtle: color-mix(in oklab, var(--a-500) 12%, transparent)"]
-    : ["--color-border: #7c3aed", "--color-surface: #4c1d95", "--color-bg-subtle: rgb(139 92 246 / 0.12)"]
+    ? ["--color-border: light-dark(var(--a-300), var(--a-600))", "--color-surface: light-dark(var(--a-200), var(--a-900))", "--color-bg-subtle: color-mix(in oklab, var(--a-500) 12%, transparent)"]
+    : ["--color-border: var(--border)", "--color-surface: var(--muted)", "--color-bg-subtle: color-mix(in oklab, var(--foreground) 4%, transparent)"]
 ).join("; ");
 
 const components = {
