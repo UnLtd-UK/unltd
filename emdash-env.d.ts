@@ -370,6 +370,21 @@ export interface SocialEntrepreneur {
   terms?: Record<string, TaxonomyTerm[]>;
 }
 
+export interface Glossary {
+  id: string;
+  slug: string | null;
+  status: string;
+  title: string;
+  plural: string;
+  definition: string;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
 export interface GroupReferences {
   resources: ReferencePage<Resource>;
 }
@@ -441,6 +456,7 @@ declare module "emdash" {
     fields: Field;
     panels: Panel;
     social_entrepreneurs: SocialEntrepreneur;
+    glossary: Glossary;
   }
   interface EmDashCollectionReferences {
     groups: GroupReferences;

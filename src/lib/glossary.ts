@@ -1,8 +1,8 @@
-import glossary from "../data/glossary.json";
+import glossary from "virtual:glossary";
 
 // The key terms (Round, Award, Grant, Programme, Panel, the Round Stages, Social Entrepreneur and Social
-// Venture) and how they are found in text. The words and their definitions are in data/glossary.json, one
-// record each, so they can move to a collection in EmDash.
+// Venture) and how they are found in text. The words and their definitions are in the
+// Glossary collection in EmDash, read when the site is built (glossary-plugin.ts). A term's id is its slug there.
 //
 // The capital letter is what marks a key term: "Grant" is ours and has a definition, and "grant" is only the
 // word ("turnover, including grants and donations"). Pure, so it works in the browser and on the server.

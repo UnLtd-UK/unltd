@@ -23,7 +23,7 @@ interface Part {
   icon: Icon
 }
 
-/** What a key term is called (data/glossary.json). */
+/** What a key term is called (EmDash's Glossary collection). */
 export const termName = (id: CardId) => glossaryTerm(id)?.term ?? ""
 
 const PARTS: Part[] = [

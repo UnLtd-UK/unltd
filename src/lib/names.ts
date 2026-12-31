@@ -1,6 +1,6 @@
 // How the things we offer are named wherever they are mentioned: the name as it is in EmDash, then what
 // it is, with a capital: these are key terms, which are capitalised wherever they are mentioned (see
-// data/glossary.json).
+// lib/glossary.ts).
 //
 //   Winter 2027 Round                          (see round-name.ts)
 //   Community Climate Action Starting Up Award

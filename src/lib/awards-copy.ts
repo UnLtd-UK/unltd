@@ -6,7 +6,7 @@ import copy from "../data/awards-page.json";
 // or a list of records of text, named as EmDash names fields.
 //
 // What is worked out isn't in there (a Round's name and status, dates and counts), and neither are the names of the
-// controls. The key terms' names and definitions are in data/glossary.json.
+// controls. The key terms' names and definitions are in EmDash's Glossary collection.
 //
 // In the text, [words](address) is a link where it is shown with `withLinks` (components/awards/linked-text.tsx), and
 // {name} is where something worked out goes (`fill`).
