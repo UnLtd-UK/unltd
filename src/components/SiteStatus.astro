@@ -15,7 +15,8 @@
 // are promoted in the panel by ticking "Show in site notice" on them in EmDash.
 //
 // It is in the site's own colours (styles/theme.css), and looks like the drawers and dialogs that open over the page.
-// What is new brings its programme's colour, as the --a-* variables (lib/accent.ts), in a faint glow on its card.
+// What is new is on the same violet card as an award on the timeline, with its programme's colour, as the --a-* variables
+// (lib/accent.ts), only on its icon, the words that say what it is, the plus and the outline when it is pointed at.
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import RoundsWidget from "@components/awards/rounds-widget";
 import { accentStyle } from "@lib/accent";
@@ -242,7 +243,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
     } from "../lib/site-status";
     import { accentText } from "../lib/accent-text";
     import { roundTone } from "../lib/round-tone";
-    import { PRESS } from "../lib/actions";
+    import { CARD_LINK } from "../lib/actions";
 
     const escapeHtml = (text: string) =>
         text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -475,9 +476,10 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
                 ]
                     .filter(Boolean)
                     .join(" ");
-                return `<li class="relative isolate overflow-hidden rounded-xl bg-card" style="--a-300:${item.accentLight};--a-400:${item.accent};--a-500:${item.accent};--a-800:${item.accentDark};--a-text:${accentText(item.accentDark, item.accentLight)};--a-highlight:${item.accentHighlight}">
-                    <span aria-hidden="true" class="absolute inset-0 -z-10" style="background: radial-gradient(16rem 8rem at 100% 0%, light-dark(color-mix(in oklab, var(--a-500) 14%, transparent), color-mix(in oklab, var(--a-500) 24%, transparent)), transparent 70%), radial-gradient(12rem 6rem at 0% 100%, light-dark(color-mix(in oklab, var(--a-300) 25%, transparent), color-mix(in oklab, var(--a-800) 40%, transparent)), transparent 70%)"></span>
-                    <a href="${escapeHtml(item.href)}" ${SHEET_ATTRIBUTE[item.kind]}="${escapeHtml(item.id)}" class="group block rounded-xl border border-border px-4 py-3 before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:bg-(--a-400) hover:before:opacity-0 ${PRESS}">
+                // A grant has no colour of its own, so its outline is amber, as its icon is
+                const outline = item.kind === "grant" ? "" : `;--highlight:${item.accentHighlight}`;
+                return `<li style="--a-400:${item.accent};--a-text:${accentText(item.accentDark, item.accentLight)};--a-highlight:${item.accentHighlight}${outline}">
+                    <a href="${escapeHtml(item.href)}" ${SHEET_ATTRIBUTE[item.kind]}="${escapeHtml(item.id)}" class="group block px-4 py-3 ${CARD_LINK}">
                         <span class="flex items-start gap-3">
                             ${this.#kindIcon(item.kind, "-ml-0.5 mt-0.5 size-9 text-xl")}
                             <span class="min-w-0 flex-1">
@@ -485,10 +487,10 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
                                 <span class="block text-base/6 font-bold text-balance text-foreground">${(item.nameLines ?? [item.name]).filter(Boolean).map((line) => `<span class="block">${escapeHtml(line)}</span>`).join(" ")}</span>
                                 ${item.summary ? `<span class="mt-1 line-clamp-2 block text-sm/5 text-body">${escapeHtml(item.summary)}</span>` : ""}
                                 ${gives ? `<span class="mt-1.5 block text-sm/6 text-muted-foreground tabular-nums">${gives}</span>` : ""}
-                                ${when ? `<span class="mt-1.5 flex items-center gap-1.5 text-xs/5 font-semibold text-(--a-text)"><span aria-hidden="true" class="text-sm">${calendar}</span>${escapeHtml(when)}</span>` : ""}
+                                ${when ? `<span class="mt-1.5 flex items-center gap-1.5 text-xs/5 font-semibold text-muted-foreground"><span aria-hidden="true" class="text-sm">${calendar}</span>${escapeHtml(when)}</span>` : ""}
                                 ${partners ? `<span class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">${partners}</span>` : ""}
                             </span>
-                            <span aria-hidden="true" class="text-base text-(--a-text) transition-transform group-hover:translate-x-0.5">${arrow}</span>
+                            <span aria-hidden="true" class="text-base text-muted-foreground transition-transform group-hover:translate-x-0.5">${arrow}</span>
                         </span>
                     </a>
                 </li>`;
