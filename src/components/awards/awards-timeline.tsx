@@ -741,8 +741,9 @@ export function AwardsTimeline({
                       style={{ left: from, width: next.left - from }}
                     />
                   )}
-                  {/* Hovering a bar says when the stage opens and closes, to the minute */}
-                  <Tooltip>
+                  {/* Hovering a bar says when the stage opens and closes, to the minute. It says so over the pointer, not over
+                      the middle of the bar, which can be a long way off or out of view. */}
+                  <Tooltip trackCursorAxis="x">
                     <TooltipTrigger
                       render={<span />}
                       className={cn(

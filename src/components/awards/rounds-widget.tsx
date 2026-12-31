@@ -281,7 +281,7 @@ function RoundsWidget({ groups }: { groups: RoundGroup[] }) {
                       )}
                       {stages.map((stage, i) => {
                         return (
-                          <Tooltip key={stage.id}>
+                          <Tooltip key={stage.id} trackCursorAxis="x">
                             <TooltipTrigger
                               render={<span />}
                               className={cn(

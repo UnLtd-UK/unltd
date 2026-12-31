@@ -100,9 +100,8 @@ export function Pair({
 
 // The two things every award is made of. An award is both of them together, so they are the halves of one box, with
 // a plus on the line between them. The plus is only amber, with no disc behind it, as that looks like a button. The page's
-// colour round it leaves a gap in the line. The two words are what should be seen first, so only they are amber, and their
-// icons are the colour of the text. Amber 700 is only for words like these on a light page, as 600 and lighter are too
-// faint there to read (2.9 to 1, where AA is 4.5).
+// colour round it leaves a gap in the line. The two words are what should be seen first, so they are larger and bolder than
+// what is said under them, which is in the quieter colour.
 export function AwardParts() {
   return (
     <div className="@container relative">
@@ -113,11 +112,11 @@ export function AwardParts() {
             key={id}
             className="flex flex-col items-center gap-1 px-3 py-4.5 text-center @xs:px-4"
           >
-            <dt className="flex flex-col items-center gap-1 font-heading text-sm leading-tight font-bold @xs:text-base">
-              <PartIcon aria-hidden="true" weight={termWeight(id)} className="size-6 shrink-0" />
-              <span className="text-amber-700 dark:text-amber-400">{name}</span>
+            <dt className="flex flex-col items-center gap-1 font-heading text-base leading-tight font-bold @xs:text-lg">
+              <PartIcon aria-hidden="true" weight={termWeight(id)} className="size-6 shrink-0 text-highlight" />
+              {name}
             </dt>
-            <dd className="max-w-36 text-sm/snug font-semibold text-balance">{meaning}</dd>
+            <dd className="max-w-36 text-sm/snug text-balance text-muted-foreground">{meaning}</dd>
           </div>
         ))}
       </dl>
