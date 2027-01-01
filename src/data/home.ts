@@ -40,9 +40,9 @@ export const home: Home = {
     },
     mission: {
         title: "Our mission",
-        text: "We are UnLtd. We know social entrepreneurs offer some of the best solutions to loneliness, community resilience and our nation’s long term economic, social and cultural health.",
+        text: "We are UnLtd. We know Social Entrepreneurs offer some of the best solutions to loneliness, community resilience and our nation’s long term economic, social and cultural health.",
         callout:
-            "We are committed to 50% of our Awards going to Black, Asian and minority ethnic social entrepreneurs, and/or disabled social entrepreneurs across our programmes.",
+            "We are committed to 50% of our Awards going to Black, Asian and minority ethnic Social Entrepreneurs, and/or disabled Social Entrepreneurs across our Programmes.",
         statistics: [
             {
                 icon: "ph-duotone ph-globe-hemisphere-east",
@@ -57,7 +57,7 @@ export const home: Home = {
             {
                 icon: "ph-duotone ph-medal",
                 title: "150 Awards Given",
-                text: "In 2023/24, UnLtd supported 150 social entrepreneurs with Starting Up and Scaling Up grants and services to drive social change.",
+                text: "In 2023/24, UnLtd supported 150 Social Entrepreneurs with Starting Up and Scaling Up Grants and services to drive social change.",
             },
         ],
     },
@@ -75,7 +75,7 @@ export const home: Home = {
         {
             icon: "ph-medal",
             title: "Business and specialist skills",
-            text: "From marketing to finance, you’ll get the chance to build your business skills thanks to our experts and partners. We run workshops, learning sessions and programmes to make sure you get the knowledge you need.",
+            text: "From marketing to finance, you’ll get the chance to build your business skills thanks to our experts and partners. We run workshops, learning sessions and Programmes to make sure you get the knowledge you need.",
         },
         {
             icon: "ph-magnifying-glass",

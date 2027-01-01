@@ -1,0 +1,121 @@
+---
+// A grant as shown in the sheet, which is also what opens at
+// /awards/grants/<slug>. SheetLayout is the template it shares with the
+// programme. It shows what the grant gives, what it can be used for and how long
+// there is to spend it, the awards that have it, and the eligibility criteria that
+// are its own.
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import Availability from "@components/awards/sheet/Availability.astro";
+import Criteria from "@components/awards/sheet/Criteria.astro";
+import EligibilityCompare from "@components/awards/sheet/EligibilityCompare.astro";
+import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
+import type { Award } from "@data/awards";
+import BeforeYouApply from "@components/awards/sheet/BeforeYouApply.astro";
+import AwardLink from "@components/awards/sheet/AwardLink.astro";
+import GrantDuration from "@components/awards/sheet/GrantDuration.astro";
+import SheetPanel from "@components/awards/sheet/SheetPanel.astro";
+import { TERM_ICONS } from "@lib/term-cards";
+import { statedCriteria } from "@lib/programme-entry";
+import { grantAmount } from "@lib/awards";
+import { COPY } from "@lib/awards-copy";
+import { grantName } from "@lib/names";
+import type { AwardGrant } from "@lib/award-entry";
+import { withAwards, type CompareColumn } from "@lib/criteria-compare";
+
+const { grant_drawer: TEXT } = COPY;
+
+interface Props {
+    grant: AwardGrant;
+    /** The grants' criteria, so this one can be compared with the others. */
+    columns?: CompareColumn[];
+    /** Every award; the ones that have this grant are shown. */
+    awards?: Award[];
+}
+
+const { grant, columns = [], awards: allAwards = [] } = Astro.props;
+
+// Starting Up before Scaling Up, as the awards come in
+const awards = allAwards.filter((award) => award.grantSlug === grant.slug);
+
+const criteria = [
+    { heading: "Social Entrepreneur", icon: TERM_ICONS["social-entrepreneur"], rows: statedCriteria(grant.entrepreneurCriteria) },
+    { heading: "Social Venture", icon: TERM_ICONS["social-venture"], rows: statedCriteria(grant.ventureCriteria) },
+].filter((group) => group.rows.length > 0);
+
+const tabs = [
+    { id: "about", label: "About" },
+    { id: "eligibility", label: "Eligibility criteria" },
+];
+---
+
+<SheetLayout kind="grant" slug={grant.slug} title={grantName(grant.title)} subtitle={grant.subtitle} tabsLabel="About this Grant" tabs={tabs}>
+    <Fragment slot="header">
+        {
+            grant.maximum > 0 && (
+                <p class="flex flex-col gap-1">
+                    <span class="font-heading text-2xl/tight font-bold tabular-nums">{grantAmount(grant.minimum, grant.maximum)}</span>
+                    <span class="text-sm text-muted-foreground">{COPY.award_parts.grant_text}.{grant.maximum > grant.minimum && ` ${COPY.award_parts.unique_amount_text}.`}</span>
+                </p>
+            )
+        }
+        <Availability awardSlugs={awards.map((award) => award.slug)} />
+    </Fragment>
+
+    <SheetPanel id="about" first>
+        <div class="flex flex-col gap-9">
+            {
+                grant.usage.length > 0 ? (
+                    <section aria-labelledby="grant-usage">
+                        <h2 id="grant-usage" class="font-heading text-lg font-bold">{TEXT.uses_title}</h2>
+                        <ul class="mt-3 space-y-2">
+                            {grant.usage.map((use) => (
+                                <li class="flex items-start gap-2.5 text-base/6">
+                                    <PhosphorIcon name="check-circle" weight="fill" class="mt-1 shrink-0 text-highlight" />
+                                    {use}
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                ) : (
+                    <p class="text-muted-foreground">{TEXT.no_uses_text}</p>
+                )
+            }
+            <GrantDuration duration={grant.duration} />
+            <BeforeYouApply grantSlug={grant.slug} />
+            {
+                awards.length > 0 && (
+                    <section aria-labelledby="grant-awards">
+                        <h2 id="grant-awards" class="font-heading text-lg font-bold">{TEXT.awards_title}</h2>
+                        <p class="mt-1 text-sm/6 text-muted-foreground">{TEXT.awards_text}</p>
+                        <ul class="mt-4 flex flex-col gap-2">
+                            {awards.map((award) => (
+                                <li class="flex flex-col">
+                                    <AwardLink slug={award.slug} name={award.name} grantTitle={award.grantTitle} amount={grantAmount(award.minimum, award.grant)} services={award.programmeServices.length} colour={award.programme.colour} />
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                )
+            }
+        </div>
+    </SheetPanel>
+
+    <SheetPanel id="eligibility">
+        {
+            criteria.length > 0 ? (
+                <EligibilityCompare current={grant.slug} columns={withAwards(columns, allAwards, (award) => award.grantSlug)} kind="Grant">
+                    <p class="mb-5 text-sm/6 text-muted-foreground">
+                        {TEXT.criteria_text}
+                    </p>
+                    <div class="flex flex-col gap-5">
+                        {criteria.map((group, index) => (
+                            <Criteria id={`criteria-${index}`} heading={group.heading} icon={group.icon} rows={group.rows} />
+                        ))}
+                    </div>
+                </EligibilityCompare>
+            ) : (
+                <p class="text-muted-foreground">{TEXT.no_criteria_text}</p>
+            )
+        }
+    </SheetPanel>
+</SheetLayout>

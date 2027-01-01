@@ -11,14 +11,9 @@
  * - ffp = Funding Futures Programme
  */
 
-import { createEmDashClient, referenceChildIds } from '../lib/emdash.ts';
-import { programmes, type ProgrammeCriterion } from './programmes.ts';
+import { addedAt, createEmDashClient, referenceChildIds } from '../lib/emdash.ts';
+import { programmes, type ProgrammeCriterion, type ProgrammeService } from './programmes.ts';
 import { sortAwards, toAward, toGrant, type AwardGrant } from '../lib/award-entry.ts';
-
-export interface ProgrammeService {
-    name: string;
-    icon: string;
-}
 
 export interface Programme {
     name: string;
@@ -43,33 +38,32 @@ export interface Award {
     id: string;
     /** The award's address, from its name, as in /awards/<slug>. */
     slug: string;
-    /**
-     * Whether the award is shown as a card in the "Our Awards" section of the awards page, and nowhere else:
-     * an unlisted award is still in its programme's and grant's Awards tabs, the comparison, the rounds and
-     * the sitemap, and opens at its own address (/awards/<slug>). Set by "Show on the awards page" in EmDash.
-     */
-    listed: boolean;
     /** Ticked "Show in site notice": promoted in the status bar on every page. */
     inNotice: boolean;
     name: string;
     /** The grant's address, as in /awards/grants/<slug>. */
     grantSlug: string;
     grantTitle: string;
-    grantDescription: string;
     stage: 'starting-up' | 'scaling-up';
     /** The most the award's grant gives. */
     grant: number;
     minimum: number;
+    /** How long there is to spend the grant from the first payment, such as "12 months", or "" when it isn't set. */
+    grantDuration: string;
     programme: Programme;
     grantUsability: Record<string, boolean>;
+    /** The support that comes with the programme, with how long the programme gives each part of it for. */
     programmeServices: ProgrammeService[];
     eligibility: AwardEligibility;
 }
 
+/** An award as the build reads it, with when it was added (see addedAt). */
+type LoadedAward = Award & { added: string };
+
 const PROGRAMME_RELATION = 'products_programmes';
 const GRANT_RELATION = 'products_grants';
 
-async function fetchAwards(): Promise<Award[]> {
+async function fetchAwards(): Promise<LoadedAward[]> {
     const client = createEmDashClient('awards');
 
     const grantsById = new Map<string, AwardGrant>();
@@ -77,13 +71,13 @@ async function fetchAwards(): Promise<Award[]> {
         grantsById.set(item.id, toGrant(item.data));
     }
 
-    const result: Award[] = [];
+    const result: LoadedAward[] = [];
     for await (const item of client.listAll('products', { status: 'published', limit: 100 })) {
         const [programmeId] = await referenceChildIds(client, 'products', item.id, PROGRAMME_RELATION);
         const [grantId] = await referenceChildIds(client, 'products', item.id, GRANT_RELATION);
         const programme = programmes.find((p) => p.id === programmeId);
         const award = toAward(item, programme, grantId ? grantsById.get(grantId) : undefined);
-        if (award) result.push(award);
+        if (award) result.push({ ...award, added: addedAt(item) });
     }
 
     sortAwards(result);
@@ -93,11 +87,4 @@ async function fetchAwards(): Promise<Award[]> {
 }
 
 /** The awards, one per EmDash product. */
-export const awards: Award[] = await fetchAwards();
-
-/**
- * Helper to get an award by its name
- */
-export const getAwardByName = (name: string): Award | undefined => {
-    return awards.find(award => award.name === name);
-};
+export const awards: LoadedAward[] = await fetchAwards();

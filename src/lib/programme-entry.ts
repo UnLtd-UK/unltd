@@ -44,7 +44,7 @@ const normalise = (value: unknown) => String(value ?? "").trim().toLowerCase();
 // A service is shared by every programme that offers it, but how long a programme
 // gives it for is that programme's own, so the durations live on the programme as
 // "Service durations" rows, each naming a service by its title or slug.
-function withDurations(services: ProgrammeService[], rows: unknown): ProgrammeService[] {
+export function withDurations(services: ProgrammeService[], rows: unknown): ProgrammeService[] {
   const durations = new Map<string, string>();
   for (const row of Array.isArray(rows) ? rows : []) {
     const duration = String(row?.duration ?? "").trim();
@@ -62,6 +62,9 @@ export function toCriteria(rows: unknown): ProgrammeCriterion[] {
     return label ? [{ label, requirement: String(row?.requirement ?? "").trim() }] : [];
   });
 }
+
+/** The criteria that say something. One with no requirement takes it from the layer under it (see mergeCriteria), so there is nothing to show for it. */
+export const statedCriteria = (rows: ProgrammeCriterion[]) => rows.filter((row) => row.requirement !== "");
 
 // EmDash stores a media field as { id, filename, width, height, alt, meta: { storageKey } }
 // and serves the file from /_emdash/api/media/file/<storageKey>.
@@ -122,7 +125,6 @@ export function toProgrammeEntry(
     accent: accentFor(item.data.colour),
     // EmDash booleans come back as 1/0 (or true/false), and null when never set
     inNotice: [true, 1, "1"].includes(item.data.show_in_notice),
-    inBar: [true, 1, "1"].includes(item.data.show_in_bar),
     runs: {
       start: toIso(item.data.start_date),
       end: toIso(item.data.end_date),

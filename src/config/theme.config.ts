@@ -7,4 +7,4 @@
  *
  * The colours of both are in styles/theme.css.
  */
-export const THEME_CHOICE_ENABLED: boolean = false;
+export const THEME_CHOICE_ENABLED: boolean = true;

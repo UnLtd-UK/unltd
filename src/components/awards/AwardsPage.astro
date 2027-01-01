@@ -1,0 +1,158 @@
+---
+// The awards page. It is also what /awards/programmes/<slug>, /awards/grants/<slug> and /awards/<slug> render behind
+// the open sheet, so each always reads as part of this page, and what /awards/rounds/<slug> goes to the round on.
+import type { Award } from "@data/awards";
+import type { ProgrammeEntry } from "@data/programmes.ts";
+import type { AwardGrant } from "@lib/award-entry";
+import type { CompareColumn } from "@lib/criteria-compare";
+import type { RoundGroup } from "@lib/awards";
+import type { NextSteps } from "@lib/apply-flow";
+import type { AwardsPageData } from "@lib/awards-page";
+import type { PostMention } from "@lib/posts-runtime";
+import { programmeOfSession, sessionsForProgramme, sortEvents } from "@lib/event-helpers";
+import { grantName, programmeName } from "@lib/names";
+import { cssText } from "@lib/accent";
+import { tintOutline } from "@lib/accent-text";
+import { CARD_LINK, FOLD, FOLD_CARET, FOLD_SUMMARY } from "@lib/actions";
+import { COPY } from "@lib/awards-copy";
+import { cn } from "@lib/utils";
+import { catalogueFromCms, termCardData } from "@lib/awards-from-cms";
+import { loadSiteShell } from "@lib/site-shell";
+import { TERM_ICONS, termWeight } from "@lib/term-cards";
+
+interface Props {
+    awards: Award[];
+    data: AwardsPageData;
+    /** Opens this programme's sheet. */
+    programme?: ProgrammeEntry;
+    /** Opens this grant's sheet. */
+    grant?: AwardGrant;
+    /** Opens this award's sheet. */
+    award?: Award;
+    /** Its address was opened, so the page is named after it. The timeline goes to it (award-lanes.tsx). */
+    round?: RoundGroup;
+    /** The application whose address was opened: the eligibility pop-up shows its next steps. */
+    result?: NextSteps;
+    /** Someone has just sent a whole application from its Typeform (/awards/application-sent). */
+    sent?: boolean;
+    /** The grants' and programmes' criteria, which the sheet compares its own with. */
+    grantColumns?: CompareColumn[];
+    programmeColumns?: CompareColumn[];
+    /** The posts that name the programme that opens, and whether there are more than these. */
+    posts?: PostMention[];
+    morePosts?: boolean;
+}
+
+const { awards, data, programme, grant, award, round, result, sent, grantColumns, programmeColumns, posts, morePosts } = Astro.props;
+const { faqs, rounds, programmeEvents, welshGovernmentLogo } = data;
+
+// The header menu's line about Awards, so the page and the menu always say the same
+const { navigation } = await loadSiteShell(Astro);
+const subtitle = navigation.code.header.main
+    .flatMap((group) => group.items ?? [])
+    .find(({ href }) => href === "/awards")?.description;
+
+const catalogue = catalogueFromCms(awards, rounds);
+const sessions = sortEvents(programmeEvents).map(({ id, name, url, start, end, online_event, venue }) => ({
+    id, url, start, end, title: name.text, format: online_event ? "Online" : (venue?.name ?? "Venue to be confirmed"),
+    tint: programmeOfSession(name.text, data.currentProgrammes)?.tint,
+}));
+
+// LAYOUT
+import Template from "@layouts/Template.astro";
+
+// COMPONENTS
+import AwardsLane from "./award-lanes";
+import ApplyFlow from "./apply/apply-flow";
+import { AwardIntro } from "./award-terms";
+import AwardFaqs from "./AwardFaqs.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import Sheet from "@components/awards/sheet/Sheet.astro";
+---
+
+<Template
+    name={result?.title ?? (programme ? programmeName(programme.title) : (grant ? grantName(grant.title) : (award?.name ?? (round ? `${round.round.round} Round` : COPY.page.title))))}
+    description={programme?.summary || grant?.subtitle || (award ? `The criteria and support for the ${award.name}.` : round ? `The dates of the ${round.round.round} Round, and the Awards in it.` : COPY.page.description)}
+    noindex={!!result || sent}
+    rounds={rounds}
+    hasSheet
+>
+    <div id="hero" class="awards-theme bg-background text-foreground">
+        {/* The lanes fill the first column and the top of the second. The questions take the room under the rounds, beside
+            the rest of the first column, and come last on a narrow screen. */}
+        <div id="our-awards" class="mx-auto flex max-w-7xl flex-col gap-10 px-6 py-8 sm:py-12 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-12 lg:px-8">
+            <AwardsLane
+                client:only="react"
+                catalogue={catalogue}
+                sessions={sessions}
+                cards={termCardData(awards, rounds, data.currentProgrammes)}
+                subtitle={subtitle}
+                walesLogo={{ url: welshGovernmentLogo.url, alt: welshGovernmentLogo.alt, width: welshGovernmentLogo.width, height: welshGovernmentLogo.height }}
+            >
+                {/* What is there until the lanes have loaded: the same shape as they have, so that nothing jumps when they arrive.
+                    Without JavaScript there are no lanes, so the awards are listed instead. */}
+                <div slot="fallback" class="contents">
+                    <div class="flex flex-col gap-3 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+                        <div class="flex items-center gap-3.5">
+                            <PhosphorIcon name="medal" weight="fill" class="-ml-1.5 size-9 shrink-0 text-highlight sm:size-11" />
+                            <h1 class="font-heading text-4xl leading-none font-bold tracking-tight sm:text-5xl">{COPY.page.title}</h1>
+                        </div>
+                        <AwardIntro subtitle={subtitle} />
+                        <div aria-hidden="true" class="mt-3 flex animate-pulse flex-col gap-2.5 motion-reduce:animate-none">
+                            <div class="h-40 w-full rounded-lg bg-foreground/10"></div>
+                            <div class="mt-4 h-3.5 w-1/2 rounded bg-foreground/10"></div>
+                            <div class="ml-6 h-3.5 w-1/2 rounded bg-foreground/10"></div>
+                            <div class="ml-6 h-3.5 w-3/5 rounded bg-foreground/10"></div>
+                            <div class="h-3.5 w-3/4 rounded bg-foreground/10"></div>
+                            <div class="h-3.5 w-2/3 rounded bg-foreground/10"></div>
+                        </div>
+                        <noscript>
+                            <ul class="space-y-3">
+                                {catalogue.awards.map((item) => <li><a class="underline" href={`/awards/${item.id}`}>{item.name}</a></li>)}
+                            </ul>
+                        </noscript>
+                    </div>
+                    <div aria-hidden="true" class="flex min-h-172 animate-pulse flex-col gap-6 motion-reduce:animate-none lg:col-start-2 lg:row-start-1">
+                        <div class="flex gap-2">
+                            <div class="h-9 w-40 rounded-lg bg-foreground/10"></div>
+                            <div class="h-9 w-32 rounded-lg bg-foreground/10"></div>
+                        </div>
+                        <div class="flex-1 rounded-xl bg-foreground/6"></div>
+                    </div>
+                </div>
+                <div class="text-sm">
+                    {data.pastProgrammes.length > 0 && (
+                        <details class={FOLD}>
+                            {/* A Programme's icon, in violet: amber is for what is current */}
+                            <summary class={FOLD_SUMMARY}>
+                                <PhosphorIcon name={TERM_ICONS.programme} weight={termWeight("programme")} class="size-4.5 shrink-0 text-violet-600 dark:text-violet-400" />
+                                {COPY.page.past_programmes_title}
+                                <PhosphorIcon name="caret-down" weight="bold" class={FOLD_CARET} />
+                            </summary>
+                            {/* Small cards, as an Award's is where it opens a drawer (sheet/AwardLink.astro), each with its Programme's colour */}
+                            <ul class="flex flex-col gap-2 p-3">
+                                {data.pastProgrammes.map((item) => (
+                                    <li>
+                                        <a href={`/awards/programmes/${item.slug}`} data-programme-sheet={item.slug} style={cssText(tintOutline(item.tint)!)} class={cn(CARD_LINK, "flex items-center gap-2.5 rounded-md px-3 py-2.5 font-medium")}>
+                                            <span aria-hidden="true" style={cssText(item.tint)} class="size-3 shrink-0 rounded-full bg-(--tint)" />
+                                            <span class="flex min-w-0 flex-1 flex-col gap-0.5 leading-snug">
+                                                {programmeName(item.title)}
+                                                <span class="text-xs font-normal text-muted-foreground"><span class="sr-only">. </span>Ended {item.ended}</span>
+                                            </span>
+                                            <PhosphorIcon name="caret-right" weight="bold" class="shrink-0 text-xs text-muted-foreground" />
+                                        </a>
+                                    </li>
+                                ))}
+                            </ul>
+                        </details>
+                    )}
+                </div>
+            </AwardsLane>
+            <AwardFaqs faqs={faqs} class="order-4 lg:col-start-2 lg:row-start-2" />
+        </div>
+    </div>
+    <ApplyFlow client:only="react" catalogue={catalogue} result={result} sent={sent} />
+    <div class="awards-theme">
+        <Sheet onAwardsPage programme={programme} grant={grant} award={award} rounds={catalogue.rounds} grantColumns={grantColumns} programmeColumns={programmeColumns} sessions={programme ? sessionsForProgramme(programme.title, programmeEvents) : []} awards={awards} posts={posts} morePosts={morePosts} />
+    </div>
+</Template>

@@ -15,6 +15,8 @@ interface EmbedLoaderProps {
     src: string;
     title: string;
     className?: string;
+    /** Where "Open on …" leads, if not `src`: an address set up for embedding may not work on its own. */
+    openHref?: string;
 }
 
 const CONSENT_EVENT_NAME = 'media_consent_granted';
@@ -115,6 +117,7 @@ export default function EmbedLoader({
     src,
     title,
     className = '',
+    openHref = src,
 }: EmbedLoaderProps) {
     const [hasConsent, setHasConsent] = useState<boolean | null>(null);
     const [isLoading, setIsLoading] = useState(true);
@@ -288,7 +291,7 @@ export default function EmbedLoader({
                             The {platformConfig.name} form is taking longer than expected to load.
                         </p>
                         <a
-                            href={src}
+                            href={openHref}
                             target="_blank"
                             rel="noopener noreferrer"
                             className={EMBED_STYLES.fallback.button}
@@ -318,7 +321,7 @@ export default function EmbedLoader({
 
                 {/* Open in new tab */}
                 <a
-                    href={src}
+                    href={openHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={EMBED_STYLES.consent.buttonSecondary}

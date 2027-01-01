@@ -3,10 +3,7 @@ import PhosphorIcon from "@components/PhosphorIcon.astro";
 
 import type { ProgrammeVideo } from "@data/programmes.ts";
 
-const { video, styles } = Astro.props as {
-    video: ProgrammeVideo;
-    styles: Record<string, string>;
-};
+const { video } = Astro.props as { video: ProgrammeVideo };
 
 // Extract YouTube video ID from various URL formats
 function getYouTubeId(url: string): string | null {
@@ -49,10 +46,10 @@ const thumbnailUrl = video.thumbnail || getYouTubeThumbnail(video.url);
     href={youtubeUrl}
     target="_blank"
     rel="noopener noreferrer"
-    class="group relative block"
+    class="group relative block rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 >
     <div
-        class={`relative aspect-video w-full overflow-hidden rounded-2xl shadow-lg ring-1 ring-border`}
+        class={`relative aspect-video w-full overflow-hidden rounded-2xl shadow-lg ring-1 ring-border transition-shadow group-hover:ring-2 group-hover:ring-highlight motion-reduce:transition-none`}
     >
         {
             thumbnailUrl && (
@@ -92,7 +89,7 @@ const thumbnailUrl = video.thumbnail || getYouTubeThumbnail(video.url);
     {
         video.title && (
             <h3
-                class="mt-4 text-base font-semibold text-foreground transition group-hover:opacity-80"
+                class="mt-4 text-base font-semibold text-foreground "
             >
                 {video.title}
             </h3>

@@ -1,0 +1,31 @@
+---
+import AwardsPage from "@components/awards/AwardsPage.astro";
+import { getAwards } from "@lib/awards-runtime";
+import { loadAwardsPageData } from "@lib/awards-page";
+import { catalogueFromCms } from "@lib/awards-from-cms";
+import { groupRounds } from "@lib/awards";
+import { TIMED_PAGE_CACHE } from "@lib/route-cache";
+
+// A round's own address, to send to someone: the awards page, which goes to the
+// round on the timeline and outlines it. Rendered on demand so an edited round
+// shows without a rebuild.
+export const prerender = false;
+
+const slug = Astro.params.slug;
+if (!slug) return Astro.rewrite("/404");
+
+const [{ awards, cacheHints: awardHints }, data] = await Promise.all([getAwards(), loadAwardsPageData(Astro)]);
+const round = groupRounds(catalogueFromCms(awards, data.rounds)).groups.find((item) => item.round.slug === slug);
+if (!round) return Astro.rewrite("/404");
+
+if (Astro.cache?.enabled) {
+  const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";
+  if (editing) Astro.cache.set(false);
+  else {
+    [...awardHints, ...data.cacheHints].forEach((hint) => Astro.cache.set(hint));
+    Astro.cache.set(TIMED_PAGE_CACHE);
+  }
+}
+---
+
+<AwardsPage awards={awards} data={data} round={round} />

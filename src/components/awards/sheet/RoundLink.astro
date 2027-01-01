@@ -1,0 +1,29 @@
+---
+// A round that an award can be applied for in, which goes to it on the timeline: that is where applying starts.
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import { CARD_LINK } from "@lib/actions";
+import { dayAndTime } from "@components/awards/timeline-stages";
+import { getRoundStatus, roundTitle, type AwardRound } from "@lib/awards";
+
+interface Props {
+    round: AwardRound;
+}
+
+const { round } = Astro.props;
+const { state } = getRoundStatus(round);
+const when = state === "open" ? `Open until ${dayAndTime(round.closes)}` : `Opens ${dayAndTime(round.opens)}`;
+---
+
+<a href={`/awards/rounds/${round.slug}`} data-round-link={round.slug} class:list={[CARD_LINK, "flex items-center gap-3 px-4 py-3"]}>
+    <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span class="text-base/snug font-semibold">{roundTitle(round)} Round</span>
+        <span class:list={["flex items-center gap-1.5 text-sm font-medium tabular-nums", state === "open" ? "text-emerald-800 dark:text-emerald-300" : "text-muted-foreground"]}>
+            <span
+                aria-hidden="true"
+                class:list={["size-2 shrink-0 rounded-full", state === "open" ? "bg-emerald-500" : "bg-primary"]}
+            />
+            {when}
+        </span>
+    </span>
+    <PhosphorIcon name="arrow-right" weight="bold" class="shrink-0 text-base text-highlight" />
+</a>

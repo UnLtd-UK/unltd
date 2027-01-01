@@ -1,0 +1,85 @@
+/* The dialogs of awards/dialog-shell.tsx have these on every page, wherever they are. The colours are the site's (theme.css). */
+@layer base {
+    :where(.awards-theme, [data-slot="dialog-content"]) {
+        --radius-sm: 0.525rem;
+        --radius-md: 0.7rem;
+        --radius-lg: 0.875rem;
+        --radius-xl: 1.225rem;
+
+        &,
+        & * {
+            border-color: var(--border);
+        }
+        button:not(:disabled),
+        [role="switch"] {
+            cursor: pointer;
+        }
+        :focus-visible {
+            outline: 2px solid var(--ring);
+            outline-offset: 2px;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            &,
+            & * {
+                animation-duration: 0.01ms;
+                transition-duration: 0.01ms;
+            }
+        }
+    }
+}
+
+.awards-theme .awards-embed:not(iframe) {
+    background: var(--muted);
+    border: none;
+    padding: 0.75rem;
+    gap: 0.75rem;
+    overflow: auto;
+
+    > div {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.5rem;
+    }
+    button,
+    div a {
+        font-size: 0.8125rem;
+        padding: 0.5rem;
+    }
+    button {
+        background: var(--primary);
+        color: var(--primary-foreground);
+    }
+    p,
+    a,
+    .animate-pulse {
+        color: var(--muted-foreground);
+        border-color: var(--border);
+    }
+    a:hover {
+        color: var(--foreground);
+        background: var(--secondary);
+    }
+    /* The link in the small print, as TEXT_LINK in lib/actions.ts */
+    p a {
+        padding: 0;
+        font-size: inherit;
+        font-weight: 700;
+        color: var(--foreground);
+        text-decoration: underline 2px var(--highlight);
+        text-underline-offset: 4px;
+        &:hover {
+            background: none;
+            text-decoration-thickness: 4px;
+        }
+    }
+}
+
+.awards-theme dialog {
+    background: var(--background);
+    color: var(--foreground);
+    border-color: var(--border);
+
+    .prose {
+        font-size: 0.9375rem;
+    }
+}

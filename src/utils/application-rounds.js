@@ -3,6 +3,7 @@
  * Processes rounds data (see data/rounds.ts) with date formatting and status calculations
  */
 
+import { FULL } from '@lib/round-fill';
 import { currentTime as getCurrentDate } from '@lib/site-status';
 import { parseRoundDate } from '@utils/round-date.js';
 
@@ -164,7 +165,7 @@ export const getPhaseInfo = (phase, round) => {
             shortLabel: 'Assessing',
             description: round.interviewStart
                 ? `Interviews from ${formatDate(round.interviewStart)}`
-                : `Results from ${formatDate(round.resultsStart)}`,
+                : `Decisions from ${formatDate(round.resultsStart)}`,
             badgeClass: 'bg-primary/20 text-accent-text border-highlight',
             indicatorClass: 'bg-primary',
             icon: 'ph-fill ph-list-magnifying-glass'
@@ -172,22 +173,22 @@ export const getPhaseInfo = (phase, round) => {
         [RoundPhase.INTERVIEW]: {
             label: 'Interviewing',
             shortLabel: 'Interviews',
-            description: `Results from ${formatDate(round.resultsStart)}`,
+            description: `Decisions from ${formatDate(round.resultsStart)}`,
             badgeClass: 'bg-primary/20 text-accent-text border-highlight',
             indicatorClass: 'bg-primary',
             icon: 'ph-fill ph-chats'
         },
         [RoundPhase.AWAITING_RESULTS]: {
-            label: 'Awaiting Results',
+            label: 'Awaiting Decisions',
             shortLabel: 'Pending',
-            description: `Results from ${formatDate(round.resultsStart)}`,
+            description: `Decisions from ${formatDate(round.resultsStart)}`,
             badgeClass: 'bg-blue-500/20 text-blue-800 border-blue-500/40 dark:text-blue-200',
             indicatorClass: 'bg-blue-500',
             icon: 'ph-fill ph-hourglass-medium'
         },
         [RoundPhase.RESULTS]: {
-            label: 'Sending Results',
-            shortLabel: 'Results',
+            label: 'Sending Decisions',
+            shortLabel: 'Decisions',
             description: `Notifications until ${formatDate(round.resultsEnd)}`,
             badgeClass: 'bg-purple-500/20 text-purple-800 border-purple-500/40 dark:text-purple-200',
             indicatorClass: 'bg-purple-500',
@@ -196,7 +197,7 @@ export const getPhaseInfo = (phase, round) => {
         [RoundPhase.COMPLETED]: {
             label: 'Completed',
             shortLabel: 'Done',
-            description: 'This round has finished',
+            description: 'This Round has finished',
             badgeClass: 'bg-muted text-muted-foreground border-border',
             indicatorClass: 'bg-input',
             icon: 'ph-fill ph-check-circle'
@@ -282,7 +283,7 @@ export const getRoundTiming = (round) => {
             daysRemaining: daysRemaining === 1 ? '1 day left' : `${daysRemaining} days left`,
             daysElapsed: daysElapsed === 1 ? '1 day elapsed' : `${daysElapsed} days elapsed`,
             daysUntilOpen: daysUntilOpen === 1 ? 'Opens in 1 day' : `Opens in ${daysUntilOpen} days`,
-            daysUntilResults: daysUntilResults === 1 ? 'Results in 1 day' : `Results in ${daysUntilResults} days`,
+            daysUntilResults: daysUntilResults === 1 ? 'Decisions in 1 day' : `Decisions in ${daysUntilResults} days`,
             applicationWindow: `${totalApplicationDays} day application window`,
             assessmentWindow: `${totalAssessmentDays} day assessment period`
         }
@@ -291,31 +292,31 @@ export const getRoundTiming = (round) => {
 
 /**
  * Get capacity status for a round
- * @param {number} percentage - Current capacity percentage
+ * @param {number} filled - How full it is, in steps of a quarter (see lib/round-fill.ts)
  * @returns {Object} Capacity status info
  */
-export const getCapacityStatus = (percentage) => {
-    if (percentage >= 100) {
+export const getCapacityStatus = (filled) => {
+    if (filled >= FULL) {
         return {
             status: 'full',
             label: 'Round Full',
-            description: 'The application portal has closed as we have reached capacity for this round.',
+            description: 'The application portal has closed as we have reached capacity for this Round.',
             badgeClass: 'bg-muted text-muted-foreground border-border',
             indicatorClass: 'bg-input',
             urgency: 'none'
         };
     }
-    if (percentage >= 80) {
+    if (filled >= 4) {
         return {
             status: 'almost-full',
             label: 'Almost Full',
-            description: 'Very limited spots remaining. Apply now to be assessed in this round.',
+            description: 'Very limited spots remaining. Apply now to be assessed in this Round.',
             badgeClass: 'bg-red-500/20 text-red-800 border-red-500/40 dark:text-red-200',
             indicatorClass: 'bg-red-500',
             urgency: 'high'
         };
     }
-    if (percentage >= 60) {
+    if (filled >= 3) {
         return {
             status: 'filling-up',
             label: 'Filling Up',
@@ -325,7 +326,7 @@ export const getCapacityStatus = (percentage) => {
             urgency: 'medium'
         };
     }
-    if (percentage >= 40) {
+    if (filled >= 2) {
         return {
             status: 'moderate',
             label: 'Moderate Availability',
@@ -338,7 +339,7 @@ export const getCapacityStatus = (percentage) => {
     return {
         status: 'open',
         label: 'Accepting Applications',
-        description: 'Plenty of spots available in this round.',
+        description: 'Plenty of spots available in this Round.',
         badgeClass: 'bg-emerald-500/20 text-emerald-900 border-emerald-500/40 dark:text-emerald-200',
         indicatorClass: 'bg-emerald-500',
         urgency: 'none'
@@ -353,13 +354,10 @@ export const getCapacityStatus = (percentage) => {
  */
 export const processRound = (rawRound, applicationLimit = 650) => {
     // capacity = max applications for this round (e.g. 650)
-    // capacity_status = current number of applications received (e.g. 325)
+    // filled = how much of that has been taken, in steps of a quarter (see lib/round-fill.ts)
     const capacityLimit = rawRound.capacity ?? 0;
-    const applicationCount = rawRound.capacity_status ?? 0;
     const hasCapacity = capacityLimit > 0;
-    const capacityPercentage = hasCapacity
-        ? Math.min(100, Math.round((applicationCount / capacityLimit) * 100))
-        : 0;
+    const filled = rawRound.filled ?? 1;
 
     const round = {
         id: rawRound.id,
@@ -372,8 +370,7 @@ export const processRound = (rawRound, applicationLimit = 650) => {
         resultsStart: rawRound.results_start,
         resultsEnd: rawRound.results_end,
         applicationLimit: capacityLimit,
-        applicationCount,
-        capacityPercentage,
+        filled,
         hasCapacity,
 
         // Formatted dates
@@ -401,7 +398,7 @@ export const processRound = (rawRound, applicationLimit = 650) => {
     const phase = getRoundPhase(round);
     const phaseInfo = getPhaseInfo(phase, round);
     const timing = getRoundTiming(round);
-    const capacityStatus = getCapacityStatus(round.capacityPercentage);
+    const capacityStatus = getCapacityStatus(round.filled);
 
     return {
         ...round,
@@ -422,7 +419,7 @@ export const processRound = (rawRound, applicationLimit = 650) => {
 
         // Accepting applications?
         // Only check capacity if capacity tracking is enabled for this round
-        isAcceptingApplications: phase === RoundPhase.OPEN && (!round.hasCapacity || round.capacityPercentage < 100),
+        isAcceptingApplications: phase === RoundPhase.OPEN && (!round.hasCapacity || round.filled < FULL),
 
         // Past, present, future classification
         isPast: phase === RoundPhase.COMPLETED,
@@ -634,7 +631,7 @@ export const getWidgetDisplayData = (currentRound, nextOpenRound = null, options
 
     // Only consider capacity if capacity tracking is enabled for this round
     const hasCapacity = currentRound.hasCapacity ?? true;
-    const isCapacityFull = hasCapacity && currentRound.capacityPercentage >= 100;
+    const isCapacityFull = hasCapacity && currentRound.filled >= FULL;
     const isAcceptingApplications = currentRound.isOpen && !isCapacityFull;
 
     // Determine which round to display
@@ -695,11 +692,11 @@ export const getWidgetDisplayData = (currentRound, nextOpenRound = null, options
 
     // Capacity urgency level
     let capacityUrgency = 'low';
-    if (displayRound.capacityPercentage >= 80) {
+    if (displayRound.filled >= 4) {
         capacityUrgency = 'critical';
-    } else if (displayRound.capacityPercentage >= 60) {
+    } else if (displayRound.filled >= 3) {
         capacityUrgency = 'high';
-    } else if (displayRound.capacityPercentage >= 40) {
+    } else if (displayRound.filled >= 2) {
         capacityUrgency = 'medium';
     }
 
@@ -720,7 +717,7 @@ export const getWidgetDisplayData = (currentRound, nextOpenRound = null, options
         isClosingWithin48Hours: isClosingWithin48Hours(displayRound),
         isClosingWithin7Days: isClosingWithin7Days(displayRound),
         hasCapacity: displayRound.hasCapacity ?? true,
-        capacityPercentage: displayRound.capacityPercentage,
+        filled: displayRound.filled,
         capacityUrgency,
         deadlineUrgency,
         daysRemaining: displayRound.timing?.daysRemaining ?? 0,

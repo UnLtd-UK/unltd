@@ -1,4 +1,5 @@
 import type { RoundEntry } from "../data/rounds.ts";
+import { toFilled } from "./round-fill.ts";
 
 const londonParts = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/London",
@@ -48,7 +49,7 @@ export function toRoundEntry(id: string, d: Record<string, any>): RoundEntry | n
     results_start: resultsStart,
     results_end: resultsEnd,
     capacity: Number(d.capacity ?? 0),
-    capacity_status: Number(d.applications ?? 0),
+    filled: toFilled(d.capacity_filled),
   };
 }
 

@@ -1,0 +1,106 @@
+---
+// The template for what the award sheet shows (Sheet.astro is the panel that
+// slides in; this is its content). A programme, a grant and an award all use it, so they
+// look and behave alike, and like the awards page they open over: the same type, cards and tabs, with amber for
+// what can be pressed.
+//
+// It is laid out with container queries, so it follows the width of the sheet it sits in (the .@container
+// wrapper in Sheet.astro) rather than the width of the screen. Narrow, it is one column. Wide (the expanded
+// sheet), it has the awards page's two: what this is on the left, which stays in view, and its details beside it.
+//
+// A programme gives its own colour, and then everything in the drawer is in shades of that in place of the site's violet
+// and amber (accentTheme in lib/accent.ts). Sheet.astro takes it from here for the drawer itself and its bar.
+//
+// Slots:
+//   header   what sits under the title: the facts, and how to start applying
+//   default  the details: a SheetPanel for each tab, or with no tabs, sections one under another
+import { accentTheme, cssText } from "@lib/accent";
+
+interface Tab {
+    id: string;
+    label: string;
+    /** A number shown on the tab, such as how many sessions are booked. */
+    count?: number;
+    /** Said after the number to a screen reader, such as "upcoming". */
+    countLabel?: string;
+}
+
+interface Props {
+    kind: "programme" | "grant" | "award";
+    slug: string;
+    title: string;
+    /** The title in two lines, where it has them, as an award's does. */
+    titleLines?: [string, string];
+    subtitle?: string;
+    /** What the row of tabs is called to a screen reader. */
+    tabsLabel?: string;
+    /** The name of a programme's own colour, from its "Colour" field. */
+    colour?: string;
+    /** With none, everything is on show. */
+    tabs?: Tab[];
+}
+
+const { kind, slug, title, titleLines = [title, ""], subtitle, colour, tabsLabel, tabs = [] } = Astro.props;
+const headingId = `${kind}-title`;
+
+// The tabs are always on one line, which they share equally when their names leave room for that. Where there are
+// more than three, the narrow view needs smaller words to fit them. A phone, which can't, scrolls along them.
+const many = tabs.length > 3;
+
+const theme = kind === "programme" ? cssText(accentTheme(colour)) : undefined;
+---
+
+<article
+    data-sheet-view
+    data-kind={kind}
+    data-slug={slug}
+    data-title={title}
+    aria-labelledby={headingId}
+    style={theme}
+    class="px-5 pb-12 sm:px-7 @4xl:px-10"
+>
+    <div class="grid grid-cols-1 @4xl:grid-cols-[23rem_minmax(0,1fr)] @4xl:items-start @4xl:gap-x-12">
+        <header class="flex flex-col gap-5 pt-25 pb-8 sm:pt-21 @4xl:pt-23 @4xl:[@media(min-height:52rem)]:sticky @4xl:[@media(min-height:52rem)]:top-0 group-data-from/sheet:@4xl:[@media(min-height:52rem)]:top-10">
+            <div class="flex flex-col gap-3">
+                <h1
+                    id={headingId}
+                    class="font-heading text-3xl/tight font-bold tracking-tight text-balance"
+                >
+                    <span class="block">{titleLines[0]}</span>{" "}{titleLines[1] && <span class="block">{titleLines[1]}</span>}
+                </h1>
+                {subtitle && <p class="text-base/7 text-muted-foreground">{subtitle}</p>}
+            </div>
+            <slot name="header" />
+        </header>
+
+        <div class="min-w-0 @4xl:pt-23">
+            {
+                tabs.length > 0 && (
+                    <div role="tablist" aria-label={tabsLabel} class="mb-7 flex max-w-3xl scroll-mt-20 group-data-from/sheet:scroll-mt-30 gap-1 overflow-x-auto rounded-xl bg-muted p-1 [scrollbar-width:none]">
+                        {tabs.map((tab, index) => (
+                            <button
+                                type="button"
+                                role="tab"
+                                id={`tab-${tab.id}`}
+                                aria-controls={`panel-${tab.id}`}
+                                aria-selected={index === 0 ? "true" : "false"}
+                                tabindex={index === 0 ? undefined : "-1"}
+                                data-tab={tab.id}
+                                class:list={["inline-flex min-h-9 flex-[1_0_auto] cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-transparent py-1.5 font-medium whitespace-nowrap text-muted-foreground transition-colors hover:border-highlight hover:text-foreground focus-visible:-outline-offset-2 aria-selected:border-input aria-selected:bg-input/30 aria-selected:text-foreground @2xl:basis-0 @2xl:px-3 @2xl:text-sm", many ? "px-2 text-[13px]" : "basis-0 px-2 text-sm"]}
+                            >
+                                {tab.label}
+                                {tab.count !== undefined && (
+                                    <span class="inline-flex min-w-5 items-center justify-center rounded-full bg-foreground/10 px-1.5 text-xs/5 font-semibold tabular-nums">
+                                        {tab.count}
+                                        {tab.countLabel && <span class="sr-only"> {tab.countLabel}</span>}
+                                    </span>
+                                )}
+                            </button>
+                        ))}
+                    </div>
+                )
+            }
+            <slot />
+        </div>
+    </div>
+</article>

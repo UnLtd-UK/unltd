@@ -1,0 +1,245 @@
+import type { CssVariables } from "./accent.ts"
+import { COPY } from "./awards-copy.ts"
+import { isFull, type Filled } from "./round-fill.ts"
+import { byRelevance, currentTime, formatShortDate, londonDay, plural, urgencyOf } from "./site-status.ts"
+export { formatShortDate, plural } from "./site-status.ts"
+
+interface Offering {
+  id: string
+  name: string
+}
+
+/** A programme brings its own colour, which marks what is that programme's (accentTint in accent.ts). */
+interface ProgrammeOffering extends Offering {
+  tint?: CssVariables
+}
+
+export interface Award extends Offering {
+  programme: ProgrammeOffering
+  grant: Offering
+  minimum: number
+  maximum: number
+  /** How many support services its programme gives. 0 when they haven't been listed yet. */
+  services: number
+  access?: "open" | "invite-only"
+}
+
+export interface AwardRound {
+  roundId: string
+  // The round's address (/awards/rounds/<slug>), made from its name: winter-2027
+  slug: string
+  round: string
+  awardIds: string[]
+  opens: string
+  closes: string
+  applicationLimit: number
+  filled: Filled
+  // Where this round is applied for. Rounds without a route have no apply button. Where the eligibility
+  // check is a separate step from the application, it can be done before the round opens.
+  route?: { name: string; url: string; eligibilityAnytime?: boolean }
+  // What happens after applications close, up to the day every decision has been sent.
+  stages: RoundStages
+}
+
+export interface StageWindow {
+  opens: string
+  closes: string
+}
+
+export interface RoundStages {
+  review: StageWindow
+  panel: StageWindow
+  result: StageWindow
+}
+
+export interface Catalogue {
+  awards: Award[]
+  rounds: AwardRound[]
+}
+
+export const roundTitle = (round: AwardRound) => round.round
+
+/**
+ * The awards someone is considered for if they apply in a Round: the ones in it whose Grant is for their stage of
+ * trading. A Programme's own criteria aren't asked about by the checker, so they don't narrow it. With no grants
+ * given, every award in the Round.
+ */
+export const consideredFor = ({ awards }: Catalogue, round: AwardRound, grants?: string[]) =>
+  awards.filter((award) => round.awardIds.includes(award.id) && (!grants || grants.includes(award.grant.id)))
+
+/** Whether a route keeps the eligibility check apart from the application, from where each is done. */
+export const separateEligibility = (data: Record<string, unknown>) => {
+  const where = String(data.eligibility_where ?? "").trim()
+  const applyWhere = String(data.apply_where ?? "").trim()
+  return where !== "" && applyWhere !== "" && where !== applyWhere
+}
+
+/**
+ * Whether the eligibility check can be started for a round, and if not yet, from when.
+ *
+ * It can while the round is open. Where the check is a step of its own (see separateEligibility) it can
+ * also be done before the round opens, but only in the next round on that route: while an earlier round
+ * on the same route is open or yet to open, people check for that one, so a later round's check waits
+ * until applications close in the earlier one (or it fills up). `from` is the moment
+ * that happens, when it is known.
+ */
+export function eligibilityCheck(
+  round: AwardRound,
+  rounds: AwardRound[],
+  now = currentTime(),
+): { can: boolean; from?: string } {
+  if (!round.route) return { can: false }
+  const { state } = getRoundStatus(round, now)
+  if (state === "open") return { can: true }
+  if (state !== "upcoming" || !round.route.eligibilityAnytime) return { can: false }
+
+  const ahead = rounds.filter(
+    (other) =>
+      other.roundId !== round.roundId &&
+      other.route?.url === round.route!.url &&
+      other.opens < round.opens &&
+      getRoundStatus(other, now).state !== "closed",
+  )
+  if (ahead.length === 0) return { can: true }
+  return { can: false, from: ahead.map((other) => other.closes).sort().at(-1) }
+}
+
+export interface RoundGroup {
+  round: AwardRound
+  rows: Award[]
+}
+
+// The rounds worth showing as coming up: those not over, and those that closed because they filled.
+export const upcomingGroups = (groups: RoundGroup[]) =>
+  groups.filter(({ round }) => {
+    const status = getRoundStatus(round)
+    return status.state !== "closed" || status.full
+  })
+
+// The few that matter most right now (open, then opening soonest, then full), in the order they came in.
+export function mostRelevant(groups: RoundGroup[], count: number) {
+  const chosen = groups
+    .map((group) => ({ group, ...getRoundStatus(group.round), urgency: getRoundUrgency(group.round) }))
+    .sort(byRelevance)
+    .slice(0, count)
+    .map(({ group }) => group)
+  return groups.filter((group) => chosen.includes(group))
+}
+
+// Rounds arrive in opening order. Show each award in its current round or
+// the first one to come. A full round also points ahead to the next opening.
+export function groupRounds({ rounds, awards }: Catalogue, now = currentTime()) {
+  const groups = rounds
+    .map((round) => ({
+      round,
+      rows: awards.filter((award) => round.awardIds.includes(award.id)),
+      status: getRoundStatus(round, now),
+    }))
+    .filter((group) => group.rows.length)
+  const available: RoundGroup[] = []
+  const upcoming: RoundGroup[] = []
+  const fullRounds: RoundGroup[] = []
+  const noRound: Award[] = []
+  const add = (list: RoundGroup[], round: AwardRound, award: Award) => {
+    const group = list.find((g) => g.round === round)
+    if (group) group.rows.push(award)
+    else list.push({ round, rows: [award] })
+  }
+  for (const award of awards) {
+    const runs = groups.filter((group) => group.rows.includes(award))
+    if (!runs.length) continue
+    const current = runs.findLast((g) => g.status.state !== "upcoming")
+    const next = runs.find((g) => g.status.state === "upcoming")
+    if (current?.status.state === "open") {
+      add(available, current.round, award)
+    } else {
+      if (current?.status.full) add(fullRounds, current.round, award)
+      if (next) add(upcoming, next.round, award)
+      else if (!current?.status.full) noRound.push(award)
+    }
+  }
+  const closing = (a: RoundGroup, b: RoundGroup) => a.round.closes.localeCompare(b.round.closes)
+  const pastRounds = groups.filter(({ status }) => status.state === "closed" && !status.full)
+  return {
+    groups,
+    available: available.sort(closing),
+    upcoming: upcoming.sort((a, b) => a.round.opens.localeCompare(b.round.opens)),
+    fullRounds: fullRounds.sort(closing),
+    pastRounds: pastRounds.sort((a, b) => closing(b, a)),
+    noRound,
+  }
+}
+
+export interface RoundPhaseStep {
+  id: "apply" | "review" | "panel" | "result"
+  items: { id: string; title: string; text: string }[]
+  // What an applicant can expect if they don't go any further.
+  ifUnsuccessful?: string
+}
+
+const { round_card: STAGE_COPY } = COPY
+const stepsOf = (stage: RoundPhaseStep["id"]) =>
+  STAGE_COPY.stage_steps.filter((step) => step.stage === stage).map(({ id, title, text }) => ({ id, title, text }))
+
+// The stages every round goes through, in order. This is the same for every round, so its words are
+// with the rest of the page's (data/awards-page.json) rather than in each round.
+export const ROUND_PHASES: RoundPhaseStep[] = [
+  { id: "apply", items: stepsOf("apply") },
+  { id: "review", items: stepsOf("review"), ifUnsuccessful: STAGE_COPY.unsuccessful_review_text },
+  { id: "panel", items: stepsOf("panel"), ifUnsuccessful: STAGE_COPY.unsuccessful_panel_text },
+  { id: "result", items: stepsOf("result"), ifUnsuccessful: STAGE_COPY.unsuccessful_result_text },
+]
+
+export type RoundState = "upcoming" | "open" | "closed"
+
+// Match the site's status bar at the actual opening and closing times. Count
+// calendar days in London, including when the visitor is in another time zone.
+export function getRoundStatus(
+  round: AwardRound,
+  now = currentTime(),
+): {
+  state: RoundState
+  days: number
+  full?: boolean
+} {
+  if (now < new Date(round.opens)) {
+    return { state: "upcoming", days: londonDay(round.opens) - londonDay(now) }
+  }
+  if (now > new Date(round.closes)) return { state: "closed", days: 0 }
+  if (isFull(round.applicationLimit, round.filled)) {
+    return { state: "closed", days: 0, full: true }
+  }
+  return { state: "open", days: londonDay(round.closes) - londonDay(now) }
+}
+
+/** Where a round that no longer takes applications has got to, in a few words. */
+export function closedPhase({ stages }: AwardRound, now: Date = currentTime()): string {
+  const day = londonDay(now)
+  if (day > londonDay(stages.result.closes)) return "Complete"
+  if (day >= londonDay(stages.result.opens)) return "Sending decisions"
+  if (day >= londonDay(stages.panel.opens)) return "At Panel"
+  if (day >= londonDay(stages.review.opens)) return "In review"
+  // The review keeps to its date, even when the round filled up well before it
+  return `Review Stage starts ${formatShortDate(stages.review.opens)}`
+}
+
+/** How much a round needs attention, by the bar's own rules (lib/site-status.ts). */
+export function getRoundUrgency(round: AwardRound) {
+  const { state, days } = getRoundStatus(round)
+  return urgencyOf(state, days, round.applicationLimit > 0 ? round.filled : null)
+}
+
+const formatMoney = (n: number) => `£${n.toLocaleString("en-GB")}`
+
+/**
+ * What a grant gives, said the same way everywhere: "£500 to £8,000", or "Up to £8,000" when it has no minimum. "" when
+ * it has no maximum.
+ */
+export function grantAmount(minimum: number, maximum: number) {
+  if (maximum <= 0) return ""
+  if (minimum <= 0) return `Up to ${formatMoney(maximum)}`
+  return minimum < maximum ? `${formatMoney(minimum)} to ${formatMoney(maximum)}` : formatMoney(maximum)
+}
+
+/** The other half of an award, counted: "6 support services", or only "support services" while its programme lists none. */
+export const supportServices = (count: number) => (count > 0 ? plural(count, "support service") : "support services")

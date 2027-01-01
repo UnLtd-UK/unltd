@@ -1,4 +1,8 @@
-import type { CacheHint, EditProxy, PortableTextBlock } from "emdash";
+import {
+  type CacheHint,
+  type EditProxy,
+  type PortableTextBlock,
+} from "emdash";
 import { getEmDashCollection, getEmDashEntry, getEmDashReferences } from "./drafts.ts";
 import { calculateReadTime } from "@data/functions/read-time";
 

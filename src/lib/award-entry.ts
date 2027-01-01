@@ -1,7 +1,7 @@
 import type { Award } from "../data/awards.ts";
-import type { ProgrammeCriterion } from "../data/programmes.ts";
+import type { ProgrammeCriterion, ProgrammeService } from "../data/programmes.ts";
 import { awardName, withKind } from "./names.ts";
-import { toCriteria } from "./programme-entry.ts";
+import { statedCriteria, toCriteria } from "./programme-entry.ts";
 
 /** A grant, as an award needs it. */
 export interface AwardGrant {
@@ -12,6 +12,8 @@ export interface AwardGrant {
   minimum: number;
   /** The most the grant gives, from its "Maximum" field. */
   maximum: number;
+  /** How long there is to spend it from the first payment, such as "12 months", or "" when it isn't set. */
+  duration: string;
   usage: string[];
   entrepreneurCriteria: ProgrammeCriterion[];
   ventureCriteria: ProgrammeCriterion[];
@@ -26,7 +28,7 @@ export interface AwardProgramme {
   summary: string;
   /** The name picked in the programme's "Colour" field, or "" when none is. */
   colour: string;
-  services: { title: string; icon: string }[];
+  services: ProgrammeService[];
   entrepreneurCriteria: ProgrammeCriterion[];
   ventureCriteria: ProgrammeCriterion[];
 }
@@ -76,6 +78,7 @@ export const toGrant = (data: Record<string, any>): AwardGrant => ({
   subtitle: String(data.subtitle ?? "").trim(),
   minimum: Number(data.minimum ?? 0),
   maximum: Number(data.maximum ?? 0),
+  duration: String(data.duration ?? "").trim(),
   usage: ((data.usage as string[] | null) ?? []).map(String),
   entrepreneurCriteria: toCriteria(data.entrepreneur_criteria),
   ventureCriteria: toCriteria(data.venture_criteria),
@@ -109,16 +112,14 @@ export function toAward(
   return {
     id: item.id,
     slug: slugify(name),
-    // Products not ticked "Show on the awards page" are only left out of the cards in the "Our Awards" section
-    listed: isTicked(item.data.show_on_awards_page),
     inNotice: isTicked(item.data.show_in_notice),
     name,
     grantSlug: grant?.slug ?? "",
     grantTitle: grant?.title ?? "",
-    grantDescription: (grant?.usage ?? []).join(", "),
     stage,
     grant: grant?.maximum ?? 0,
     minimum: grant?.minimum ?? 0,
+    grantDuration: grant?.duration ?? "",
     programme: {
       name: programme?.title ?? "",
       slug: programme?.slug ?? "",
@@ -126,7 +127,7 @@ export function toAward(
       description: programme?.summary ?? "",
     },
     grantUsability: Object.fromEntries((grant?.usage ?? []).map((usage) => [usage, true])),
-    programmeServices: (programme?.services ?? []).map((service) => ({ name: service.title, icon: service.icon })),
+    programmeServices: programme?.services ?? [],
     eligibility: {
       entrepreneur: mergeCriteria({
         grant: grant?.entrepreneurCriteria ?? [],
@@ -138,13 +139,10 @@ export function toAward(
         programme: programme?.ventureCriteria ?? [],
         award: toCriteria(item.data.venture_criteria),
       }),
-      award: toCriteria(item.data.award_criteria),
+      award: statedCriteria(toCriteria(item.data.award_criteria)),
     },
   };
 }
-
-/** The awards shown as cards in the "Our Awards" section (see Award.listed). */
-export const listedAwards = (awards: Award[]) => awards.filter((award) => award.listed);
 
 // The programme that tells the story of the endowment that funds UnLtd
 const FUNDER_PROGRAMME = "millennium-awards-trust";

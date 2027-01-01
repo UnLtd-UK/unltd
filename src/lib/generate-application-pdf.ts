@@ -29,6 +29,7 @@ import type {
     ApplicationSection,
 } from "../data/applications.ts";
 import { APPLICATION_PORTAL_URL } from "../config/links.ts";
+import { grantAmount } from "./awards.ts";
 
 // ─── Types ──────────────────────────────────────────────────────────────
 
@@ -40,9 +41,8 @@ interface ResourceData {
 
 interface AwardData {
     name: string;
-    grant: number;
-    stage: string;
-    programme: { name: string; code?: string };
+    minimum: number;
+    maximum: number;
 }
 
 interface GeneratePdfOptions {
@@ -53,7 +53,9 @@ interface GeneratePdfOptions {
     stageSlug?: string;
     stageText?: string;
     sections: ApplicationSection[];
+    /** The awards they would be considered for in the Round named. */
     awards?: AwardData[];
+    roundName?: string;
     resources?: ResourceData[];
 }
 
@@ -1284,6 +1286,7 @@ export async function generateApplicationPdf(
         stageText,
         sections: inputSections,
         awards,
+        roundName,
         resources,
     } = options;
     const sections = getVisibleSections(inputSections);
@@ -1315,7 +1318,7 @@ export async function generateApplicationPdf(
     pdfDoc.setAuthor("UnLtd");
     pdfDoc.setSubject(
         stageText
-            ? `Application form for a social venture which ${stageText}`
+            ? `Application form for a Social Venture which ${stageText}`
             : "UnLtd Award Application Form",
     );
     pdfDoc.setCreator("UnLtd (unltd.org.uk)");
@@ -1460,7 +1463,7 @@ export async function generateApplicationPdf(
     // ── Eligible awards ─────────────────────────────────────────────
 
     if (awards && awards.length > 0) {
-        cursor.page.drawText("Your eligible awards", {
+        cursor.page.drawText(sanitiseForPdf(`Awards in the ${roundName} Round`), {
             x: MARGIN_LEFT,
             y: cursor.y,
             size: FONT_SIZE_SUBTITLE,
@@ -1470,7 +1473,7 @@ export async function generateApplicationPdf(
         cursor.y -= FONT_SIZE_SUBTITLE + 4;
 
         cursor.drawWrappedText(
-            "Based on the eligibility checker, you could be eligible for the following awards:",
+            "If you apply in this Round, you could be considered for these Awards, based on how long you've been trading. Some Programmes have extra criteria.",
             nunitoRegular,
             FONT_SIZE_BODY,
             COLOUR_MID_GREY,
@@ -1479,7 +1482,7 @@ export async function generateApplicationPdf(
         cursor.y -= 2;
 
         for (const award of awards) {
-            const grantFormatted = award.grant ? `up to \u00A3${award.grant.toLocaleString("en-GB")}` : "";
+            const grantFormatted = grantAmount(award.minimum, award.maximum);
             const awardLine = `\u2022  ${award.name}${grantFormatted ? ` (${grantFormatted})` : ""}`;
             cursor.drawWrappedText(
                 sanitiseForPdf(awardLine),

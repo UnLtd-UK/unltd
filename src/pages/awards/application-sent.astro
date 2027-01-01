@@ -1,0 +1,25 @@
+---
+import AwardsPage from "@components/awards/AwardsPage.astro";
+import { getAwards } from "@lib/awards-runtime";
+import { loadAwardsPageData } from "@lib/awards-page";
+import { TIMED_PAGE_CACHE } from "@lib/route-cache";
+
+// Where a Typeform that is the whole application sends someone who has sent it:
+// the awards page, with the pop-up saying so (components/awards/apply). Its own
+// address, as /awards/<application> means only that they are eligible. With
+// ?stage=<application>, the pop-up lists the awards they are considered for.
+export const prerender = false;
+
+const [{ awards, cacheHints }, data] = await Promise.all([getAwards(), loadAwardsPageData(Astro)]);
+
+if (Astro.cache?.enabled) {
+  const editing = Astro.cookies.get("emdash-edit-mode")?.value === "true";
+  if (editing) Astro.cache.set(false);
+  else {
+    [...cacheHints, ...data.cacheHints].forEach((hint) => Astro.cache.set(hint));
+    Astro.cache.set(TIMED_PAGE_CACHE);
+  }
+}
+---
+
+<AwardsPage awards={awards} data={data} sent />

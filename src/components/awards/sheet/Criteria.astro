@@ -1,0 +1,64 @@
+---
+// One card of eligibility criteria (a programme's, a grant's or an award's): a row per
+// criterion, with a Yes or No requirement shown as a badge and anything else as written.
+// The icon is the group's, the same one the comparison table uses.
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import type { ProgrammeCriterion } from "@data/programmes.ts";
+import { ICON_LINK, ICON_LINK_ARROW, ICON_LINK_TEXT } from "@lib/actions";
+
+interface Props {
+    id: string;
+    heading: string;
+    /** The Phosphor icon beside the heading. */
+    icon?: string;
+    rows: ProgrammeCriterion[];
+}
+
+const { id, heading, icon, rows } = Astro.props;
+
+// Where a criterion that needs explaining is explained, by its label in lower case
+const LEARN_MORE: Record<string, string> = {
+    "you are applying to fund activities that have already been running for more than four years":
+        "/awards#faq-how-do-you-determine-whether-activities-have-been-running-for-four-years-or-more",
+};
+const learnMore = (label: string) => LEARN_MORE[label.trim().toLowerCase().replace(/\s+/g, " ")];
+
+const answerKind = (answer: string) => (/^yes$/i.test(answer) ? "yes" : /^no$/i.test(answer) ? "no" : "text");
+---
+
+<article aria-labelledby={id} class="overflow-hidden rounded-xl border bg-card">
+    <h2 id={id} class="flex items-center gap-2.5 border-b bg-muted/40 px-5 py-3.5 font-heading text-base font-bold">
+        {icon && <PhosphorIcon name={icon} weight="fill" class="shrink-0 text-highlight" />}
+        {heading}
+    </h2>
+    <dl class="divide-y">
+        {
+            rows.map(({ label, requirement }) => {
+                const kind = answerKind(requirement);
+                return (
+                    <div class="grid gap-x-8 gap-y-1 px-5 py-3 text-sm/6 @xs:grid-cols-[minmax(0,1fr)_auto]">
+                        <dt>
+                            {label}
+                            {learnMore(label) && (
+                                <a href={learnMore(label)} class:list={[ICON_LINK, "mt-0.5"]}>
+                                    <span class={ICON_LINK_TEXT}>Learn more</span>
+                                    <PhosphorIcon name="arrow-right" weight="bold" class={ICON_LINK_ARROW} />
+                                </a>
+                            )}
+                        </dt>
+                        <dd class="font-semibold @xs:max-w-44 @xs:text-right @2xl:max-w-56">
+                            {kind === "text" ? (
+                                <span class="text-accent-text">{requirement}</span>
+                            ) : (
+                                <span class:list={["inline-flex items-center gap-1.5", kind === "yes" ? "text-accent-text" : "text-muted-foreground"]}>
+                                    <PhosphorIcon name={kind === "yes" ? "check" : "x"} weight="bold" />
+                                    {kind === "yes" ? "Yes" : "No"}
+                                </span>
+                            )}
+                        </dd>
+                    </div>
+                );
+            })
+        }
+    </dl>
+</article>

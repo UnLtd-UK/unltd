@@ -7,31 +7,29 @@ import { loadSiteShell, withNavigationIcons } from "@lib/site-shell";
 
 const {
     name = "UnLtd",
-    description = "Funding and support for social entrepreneurs",
+    description = "Funding and support for Social Entrepreneurs",
     theme = palette["UnLtd"],
-    // CSS variables the theme's classes read, when the page is coloured from a CMS field
-    themeStyle = undefined,
     noindex = false,
     hideFloatingBanner = false,
-    // Pages that read the rounds from EmDash themselves pass them in, so the banner matches the page.
-    rounds: providedRounds,
+    hasSheet = false,
 } = Astro.props.frontmatter || Astro.props;
 
 import Footer from "@components/Footer.astro";
 import Header from "@components/ui/Header.jsx";
-import RoundBanner from "@components/awards/RoundBanner.astro";
+import SiteStatus from "@components/SiteStatus.astro";
+import Sheet from "@components/awards/sheet/Sheet.astro";
+import TermCards from "@components/awards/term-cards";
+import Glossary from "@components/glossary/Glossary.astro";
 import PreviewNotice from "@components/dev/PreviewNotice.astro";
 import { includeDrafts } from "@lib/drafts-mode";
 import { pretendDate } from "@lib/site-status";
 // import ScamAlertBanner from "@components/ScamAlertBanner";
-import AcceleratorNotice from "@components/AcceleratorNotice.astro";
 import ThemeScript from "@components/ThemeScript.astro";
 import { THEME_CHOICE_ENABLED } from "@config/theme.config";
 import PostHog from "@components/posthog.astro";
 
 const shell = await loadSiteShell(Astro);
 const { footerLinks } = shell;
-const rounds = providedRounds ?? shell.rounds;
 const navigation = await withNavigationIcons(Astro, shell.navigation);
 ---
 
@@ -47,7 +45,7 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
         <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
         <link rel="manifest" href="/site.webmanifest" />
-        <meta name="theme-color" content="#120330" />
+        <meta name="theme-color" content={THEME_CHOICE_ENABLED ? "#f5f3ff" : "#120330"} />
         {THEME_CHOICE_ENABLED && <ThemeScript />}
         <link rel="sitemap" href="/sitemap-index.xml" />
 
@@ -88,7 +86,7 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
     <body class={palette["UnLtd"].bg}>
         <div class="flex flex-col justify-between h-full">
             <!-- <ScamAlertBanner client:load /> -->
-            <RoundBanner rounds={rounds} />
+            <SiteStatus status={shell.status} showcase={!hideFloatingBanner} />
 
             {navigation && (
                 <Header
@@ -98,14 +96,22 @@ const navigation = await withNavigationIcons(Astro, shell.navigation);
                 />
             )}
 
-            <main class={`${theme.bg}`} style={themeStyle}>
+            <main class={`${theme.bg}`}>
                 <slot />
             </main>
             <Footer footerLinks={footerLinks} />
-            {!hideFloatingBanner && <AcceleratorNotice />}
 
             <!-- Says when the page is not showing what is live -->
             <PreviewNotice />
         </div>
+        <!-- The drawer for a programme, grant or award, so a link to one opens over any page. A page that renders it with its content (the awards page) says so with hasSheet. -->
+        {!hasSheet && (
+            <div class="awards-theme">
+                <Sheet />
+            </div>
+        )}
+        <!-- What the key terms mean, wherever one is pointed at, and the cards that say more (the awards page has its own) -->
+        {!hasSheet && <TermCards client:idle />}
+        <Glossary />
     </body>
 </html>

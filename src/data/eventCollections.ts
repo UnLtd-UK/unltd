@@ -242,7 +242,7 @@ export const collections = {
     name: "For Social Entrepreneurs",
     slug: "for-social-entrepreneurs",
     description:
-      "Upcoming UnLtd sessions for social entrepreneurs, covering introductions to our support, programmes, and application process.",
+      "Upcoming UnLtd sessions for Social Entrepreneurs, covering introductions to our support, Programmes, and application process.",
   },
 } as const;
 

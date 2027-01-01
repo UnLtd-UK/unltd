@@ -5,7 +5,8 @@ import PhosphorIcon from "@components/PhosphorIcon.astro";
 const { person, showSubtitle = false, subtitleOpen = false } = Astro.props;
 ---
 
-<div class="flex items-start gap-x-6">
+{/* Job titles are not mentions of the key terms */}
+<div class="flex items-start gap-x-6" data-no-terms>
     {person.avatarSrc ? (
         <Image
             class="h-16 w-16 flex-none rounded-full object-cover"

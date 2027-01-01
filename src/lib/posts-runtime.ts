@@ -1,5 +1,7 @@
-import type { CacheHint, EditProxy } from "emdash";
+import { searchCollection, type CacheHint, type EditProxy } from "emdash";
+import { getDb } from "emdash/runtime";
 import { getEmDashCollection, getEmDashEntry } from "./drafts.ts";
+import { currentTime } from "./site-status.ts";
 import { postYear } from "@utils/post-format";
 import type { PostAuthor, PostEntry, PostImage } from "@data/posts";
 
@@ -93,4 +95,60 @@ export async function getAllPosts(): Promise<{ posts: PostEntry[]; cacheHints: C
   } while (cursor);
 
   return { posts, cacheHints };
+}
+
+/** A post as listed under a programme: enough to find it and follow the link. */
+export interface PostMention {
+  slug: string;
+  title: string;
+  subtitle: string;
+  date: string;
+}
+
+const MENTIONS_LIMIT = 100;
+
+/**
+ * The published posts that name a programme, in their title or their body, newest first. It asks EmDash's
+ * search index for the exact phrase rather than reading every post, so it costs one indexed query (and one
+ * to read the dates) however many posts there are. `more` says there were more than it returns.
+ * The cache hint is the posts collection as a whole: publishing or editing any post refreshes the pages
+ * that list posts, as a new mention may have appeared.
+ */
+export async function getPostsMentioning(
+  title: string,
+): Promise<{ posts: PostMention[]; more: boolean; cacheHint: CacheHint }> {
+  const cacheHint: CacheHint = { tags: ["posts"] };
+  const name = title.trim().replace(/"/g, "");
+  if (name.length < 3) return { posts: [], more: false, cacheHint };
+
+  const db = await getDb();
+  const found = await searchCollection(db, "posts", `"${name}"`, { limit: MENTIONS_LIMIT });
+  const hits = found.items.filter((item) => item.slug);
+  if (hits.length === 0) return { posts: [], more: false, cacheHint };
+
+  // The search result has no date, so read it from the posts' own table (the loosely typed query is EmDash's table name for the collection)
+  const rows: { id: string; subtitle: string | null; published_at: string | null }[] = await (db as any)
+    .selectFrom("ec_posts")
+    .select(["id", "subtitle", "published_at"])
+    .where("id", "in", hits.map((item) => item.id))
+    .execute();
+  const byId = new Map(rows.map((row) => [row.id, row]));
+
+  const posts = hits
+    .flatMap((item): PostMention[] => {
+      const row = byId.get(item.id);
+      // A post with no publish date, or dated in the future, is not out yet
+      if (!row?.published_at || new Date(row.published_at).getTime() > currentTime().getTime()) return [];
+      return [
+        {
+          slug: String(item.slug).trim(),
+          title: (item.title ?? "").trim(),
+          subtitle: (row.subtitle ?? "").trim(),
+          date: toIso(row.published_at),
+        },
+      ];
+    })
+    .sort((a, b) => b.date.localeCompare(a.date));
+
+  return { posts, more: Boolean(found.nextCursor), cacheHint };
 }

@@ -1,0 +1,82 @@
+---
+// What an award is made of, as the awards page explains it: a grant and a programme, the halves of one box with a plus
+// between them (AwardParts in award-terms.tsx). Here they are this award's own, and each opens in its place, so they look
+// like what can be pressed rather than being dotted.
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import { CARD_LINK } from "@lib/actions";
+import { cn } from "@lib/utils";
+import type { Award } from "@data/awards";
+import { accentTint, cssText } from "@lib/accent";
+import { grantAmount } from "@lib/awards";
+import { COPY, fill } from "@lib/awards-copy";
+import { grantName, programmeName } from "@lib/names";
+import { TERM_ICONS, termWeight } from "@lib/term-cards";
+
+interface Props {
+    award: Award;
+}
+
+const { award } = Astro.props;
+const { programme, programmeServices } = award;
+const parts = [
+    award.grantSlug && {
+        href: `/awards/grants/${award.grantSlug}`,
+        sheet: { "data-grant-sheet": award.grantSlug },
+        name: grantName(award.grantTitle),
+        gives: award.grant > 0 ? fill(COPY.award_parts.grant_amount_text, { amount: grantAmount(award.minimum, award.grant) }) : COPY.award_parts.grant_text,
+        icon: TERM_ICONS.grant,
+        tint: undefined,
+    },
+    programme.slug && {
+        href: `/awards/programmes/${programme.slug}`,
+        sheet: { "data-programme-sheet": programme.slug },
+        name: programmeName(programme.name),
+        gives: programmeServices.length > 1 ? `${programmeServices.length} support services` : COPY.award_parts.programme_text,
+        icon: TERM_ICONS.programme,
+        tint: cssText(accentTint(programme.colour)),
+    },
+].filter((part) => !!part);
+---
+
+{
+    parts.length > 0 && (
+        <div class="relative">
+            <ul class:list={["grid", parts.length > 1 && "grid-cols-2"]}>
+                {parts.map((part, index) => (
+                    <li class="flex">
+                        <a
+                            href={part.href}
+                            {...part.sheet}
+                            class={cn(
+                                CARD_LINK,
+                                "flex w-full flex-col gap-1.5 p-4",
+                                // The half that is pointed at comes forward, so that its outline is whole
+                                parts.length > 1 && "relative items-center text-center hover:z-10 focus-visible:z-10",
+                                parts.length > 1 && (index === 0 ? "rounded-r-none" : "-ml-px rounded-l-none"),
+                                // Tinted with the programme's own colour, and its words with it, as in the list of them (term-card.tsx)
+                                part.tint && "text-foreground",
+                            )}
+                            style={part.tint}
+                        >
+                            <span
+                                class:list={["flex font-heading text-base/tight font-bold", parts.length > 1 ? "flex-col items-center gap-1" : "items-start gap-2"]}
+                            >
+                                <PhosphorIcon name={part.icon} weight={termWeight("grant")} class:list={["shrink-0 text-highlight", parts.length > 1 ? "text-2xl" : "text-lg"]} />
+                                <span class="min-w-0 text-balance">{part.name}</span>
+                            </span>
+                            <span class="text-sm/snug text-pretty text-muted-foreground">{part.gives}</span>
+                        </a>
+                    </li>
+                ))}
+            </ul>
+            {parts.length > 1 && (
+                <span
+                    aria-hidden="true"
+                    class="pointer-events-none absolute z-20 top-1/2 left-1/2 flex size-7 -translate-1/2 items-center justify-center rounded-full bg-background text-highlight"
+                >
+                    <PhosphorIcon name="plus" weight="bold" class="text-xl" />
+                </span>
+            )}
+        </div>
+    )
+}

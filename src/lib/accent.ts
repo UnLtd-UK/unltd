@@ -18,15 +18,13 @@ export function accentFor(name: unknown): Accent {
 }
 
 /** The accent as the --a-* variables that the classes in the components read, with --a-text for words and icons. */
-export function accentVariables(accent: Accent): string {
+export function accentStyle(name: unknown): string {
+  const accent = accentFor(name);
   return [
     ...Object.entries(accent).map(([shade, color]) => `--a-${shade}: ${color}`),
     `--a-text: ${accentText(accent[800], accent[300])}`,
   ].join("; ");
 }
-
-/** The same, from the name of the colour. */
-export const accentStyle = (name: unknown) => accentVariables(accentFor(name));
 
 /** CSS variables by name: a `style` for React as they are, and for Astro through `cssText`. */
 export type CssVariables = Record<`--${string}`, string>;

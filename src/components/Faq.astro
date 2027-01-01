@@ -1,17 +1,10 @@
 ---
 import PhosphorIcon from "@components/PhosphorIcon.astro";
-import slugify from "slugify";
+import { faqAnchor } from "@lib/faq-topics";
 const { question, answer, i } = Astro.props;
 import { marked } from "marked";
 
-// Always prefix with "faq-" so individual FAQ deep links never clash with
-// the main "#faq" section anchor used elsewhere on the page.
-const slug = `faq-${slugify(question, {
-  lower: true,
-  strict: true,
-  locale: "en",
-  trim: true,
-})}`;
+const slug = faqAnchor(question);
 ---
 
 <div

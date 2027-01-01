@@ -9,6 +9,9 @@
 
 import type { GetStaticPaths } from "astro";
 import { applications, getApplicationBySlug } from "@data/applications";
+import { siteStatus } from "@data/siteStatus";
+import { checkerForm, roundFor } from "@lib/apply-flow";
+import { consideredFor, roundTitle } from "@lib/awards";
 import { generateApplicationPdf } from "@lib/generate-application-pdf";
 
 const isVisibleStatus = (status?: string) => status === "published";
@@ -27,6 +30,12 @@ export async function GET({ params }: { params: { slug: string } }) {
         return new Response("Not found", { status: 404 });
     }
 
+    // The awards in the Round they would apply in now, as the eligibility pop-up shows them
+    const { timeline } = siteStatus;
+    const form = checkerForm(timeline.rounds);
+    const round = form ? roundFor(timeline.rounds, form) : undefined;
+    const grants = application.awards.map((award) => award.grantSlug);
+
     const pdfBytes = await generateApplicationPdf({
         applicationTitle: application.title,
         applicationSubtitle: application.subtitle,
@@ -34,7 +43,8 @@ export async function GET({ params }: { params: { slug: string } }) {
         stageSlug: application.portalValue ?? undefined,
         stageText: application.stageText ?? undefined,
         sections: application.sections,
-        awards: application.awards,
+        awards: round ? consideredFor(timeline, round, grants) : [],
+        roundName: round ? roundTitle(round) : undefined,
         resources: application.resources,
     });
 

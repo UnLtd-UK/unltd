@@ -1,0 +1,78 @@
+---
+// The awards page's frequently asked questions, by topic. They are rendered here rather than in the lanes' island,
+// so they are in the page from the start: they can be linked to, searched and read without JavaScript.
+import type { FaqEntry } from "@data/faq.ts";
+import { marked } from "marked";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import { COPY } from "@lib/awards-copy";
+import { ENQUIRIES_EMAIL } from "@lib/enquiries";
+import { faqAnchor, groupFaqs } from "@lib/faq-topics";
+import { FOLD, FOLD_CARET, FOLD_SUMMARY, TEXT_LINK } from "@lib/actions";
+
+interface Props {
+    faqs: FaqEntry[];
+    class?: string;
+}
+
+const { faqs, class: className } = Astro.props;
+const topics = groupFaqs(faqs);
+---
+
+<section id="faq" aria-labelledby="faq-title" class:list={["flex min-w-0 scroll-mt-6 flex-col gap-6", className]}>
+    <h2 id="faq-title" class="font-heading text-2xl font-bold tracking-tight">{COPY.faqs.title}</h2>
+    {topics.map((topic) => (
+        <div class="flex flex-col gap-3">
+            <h3 class="flex items-center gap-2 font-heading text-lg font-semibold tracking-tight">
+                <PhosphorIcon name={topic.icon} weight="fill" class="size-5 shrink-0 text-highlight" />
+                {topic.title}
+            </h3>
+            <div class="flex flex-col gap-2">
+                {topic.faqs.map(({ question, answer }) => (
+                    <details id={faqAnchor(question)} data-faq class:list={[FOLD, "scroll-mt-24"]}>
+                        <summary class={FOLD_SUMMARY}>
+                            {question}
+                            <PhosphorIcon name="caret-down" weight="bold" class={FOLD_CARET} />
+                        </summary>
+                        <div
+                            class="prose prose-sm max-w-prose px-4 pt-3 pb-4 text-muted-foreground prose-a:font-bold prose-a:text-foreground"
+                            set:html={marked.parse(answer)}
+                        />
+                    </details>
+                ))}
+            </div>
+        </div>
+    ))}
+    {/* Last, for whoever has looked through them all */}
+    <p class="text-sm text-muted-foreground">
+        {COPY.faqs.contact_text} <a href={`mailto:${ENQUIRIES_EMAIL}`} class:list={[TEXT_LINK, "text-foreground"]}>{ENQUIRIES_EMAIL}</a>
+    </p>
+</section>
+
+<script>
+    // The address of a question opens it, and opening one puts its address in the bar, to be copied
+    const linked = () => {
+        const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        return target?.matches("#faq, [data-faq]") ? target : null;
+    };
+    const show = () => {
+        const target = linked();
+        if (target instanceof HTMLDetailsElement) target.open = true;
+        target?.scrollIntoView({ block: "start" });
+    };
+
+    document.querySelectorAll<HTMLDetailsElement>("details[data-faq]").forEach((faq) => {
+        faq.querySelector("summary")?.addEventListener("click", () => {
+            // Pressed while it is closed, so this opens it
+            if (!faq.open) history.replaceState(history.state, "", `#${faq.id}`);
+        });
+    });
+
+    show();
+    // Closing a drawer goes back from its address to this page's, which may still end in a question. That is no reason to go
+    // to it: the page stays where it was. Only a change of the part after the # alone is.
+    window.addEventListener("hashchange", (event) => {
+        if (new URL(event.oldURL).pathname === location.pathname) show();
+    });
+    // The questions sit under the timeline, which moves them when it takes the place of its outline
+    window.addEventListener("awards:timeline-ready", () => requestAnimationFrame(show), { once: true });
+</script>

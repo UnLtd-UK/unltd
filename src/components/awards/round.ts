@@ -14,6 +14,7 @@
  */
 
 import type { RoundEntry } from "@data/rounds.ts";
+import { isFull, type Filled } from "@lib/round-fill";
 import { processAllRounds } from "@utils/application-rounds.js";
 import { currentTime } from "@lib/site-status";
 import { parseRoundDate } from "@utils/round-date.js";
@@ -49,8 +50,8 @@ export interface ProcessedRound {
     resultsStart: string;
     resultsEnd: string;
     hasCapacity: boolean;
-    capacityPercentage: number;
-    applicationCount: number;
+    /** How full it is (see lib/round-fill.ts). */
+    filled: Filled;
     applicationLimit: number;
     capacityStatus?: {
         status: string;
@@ -189,8 +190,7 @@ function serializeRound(round: any): ProcessedRound | null {
         resultsStart: round.resultsStart ?? "",
         resultsEnd: round.resultsEnd ?? "",
         hasCapacity: round.hasCapacity ?? false,
-        capacityPercentage: round.capacityPercentage ?? 0,
-        applicationCount: round.applicationCount ?? 0,
+        filled: round.filled ?? 1,
         applicationLimit: round.applicationLimit ?? 0,
         capacityStatus: round.capacityStatus
             ? {
@@ -297,7 +297,7 @@ export function getRoundStatus({
             relevantDate = currentRound.dates.opens;
         } else if (now >= opens && now <= closes) {
             // Full capacity → closed (or fall to next)
-            if (currentRound.hasCapacity && currentRound.capacityPercentage >= 100) {
+            if (isFull(currentRound.applicationLimit, currentRound.filled)) {
                 if (nextRound) {
                     displayRound = nextRound;
                     state = "opening";

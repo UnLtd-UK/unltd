@@ -1,6 +1,7 @@
 import type { CacheHint } from "emdash";
 import { getEmDashEntry } from "./drafts.ts";
 import type { Award } from "../data/awards.ts";
+import type { NextSteps } from "./apply-flow.ts";
 import { STAGES } from "./application-stages.ts";
 import { getAwards } from "./awards-runtime.ts";
 import { listAll, referencedIds, type Entry } from "./emdash-runtime.ts";
@@ -23,6 +24,15 @@ export interface RuntimeApplication {
   /** The awards the application's products make up. */
   awards: Award[];
 }
+
+/** Only what the eligibility pop-up shows of an application. Its awards only say which Grants are for its stage. */
+export const toNextSteps = ({ slug, title, resources, awards, lastUpdated }: RuntimeApplication): NextSteps => ({
+  slug,
+  title,
+  resources,
+  grants: [...new Set(awards.map((award) => award.grantSlug).filter(Boolean))],
+  lastUpdated,
+});
 
 const text = (value: unknown) => String(value ?? "").trim();
 const time = (value: unknown) => (value ? new Date(String(value)).getTime() : NaN);

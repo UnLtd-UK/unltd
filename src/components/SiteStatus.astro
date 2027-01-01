@@ -1,0 +1,553 @@
+---
+// One bar at the top of every page for everything worth knowing right now. What it says
+// lines up with the page's content (the logo above all), so the pill behind it is a little wider than that, by
+// 1rem at each side. Its ends are round, like the logo's, and stay so as it opens. Closed, it is two lanes: the
+// rounds, side by side, each with what the timeline inside says of it (its name, where it has got to, how many awards
+// and how full they are), and what is new (the newest promoted thing). Open,
+// (a click anywhere on it does that, and a click anywhere off it closes it again) the lanes give way to what they are
+// short for, so that nothing is said twice: it grows into a panel with the two rounds that matter most on a shared timeline (so rounds
+// running at the same time can be seen overlapping) beside the two newest promoted programmes, grants and awards. It never
+// gets bigger than that. When there are more rounds, the link to the full timeline says how many.
+//
+// What it shows is read from EmDash when the site is built (see data/siteStatus.ts) and sent with every
+// page, so showing it costs no request; a change in EmDash shows after the next daily build. Only the
+// countdowns are worked out in the browser, so they are right on the day. Programmes, grants and awards
+// are promoted in the panel by ticking "Show in site notice" on them in EmDash.
+//
+// It is in the site's own colours (styles/theme.css), and looks like the drawers and dialogs that open over the page.
+// What is new is on the same violet card as an award on the timeline, with its programme's colour, as the --a-* variables
+// (lib/accent.ts), only on its icon, the words that say what it is, the plus and the outline when it is pointed at.
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import RoundsWidget from "@components/awards/rounds-widget";
+import { accentStyle } from "@lib/accent";
+import { groupRounds, upcomingGroups } from "@lib/awards";
+import { BAR_BUTTON, ICON_LINK, ICON_LINK_ARROW, ICON_LINK_TEXT } from "@lib/actions";
+import type { SiteStatus } from "@lib/site-status";
+import { TERM_ICONS, termWeight } from "@lib/term-cards";
+
+interface Props {
+    status: SiteStatus;
+    /** Whether to promote programmes, grants and awards; the rounds are always shown. */
+    showcase?: boolean;
+}
+
+const { status, showcase = true } = Astro.props;
+
+// The panel shows a compact version of the awards page's timeline (see awards/rounds-widget.tsx), which
+// is given its own data, so the script below doesn't carry it too
+const { timeline, ...forScript } = status;
+
+// How many rounds there are to come, for the link to the full timeline to say how many the panel leaves out.
+// The timeline works it out again in the browser, from the visitor's day, and says if it differs.
+const roundCount = upcomingGroups(groupRounds(timeline).groups).length;
+
+// Escaped so that nothing in the data can end the script tag it sits in
+const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
+---
+
+<site-status
+    data-showcase={showcase ? "" : undefined}
+    data-rounds-count={roundCount}
+    style={accentStyle("violet")}
+    class="site-status group/status pointer-events-none relative isolate z-40 mx-auto block w-full max-w-7xl px-2 pt-3 text-foreground"
+>
+    <script is:inline type="application/json" data-status set:html={data} />
+
+    <!-- With the panel open, the page it sits over steps back, so that it is clear where to look. A click on it folds the panel. -->
+    <div
+        data-scrim
+        aria-hidden="true"
+        class="pointer-events-none fixed inset-0 page-behind opacity-0 transition-opacity duration-300 group-data-open/status:pointer-events-auto group-data-open/status:opacity-100 motion-reduce:transition-none"
+    >
+    </div>
+
+    <!-- Icons the script can't draw itself, rendered here as SVG -->
+    <template data-arrow><PhosphorIcon name="arrow-right" weight="bold" /></template>
+    <template data-calendar><PhosphorIcon name="calendar-blank" weight="bold" /></template>
+    {(["programme", "grant", "award"] as const).map((kind) => <template data-kind-icon={kind}><PhosphorIcon name={TERM_ICONS[kind]} weight={termWeight(kind)} /></template>)}
+
+    <!-- The pill. Its corners are a little more than half its height when closed, so its ends are fully round. It has its own background, above the scrim, so that only the page is dimmed. -->
+    <!-- Round it is what lifts it off the page, as LIFT in lib/actions.ts does the page's main boxes. Open, it stays the size it is, as it is there to be read. -->
+    <div class="relative rounded-4xl shadow-raised transition-[scale,box-shadow] duration-500 ease-lift [--lift:1.0033] group-data-closed/status:hover:shadow-lifted motion-safe:group-data-closed/status:hover:scale-(--lift)">
+        <section
+            data-pill
+            aria-label="Applications and news"
+            class="pointer-events-auto relative isolate overflow-hidden rounded-4xl border border-border bg-background transition-[border-color,box-shadow,background-color] group-data-closed/status:cursor-pointer group-data-closed/status:hover:border-highlight group-data-closed/status:hover:bg-[color-mix(in_oklab,var(--background),var(--color-violet-500)_12%)] group-data-closed/status:hover:ring-1 group-data-closed/status:hover:ring-highlight motion-reduce:transition-none"
+        >
+            <!-- The sheet's glow: the colour at the top right, a deeper shade at the bottom left, fading out downwards -->
+            <div
+                aria-hidden="true"
+                class="absolute inset-0 -z-10"
+                style="background: radial-gradient(40rem 22rem at 100% -10%, light-dark(color-mix(in oklab, var(--a-500) 14%, transparent), color-mix(in oklab, var(--a-500) 30%, transparent)), transparent 70%), radial-gradient(30rem 16rem at -5% 100%, light-dark(color-mix(in oklab, var(--a-300) 35%, transparent), color-mix(in oklab, var(--a-800) 45%, transparent)), transparent 70%); mask-image: linear-gradient(to bottom, #000 60%, transparent)"
+            >
+            </div>
+
+            <!-- Two things at a glance: the rounds, and what is new. The whole of it opens the panel, so there are no links or key terms in it. -->
+            <div data-no-terms class="flex h-14.5 items-center gap-x-4 px-[calc(var(--pad)-1px)] py-2">
+                <!-- The rounds: filled in by the script; before then it says what the bar is for -->
+                <div data-lead class="site-status-lane @container flex min-w-0 flex-1 items-center gap-4 text-sm">
+                    <span class="font-semibold text-foreground">Award applications</span>
+                </div>
+
+                <!-- What is new: the newest promoted thing. Filled in by the script -->
+                <div data-bar class="site-status-lane flex min-w-0 shrink-0 basis-91 items-center gap-2.5 border-l border-border pl-4 max-lg:hidden empty:hidden"></div>
+
+                <!-- Moves in from the corner as the panel opens, to keep in line with its headings -->
+                <div class="site-status-toggle relative z-10 ml-auto shrink-0">
+                    <button
+                        type="button"
+                        data-toggle
+                        aria-expanded="false"
+                        aria-controls="site-status-panel"
+                        hidden
+                        class:list={[
+                            "group/toggle",
+                            BAR_BUTTON,
+                            // Closed, the whole bar is what is pressed and lights up, so this is only an arrow in it. It is still the button for the keyboard and a screen reader, and shows where to press on a phone.
+                            "aria-[expanded=false]:-mr-1.5 aria-[expanded=false]:px-1.5 aria-[expanded=false]:not-focus-visible:border-transparent aria-[expanded=false]:bg-transparent aria-[expanded=false]:hover:ring-0",
+                        ]}
+                    >
+                        <!-- Says how many more there is to see than the bar shows. When it is the same things in full, only a screen reader hears "Details". -->
+                        <span data-label class="sr-only group-aria-expanded/toggle:hidden">Details</span>
+                        <PhosphorIcon name="caret-down" weight="bold" class="group-aria-expanded/toggle:hidden" />
+                        <!-- Closed the same way as a drawer or a dialog is -->
+                        <PhosphorIcon name="x" weight="bold" class="hidden group-aria-expanded/toggle:block" />
+                        <span class="hidden group-aria-expanded/toggle:inline">Close</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Opens by growing from nothing to the height its content needs, over the lanes, so that its headings are beside "Close" (see the styles below) -->
+            <div data-panel id="site-status-panel" class="site-status-panel grid">
+                <div class="min-h-0 overflow-hidden" data-inner inert>
+                    <div class="px-[calc(var(--pad)+var(--in-x)-1px)]">
+                        <div data-grid class="grid gap-x-12 gap-y-10 pt-[calc(0.8125rem+var(--in-y))] pb-[calc(1.25rem+var(--in-y))]">
+                            <div data-rounds hidden class="flex flex-col">
+                                <div data-rounds-head class="flex min-h-8 flex-wrap items-center justify-between gap-x-4 gap-y-1 max-lg:pr-26">
+                                    <h2 data-rounds-heading class="text-xl/8 font-bold text-foreground">Coming up</h2>
+                                    <!-- Where the page has the full timeline, it goes down to that rather than to another page. When there are rounds the panel has no room for, it says so instead (see #renderMore). -->
+                                    <a href="/awards#timeline" data-full-timeline class={ICON_LINK}>
+                                        <span data-more class={ICON_LINK_TEXT}>See the full timeline</span>
+                                        <PhosphorIcon name="arrow-right" weight="bold" class={`${ICON_LINK_ARROW} group-data-here/status:rotate-90 group-data-here/status:group-hover/link:translate-x-0 group-data-here/status:group-hover/link:translate-y-0.5`} />
+                                    </a>
+                                </div>
+                                <!-- Hydrates when the browser is idle, so it is ready by the time the panel is opened. As tall as the cards beside it. -->
+                                <div class="mt-4 flex flex-1 flex-col"><RoundsWidget client:idle catalogue={timeline} /></div>
+                            </div>
+                            <div data-showcase hidden></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</site-status>
+
+<style is:global>
+    /*
+     * --pad is the room at each end of the bar. It is as much as the bar is wider than the page's content, so that what it
+     * says starts in line with the rest of the page. --in-x and --in-y are how much more room there is round the open panel.
+     */
+    .site-status {
+        --pad: 1rem;
+        --in-x: 0.25rem;
+        --in-y: 0.375rem;
+    }
+    @media (min-width: 40rem) {
+        .site-status {
+            --in-x: 1rem;
+            --in-y: 0.875rem;
+        }
+    }
+    @media (min-width: 64rem) {
+        .site-status {
+            --pad: 1.5rem;
+            --in-x: 0.75rem;
+        }
+    }
+    .site-status-toggle {
+        transition: translate 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+    }
+    .site-status[data-open] .site-status-toggle {
+        translate: calc(-1 * var(--in-x)) var(--in-y);
+    }
+    .site-status-panel {
+        grid-template-rows: 0fr;
+        opacity: 0;
+        transition:
+            grid-template-rows 0.35s cubic-bezier(0.32, 0.72, 0, 1),
+            margin-top 0.35s cubic-bezier(0.32, 0.72, 0, 1),
+            opacity 0.25s;
+    }
+    /* Up over the lanes, which are as tall as the bar is (h-14.5) */
+    .site-status[data-open] .site-status-panel {
+        grid-template-rows: 1fr;
+        margin-top: -3.625rem;
+        opacity: 1;
+    }
+    .site-status-lane {
+        transition:
+            opacity 0.2s,
+            visibility 0.2s;
+    }
+    .site-status[data-open] .site-status-lane {
+        opacity: 0;
+        visibility: hidden;
+    }
+
+    /* Folded out of view (see the script) */
+    .site-status[data-instant] :is(.site-status-panel, .site-status-toggle, .site-status-lane) {
+        transition: none;
+    }
+
+    /* A single ring that spreads from the dot of a round that is about to close */
+    @media (prefers-reduced-motion: no-preference) {
+        .site-status-pulse::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 9999px;
+            background: inherit;
+            animation: site-status-pulse 2s ease-out infinite;
+        }
+    }
+    @keyframes site-status-pulse {
+        to {
+            transform: scale(3);
+            opacity: 0;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .site-status-panel,
+        .site-status-toggle,
+        .site-status-lane {
+            transition-duration: 0.01ms;
+        }
+    }
+</style>
+
+<script>
+    import {
+        MAX_ROUNDS,
+        MAX_SHOWCASE,
+        currentTime,
+        availability,
+        applyStatus,
+        plural,
+        roundStatusItems,
+        sortShowcase,
+        type RoundStatusItem,
+        type ShowcaseItem,
+        type SiteStatus,
+    } from "../lib/site-status";
+    import { accentText } from "../lib/accent-text";
+    import { filledText } from "../lib/round-fill";
+    import { roundTone } from "../lib/round-tone";
+    import { CARD_LINK } from "../lib/actions";
+
+    const escapeHtml = (text: string) =>
+        text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+    const SECTION_HEADING = "text-xl/8 font-bold text-foreground";
+
+    // The words above a card's title: they say what is new, and the name below says which
+    const KIND_LABEL: Record<ShowcaseItem["kind"], string> = {
+        programme: "New Programme",
+        grant: "New Grant",
+        award: "New Award",
+    };
+    const SHEET_ATTRIBUTE: Record<ShowcaseItem["kind"], string> = {
+        programme: "data-programme-sheet",
+        grant: "data-grant-sheet",
+        award: "data-award-sheet",
+    };
+
+    // On its programme's colour, as an award's medal is wherever else it is listed. A grant has no colour of its own, so its is amber.
+    const KIND_ICON: Record<ShowcaseItem["kind"], string> = {
+        programme: "bg-[color-mix(in_oklab,var(--a-400)_35%,var(--background))] text-(--a-text)",
+        grant: "bg-[color-mix(in_oklab,var(--primary)_35%,var(--background))] text-highlight",
+        award: "bg-[color-mix(in_oklab,var(--a-400)_35%,var(--background))] text-(--a-text)",
+    };
+
+    class SiteStatusBar extends HTMLElement {
+        #lead!: HTMLElement;
+        #toggle!: HTMLButtonElement;
+        #label!: HTMLElement;
+        #inner!: HTMLElement;
+        #bar!: HTMLElement;
+        #showcase: ShowcaseItem[] = [];
+        // How many rounds there are to come, more than the panel may show, and whether the bar shows a new thing
+        #rounds = 0;
+        #inBar = false;
+
+        connectedCallback() {
+            this.#lead = this.querySelector("[data-lead]")!;
+            this.#toggle = this.querySelector("[data-toggle]")!;
+            this.#label = this.querySelector("[data-label]")!;
+            this.#inner = this.querySelector("[data-inner]")!;
+            this.#bar = this.querySelector("[data-bar]")!;
+
+            this.#toggle.addEventListener("click", () => this.#setOpen(!this.hasAttribute("data-open")));
+            // Anywhere on the bar opens it. The button does the same, and is what the keyboard and a screen reader use. A click
+            // that something in the panel has already dealt with, by closing it, doesn't open it again.
+            this.querySelector("[data-pill]")!.addEventListener("click", (event) => {
+                if (this.hasAttribute("data-closed") && !event.defaultPrevented && !(event.target as Element).closest("[data-toggle]")) this.#setOpen(true);
+            });
+            // A programme, grant or award opens in its sheet, which would otherwise sit over an open panel
+            this.addEventListener("click", (event) => {
+                if ((event.target as Element).closest("[data-programme-sheet], [data-grant-sheet], [data-award-sheet]")) {
+                    // What was pressed can't have the focus once the panel is folded, and closing the sheet gives it back
+                    this.#toggle.focus({ preventScroll: true });
+                    this.#setOpen(false);
+                }
+            });
+            // A click on the page, away from the bar, folds the panel back up. Its own sheets sit outside it.
+            document.addEventListener("pointerdown", (event) => {
+                const target = event.target as Element;
+                if (this.hasAttribute("data-open") && (!this.contains(target) || target.hasAttribute("data-scrim")) && !target.closest("dialog")) this.#setOpen(false);
+            });
+            // Wherever focus is, as a click on the bar leaves it on the page. A card open over the panel closes first.
+            document.addEventListener("keydown", (event) => {
+                if (event.key === "Escape" && this.hasAttribute("data-open") && !(event.target as Element).closest("dialog, [role=dialog]")) {
+                    this.#setOpen(false);
+                    this.#toggle.focus();
+                }
+            });
+            // Scrolled right past it, there would only be a blurred page and nothing to say how to get back to it
+            new IntersectionObserver(([entry]) => {
+                if (!entry.isIntersecting && this.hasAttribute("data-open")) this.#closeOutOfView();
+            }).observe(this.querySelector("[data-pill]")!);
+            // Down to the full timeline when it is on this page, once the panel has folded, as the page moves up as it does
+            const full = this.querySelector<HTMLAnchorElement>("[data-full-timeline]")!;
+            const here = () => this.toggleAttribute("data-here", document.getElementById("timeline") !== null);
+            here();
+            window.addEventListener("awards:timeline-ready", here);
+            full.addEventListener("click", (event) => {
+                const timeline = document.getElementById("timeline");
+                if (!timeline || event.metaKey || event.ctrlKey || event.shiftKey) return;
+                event.preventDefault();
+                const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+                void this.#fold().then(() => {
+                    timeline.focus({ preventScroll: true });
+                    timeline.scrollIntoView({ behavior, block: "start" });
+                });
+            });
+            // A round's button goes to it on that timeline in the same way, where it is outlined (awards/award-lanes.tsx).
+            // On any other page it is a link to the round's address, which does that too.
+            this.addEventListener("click", (event) => {
+                const slug = (event.target as Element).closest<HTMLElement>("a[data-go-to-round]")?.dataset.goToRound;
+                if (!slug || !this.hasAttribute("data-here") || event.metaKey || event.ctrlKey || event.shiftKey) return;
+                event.preventDefault();
+                void this.#fold().then(() => window.dispatchEvent(new CustomEvent("awards:go-to-round", { detail: slug })));
+            });
+            // How many rounds fit in the bar changes with its width, and so how many more there are to see
+            new ResizeObserver(() => this.#renderLabel()).observe(this.#lead);
+            // The timeline says how many rounds there are once it has worked it out from the visitor's day
+            window.addEventListener("site-status:rounds", (event) => {
+                this.#rounds = (event as CustomEvent<number>).detail;
+                this.#renderLabel();
+                this.#renderMore();
+            });
+            this.#load();
+        }
+
+        #load() {
+            let status: SiteStatus;
+            try {
+                status = JSON.parse(this.querySelector("[data-status]")!.textContent ?? "");
+            } catch {
+                return;
+            }
+
+            const path = location.pathname.replace(/\/$/, "") || "/";
+            const now = currentTime();
+            const items = roundStatusItems(status.rounds, now);
+            // Don't promote a thing on its own page
+            this.#showcase = this.hasAttribute("data-showcase")
+                ? sortShowcase(status.showcase.filter((item) => item.href !== path)).slice(0, MAX_SHOWCASE)
+                : [];
+
+            // The bar has room for one new thing: the newest, which is also first in the panel
+            const barItem = this.hasAttribute("data-showcase") ? this.#showcase[0] : undefined;
+            // The panel's timeline can have rounds that are further off than the bar mentions
+            const rounds = Number(this.dataset.roundsCount);
+            this.#rounds = Number.isFinite(rounds) ? rounds : items.length;
+            this.#inBar = Boolean(barItem);
+            const hasRounds = this.#rounds > 0 || items.length > 0;
+
+            this.#renderBar(items, hasRounds, barItem, now);
+
+            // With no rounds and nothing new there is nothing to open: the bar says so and stays as it is
+            if (!hasRounds && this.#showcase.length === 0) return;
+
+            this.#renderRounds(items);
+            this.#renderShowcase(now);
+            // Side by side when there is something new beside the rounds; otherwise the rounds have the whole width
+            this.querySelector("[data-grid]")!.classList.add(this.#showcase.length > 0 ? "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "lg:grid-cols-1");
+            // Then "Close" is beside their heading
+            this.querySelector("[data-rounds-head]")!.classList.toggle("pr-26", this.#showcase.length === 0);
+            this.toggleAttribute("data-closed", true);
+            this.#toggle.hidden = false;
+            this.#renderLabel();
+            this.#renderMore();
+        }
+
+        // The bar's two lanes, each of two lines: the rounds, and what is new. A round is its name, then what the
+        // timeline in the panel says of it (awards/round-facts.tsx). There is room for a second one beside it on a wide screen.
+        #renderBar(items: RoundStatusItem[], hasRounds: boolean, news: ShowcaseItem | undefined, now: Date) {
+            if (items.length > 0) {
+                this.#lead.innerHTML = items
+                    .slice(0, 2)
+                    .map(({ round, title, state, urgency, status, filled }, index) => {
+                        const tone = roundTone(state, urgency);
+                        const awards = round.awards.length > 0 ? plural(round.awards.length, "Award") : "";
+                        const places =
+                            filled === null
+                                ? ""
+                                : state === "open"
+                                  ? filledText(filled)
+                                  : `Takes up to ${round.capacity.toLocaleString("en-GB")} applications`;
+                        // What matters least goes first as the room runs out
+                        const more = (text: string, show: string) => (text ? `<span class="hidden shrink-0 text-muted-foreground ${show}"><span aria-hidden="true">· </span>${escapeHtml(text)}</span>` : "");
+                        return `<span data-round class="min-w-0 ${index > 0 ? "hidden border-l border-border pl-4 @2xl:block" : ""}">
+                            <span class="block truncate font-heading text-sm/5 font-semibold text-foreground">${escapeHtml(title)}</span>
+                            <span class="flex items-baseline gap-1.5 text-xs/4 whitespace-nowrap">
+                                <span class="flex min-w-0 items-baseline gap-1.5 font-semibold ${tone.text}"><span aria-hidden="true" class="relative size-2 shrink-0 rounded-full ${tone.dot} ${urgency === "normal" ? "" : "site-status-pulse"}"></span><span class="truncate">${escapeHtml(status)}</span></span>
+                                ${more(awards, "@xs:inline")}
+                                ${more(places, "@md:inline")}
+                            </span>
+                        </span>`;
+                    })
+                    .join("");
+            } else {
+                // Say so, rather than leaving the bar to look as though it has not loaded
+                const calendar = this.querySelector<HTMLTemplateElement>("template[data-calendar]")!.innerHTML;
+                this.#lead.innerHTML = `<span aria-hidden="true" class="flex size-8 shrink-0 items-center justify-center rounded-md bg-foreground/5 text-base text-muted-foreground ring-1 ring-border">${calendar}</span>
+                    <span class="min-w-0">
+                        <span class="block text-xs/4 text-muted-foreground">Award applications</span>
+                        <span class="block truncate text-sm/5 font-semibold">${hasRounds ? "No Round is open right now" : "No Rounds are open or planned right now"}</span>
+                    </span>`;
+            }
+
+            if (!news) return;
+            const when = applyStatus(news.windows, now).short;
+            this.#bar.style.setProperty("--a-400", news.accent);
+            this.#bar.style.setProperty("--a-text", accentText(news.accentDark, news.accentLight));
+            this.#bar.innerHTML = `${this.#kindIcon(news.kind, "size-8 text-lg")}<span class="min-w-0"><span class="block truncate text-sm/5 font-semibold text-foreground">${escapeHtml(news.name)}</span>
+                <span class="flex items-baseline gap-2 text-xs/4"><span class="shrink-0 font-semibold text-(--a-text)">${escapeHtml(KIND_LABEL[news.kind])}</span>${when ? `<span class="truncate text-muted-foreground">${escapeHtml(when)}</span>` : ""}</span></span>`;
+        }
+
+        // The icon that a programme, a grant or an award has everywhere, in a circle
+        #kindIcon(kind: ShowcaseItem["kind"], size: string) {
+            const icon = this.querySelector<HTMLTemplateElement>(`template[data-kind-icon="${kind}"]`)!.innerHTML;
+            return `<span aria-hidden="true" class="flex shrink-0 items-center justify-center rounded-full ${size} ${KIND_ICON[kind]}">${icon}</span>`;
+        }
+
+        // The timeline itself is the shared component in the panel; what is left to do here is to say what the
+        // section is, and to show it
+        #renderRounds(items: RoundStatusItem[]) {
+            const host = this.querySelector<HTMLElement>("[data-rounds]")!;
+            const open = items.filter((item) => item.state === "open").length;
+            host.querySelector("[data-rounds-heading]")!.textContent = open > 0 ? `${plural(open, "Round")} open` : "Coming up";
+            host.hidden = false;
+        }
+
+        #renderShowcase(now: Date) {
+            const host = this.querySelector<HTMLElement>("[data-showcase]")!;
+            if (this.#showcase.length === 0) return;
+            const arrow = this.querySelector<HTMLTemplateElement>("template[data-arrow]")!.innerHTML;
+            const calendar = this.querySelector<HTMLTemplateElement>("template[data-calendar]")!.innerHTML;
+
+            // Each is an award's card on the timeline, with more room: its icon, what is new, its name, then what it gives and when
+            const cards = this.#showcase.map((item) => {
+                // The logos are white artwork, so on a light card they are drawn black
+                const partners = item.partners
+                    .filter((partner) => partner.logo)
+                    .slice(0, 3)
+                    .map((partner) => `<img src="${escapeHtml(partner.logo!.src)}" alt="${escapeHtml(partner.name)}" loading="lazy" class="h-5 w-auto max-w-28 object-contain opacity-90 brightness-0 dark:brightness-100" />`)
+                    .join("");
+                // New is not the same as open: say when it can be applied for, unless it can be now
+                const when = availability(item.windows, now);
+                // Its grant and its support services, which matter as much as each other, so they look the same, with the plus
+                // between them in its programme's colour, as on an award's card on the timeline (awards/award-gives.tsx)
+                const gives = [
+                    item.amount && `<span class="whitespace-nowrap">${escapeHtml(item.amount)}</span>`,
+                    item.support && `<span class="whitespace-nowrap">${item.amount ? `<span class="font-bold text-(--a-highlight)">+ </span>` : ""}${escapeHtml(item.support)}</span>`,
+                ]
+                    .filter(Boolean)
+                    .join(" ");
+                // A grant has no colour of its own, so its outline is amber, as its icon is
+                const outline = item.kind === "grant" ? "" : `;--highlight:${item.accentHighlight}`;
+                return `<li style="--a-400:${item.accent};--a-text:${accentText(item.accentDark, item.accentLight)};--a-highlight:${item.accentHighlight}${outline}">
+                    <a href="${escapeHtml(item.href)}" ${SHEET_ATTRIBUTE[item.kind]}="${escapeHtml(item.id)}" class="group block px-4 py-3 ${CARD_LINK}">
+                        <span class="flex items-start gap-3">
+                            ${this.#kindIcon(item.kind, "-ml-0.5 mt-0.5 size-9 text-xl")}
+                            <span class="min-w-0 flex-1">
+                                <span class="block text-xs/5 font-semibold text-(--a-text)">${escapeHtml(KIND_LABEL[item.kind])}</span>
+                                <span class="block text-base/6 font-bold text-balance text-foreground">${(item.nameLines ?? [item.name]).filter(Boolean).map((line) => `<span class="block">${escapeHtml(line)}</span>`).join(" ")}</span>
+                                ${item.summary ? `<span class="mt-1 line-clamp-2 block text-sm/5 text-body">${escapeHtml(item.summary)}</span>` : ""}
+                                ${gives ? `<span class="mt-1.5 block text-sm/6 text-muted-foreground tabular-nums">${gives}</span>` : ""}
+                                ${when ? `<span class="mt-1.5 flex items-center gap-1.5 text-xs/5 font-semibold text-muted-foreground"><span aria-hidden="true" class="text-sm">${calendar}</span>${escapeHtml(when)}</span>` : ""}
+                                ${partners ? `<span class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">${partners}</span>` : ""}
+                            </span>
+                            <span aria-hidden="true" class="text-base text-muted-foreground transition-transform group-hover:translate-x-0.5">${arrow}</span>
+                        </span>
+                    </a>
+                </li>`;
+            });
+
+            host.innerHTML = `
+                <h2 class="${SECTION_HEADING}">New from UnLtd</h2>
+                <ul class="mt-4 flex flex-col gap-3">${cards.join("")}</ul>`;
+            host.hidden = false;
+        }
+
+        // There are only so many rounds in the panel, so the way to the full timeline says how many more are on it
+        #renderMore() {
+            const more = this.#rounds - MAX_ROUNDS;
+            this.querySelector("[data-more]")!.textContent = more > 0 ? `See ${plural(more, "more Round")}` : "See the full timeline";
+        }
+
+        // What the panel has beyond what the bar shows: the rounds but those in the bar, and the new things
+        // but the one in the bar. When there is nothing, it is the same things in full.
+        #renderLabel() {
+            const inBar = [...this.#lead.querySelectorAll<HTMLElement>("[data-round]")].filter((round) => round.offsetParent !== null).length;
+            const rounds = Math.max(0, Math.min(this.#rounds, MAX_ROUNDS) - inBar);
+            const news = Math.max(0, this.#showcase.length - (this.#inBar ? 1 : 0));
+            const more = rounds + news;
+            this.#label.textContent = more === 0 ? "Details" : news === 0 ? `${more} more ${more === 1 ? "Round" : "Rounds"}` : `${more} more`;
+            this.#label.classList.toggle("sr-only", more === 0);
+        }
+
+        // It folds at once, as nobody can see it. What is being read stays where it is as the page moves up: browsers can
+        // see to that themselves (scroll anchoring), and if this one hasn't, the page is scrolled by as much.
+        #closeOutOfView() {
+            const focused = this.#inner.contains(document.activeElement);
+            const page = document.querySelector("main");
+            const top = () => page?.getBoundingClientRect().top ?? 0;
+            const before = top();
+            this.setAttribute("data-instant", "");
+            this.#setOpen(false);
+            const moved = top() - before;
+            if (Math.abs(moved) > 1) window.scrollBy({ top: moved, behavior: "instant" });
+            if (focused) this.#toggle.focus({ preventScroll: true });
+            requestAnimationFrame(() => this.removeAttribute("data-instant"));
+        }
+
+        /** Folds the panel, and is done once it has, when the page has stopped moving up. */
+        #fold() {
+            this.#setOpen(false);
+            return Promise.allSettled(this.querySelector("[data-panel]")!.getAnimations().map((animation) => animation.finished));
+        }
+
+        #setOpen(open: boolean) {
+            this.toggleAttribute("data-open", open);
+            this.toggleAttribute("data-closed", !open);
+            this.#toggle.setAttribute("aria-expanded", String(open));
+            this.#inner.toggleAttribute("inert", !open);
+        }
+    }
+
+    if (!customElements.get("site-status")) customElements.define("site-status", SiteStatusBar);
+</script>

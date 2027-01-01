@@ -1,0 +1,360 @@
+---
+// A programme as shown in the sheet, which is also what opens at
+// /awards/programmes/<slug>. SheetLayout is the template it shares with the grant;
+// the programme's own colour, from its "Colour" field, is what all of it is drawn in.
+import PortableContent from "@components/emdash/PortableContent.astro";
+import PhosphorIcon from "@components/PhosphorIcon.astro";
+import Video from "@components/awards/programme/content/Video.astro";
+import Availability from "@components/awards/sheet/Availability.astro";
+import Criteria from "@components/awards/sheet/Criteria.astro";
+import EligibilityCompare from "@components/awards/sheet/EligibilityCompare.astro";
+import AwardLink from "@components/awards/sheet/AwardLink.astro";
+import SheetPanel from "@components/awards/sheet/SheetPanel.astro";
+import SupportList from "@components/awards/sheet/SupportList.astro";
+import { TERM_ICONS } from "@lib/term-cards";
+import { CARD_LINK } from "@lib/actions";
+import { COPY, fill } from "@lib/awards-copy";
+import { accentTint } from "@lib/accent";
+import { grantAmount } from "@lib/awards";
+import SheetLayout from "@components/awards/sheet/SheetLayout.astro";
+import { LinkedText } from "@components/awards/linked-text";
+import { SessionCard } from "@components/awards/session-card";
+import type { Award } from "@data/awards";
+import type { Event } from "@data/eventCollections";
+import type { ProgrammeEntry } from "@data/programmes.ts";
+import { withAwards, type CompareColumn } from "@lib/criteria-compare";
+import { programmeName } from "@lib/names";
+import { statedCriteria } from "@lib/programme-entry";
+import { currentTime, dateParts } from "@lib/site-status";
+import type { PostMention } from "@lib/posts-runtime";
+import { formatShortDate } from "@utils/post-format";
+
+const { programme_drawer: TEXT, information_sessions: SESSIONS, support: SUPPORT } = COPY;
+
+interface Props {
+    programme: ProgrammeEntry;
+    /** This programme's upcoming information sessions, soonest first. */
+    sessions?: Event[];
+    /** Every award; the ones that belong to this programme are shown. */
+    awards?: Award[];
+    /** The programmes' criteria, so this one can be compared with the others. */
+    columns?: CompareColumn[];
+    /** The blog posts that name this programme, newest first. */
+    posts?: PostMention[];
+    /** There are more such posts than are listed. */
+    morePosts?: boolean;
+}
+
+const { programme, sessions: events = [], awards: allAwards = [], columns = [], posts = [], morePosts = false } = Astro.props;
+
+// The programme that tells the story of the endowment that funds UnLtd
+const FUNDER_PROGRAMME = "millennium-awards-trust";
+const { title, subtitle, partners, services, videos, content } = programme;
+
+const criteria = [
+    { heading: "Social Entrepreneur", icon: TERM_ICONS["social-entrepreneur"], rows: statedCriteria(programme.entrepreneurCriteria) },
+    { heading: "Social Venture", icon: TERM_ICONS["social-venture"], rows: statedCriteria(programme.ventureCriteria) },
+].filter((group) => group.rows.length > 0);
+
+// The tabs are always there, so every programme reads the same, and one that has
+// not been filled in yet says so rather than going missing
+// Starting Up before Scaling Up, as the awards come in
+const awards = allAwards
+    .filter((award) => award.programme.slug === programme.slug)
+    .map((award) => {
+        return {
+            slug: award.slug,
+            name: award.name,
+            grantTitle: award.grantTitle,
+            amount: grantAmount(award.minimum, award.grant),
+            services: award.programmeServices.length,
+            uses: Object.entries(award.grantUsability ?? {})
+                .filter(([, included]) => included)
+                .map(([label]) => label),
+        };
+    });
+
+const tabs = [
+    { id: "about", label: "About" },
+    ...(awards.length > 0 ? [{ id: "awards", label: "Awards", count: awards.length }] : []),
+    { id: "support", label: "Support" },
+    { id: "eligibility", label: "Eligibility" },
+    // Only when a session is booked: there is nothing to say otherwise
+    ...(events.length > 0 ? [{ id: "sessions", label: "Sessions", count: events.length, countLabel: "upcoming" }] : []),
+    // Likewise only when a post names the programme
+    ...(posts.length > 0 ? [{ id: "posts", label: "Blog posts" }] : []),
+];
+
+const sessions = events.map((event) => {
+    const summary = (event.summary ?? event.description?.text ?? "").trim();
+    return {
+        session: {
+            id: event.id,
+            url: event.url,
+            start: event.start,
+            end: event.end,
+            title: event.name.text,
+            format: event.online_event ? "Online" : (event.venue?.name ?? "Venue to be confirmed"),
+            tint: accentTint(programme.colour),
+        },
+        summary: summary.length > 220 ? `${summary.slice(0, 217).trimEnd()}...` : summary,
+    };
+});
+// Both ways in to the sessions look as they do on the awards page (ways-to-get-help.tsx and session-card.tsx)
+const nextSession = sessions[0]?.session;
+const nextDate = nextSession && dateParts(nextSession.start.utc);
+
+// When the programme runs. Only the month and year are shown, so a date is read as the whole month.
+const monthYear = (date: Date) => date.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+const startsAt = programme.runs.start ? new Date(programme.runs.start) : null;
+const endsAt = programme.runs.end ? new Date(programme.runs.end) : null;
+const now = currentTime().getTime();
+const notStarted = startsAt !== null && now < startsAt.getTime();
+const ended = endsAt !== null && now >= endsAt.getTime();
+// Only what is known is said: a programme can be open-ended, or its end not decided yet
+const dates = [
+    startsAt && { label: notStarted ? "Starts" : "Started", value: monthYear(startsAt), says: false },
+    programme.runs.indefinitely
+        ? { label: "Ends", value: "No end date", says: true }
+        : endsAt && { label: ended ? "Ended" : "Ends", value: monthYear(endsAt), says: false },
+].filter((date) => !!date);
+const hasDurations = services.every((service) => service.duration);
+const empty = "text-muted-foreground";
+---
+
+<SheetLayout
+    kind="programme"
+    slug={programme.slug}
+    title={programmeName(title)}
+    subtitle={subtitle}
+    colour={programme.colour}
+    tabsLabel="About this Programme"
+    tabs={tabs}
+>
+    <Fragment slot="header">
+        <div class="flex flex-col gap-1.5">
+            <Availability
+                awardSlugs={awards.map((award) => award.slug)}
+                closesAt={programme.runs.indefinitely ? undefined : (programme.runs.end ?? undefined)}
+                tinted
+            />
+            {
+                dates.length > 0 && (
+                    // Quiet, as whether it can be applied for matters more
+                    <dl aria-label="When this Programme runs" class="flex flex-wrap items-center gap-x-2 text-sm/6 text-muted-foreground">
+                        {dates.map(({ label, value, says }, index) => (
+                            <div class="flex items-center gap-1">
+                                {index > 0 && <PhosphorIcon name="arrow-right" weight="bold" class="mr-1 text-xs text-highlight" />}
+                                {/* "No end date" says what it is */}
+                                <dt class:list={[says && "sr-only"]}>{label}</dt>
+                                <dd class="font-semibold">{value}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                )
+            }
+        </div>
+
+        {
+            partners.length > 0 && (
+                <div>
+                    <h2 class="text-sm font-semibold text-muted-foreground">{TEXT.partners_title}</h2>
+                    <ul class="mt-3 flex flex-wrap items-center gap-x-8 gap-y-5">
+                        {partners.map((partner) => (
+                            <li
+                                data-partner
+                                class="group relative flex items-center"
+                            >
+                                {/* The logos are white artwork, so on a light page they are drawn black */}
+                                {partner.logo ? (
+                                    <>
+                                        <img
+                                            src={partner.logo.src}
+                                            alt={partner.name}
+                                            width={partner.logo.width ?? undefined}
+                                            height={partner.logo.height ?? undefined}
+                                            loading="lazy"
+                                            class="h-9 w-auto max-w-40 object-contain opacity-90 brightness-0 transition-opacity group-hover:opacity-100 dark:brightness-100"
+                                        />
+                                        <span
+                                            role="presentation"
+                                            aria-hidden="true"
+                                            data-tooltip
+                                            class="pointer-events-none absolute bottom-full left-1/2 z-30 mb-3 w-max max-w-56 -translate-x-1/2 opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+                                        >
+                                            <span
+                                                data-tooltip-pill
+                                                class="block rounded-md bg-foreground px-2.5 py-1.5 text-center text-xs/4 font-semibold text-background shadow-lg shadow-black/20"
+                                            >
+                                                {partner.name}
+                                            </span>
+                                            <span class="absolute top-full left-1/2 -mt-1 size-2 -translate-x-1/2 rotate-45 bg-foreground" />
+                                        </span>
+                                    </>
+                                ) : (
+                                    <span class="text-base font-bold text-foreground">{partner.name}</span>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )
+        }
+        {
+            programme.slug !== FUNDER_PROGRAMME && (
+                <p class="text-sm/6 text-muted-foreground">
+                    <LinkedText text={TEXT.funder_text} />
+                </p>
+            )
+        }
+        {
+            nextSession && nextDate && (
+                <button
+                    type="button"
+                    data-tab-target="sessions"
+                    class:list={[CARD_LINK, "flex w-full cursor-pointer items-start gap-3 px-4 py-3.5 text-left"]}
+                >
+                    <PhosphorIcon name="video-camera" weight="fill" class="mt-px shrink-0 text-lg text-highlight" />
+                    <span class="flex min-w-0 flex-1 flex-col gap-1">
+                        <span class="text-sm/snug font-semibold">{SESSIONS.link_title}</span>
+                        <span class="text-sm/snug text-pretty text-muted-foreground">
+                            {SESSIONS.link_text}
+                            <span class="sr-only">. </span>
+                            <span class="block">
+                                {sessions.length > 1 ? "Next one: " : ""}{nextDate.weekday} {nextDate.day} {nextDate.month}, {nextSession.start.local.slice(11, 16)}
+                            </span>
+                        </span>
+                    </span>
+                    <PhosphorIcon name="arrow-down" weight="bold" class="mt-0.5 shrink-0 text-base text-highlight" />
+                </button>
+            )
+        }
+    </Fragment>
+
+    <SheetPanel id="about" first>
+        {content.length > 0 && <PortableContent value={content} />}
+
+        {
+            videos.length > 0 && (
+                <section aria-labelledby="stories-heading" class:list={[content.length > 0 && "mt-12"]}>
+                    <h2 id="stories-heading" class="font-heading text-lg font-bold">{TEXT.stories_title}</h2>
+                    <div class="mt-6 grid gap-6 @2xl:grid-cols-2">
+                        {videos.map((video) => (
+                            <Video video={video} />
+                        ))}
+                    </div>
+                </section>
+            )
+        }
+
+        {content.length === 0 && videos.length === 0 && <p class={empty}>{TEXT.coming_soon_text}</p>}
+    </SheetPanel>
+
+    {
+        awards.length > 0 && (
+            <SheetPanel id="awards">
+                <h2 class="font-heading text-lg font-bold">{TEXT.awards_title}</h2>
+                <p class="mt-1 text-sm/6 text-muted-foreground">{TEXT.awards_text}</p>
+                <ul class="mt-4 flex flex-col gap-2">
+                    {awards.map((award) => (
+                        <li class="flex flex-col">
+                            <AwardLink {...award} />
+                        </li>
+                    ))}
+                </ul>
+            </SheetPanel>
+        )
+    }
+
+    <SheetPanel id="support">
+        {
+            services.length > 0 ? (
+                <>
+                    <h2 class="font-heading text-lg font-bold">{SUPPORT.title}</h2>
+                    <p class="mt-1 text-sm/6 text-muted-foreground">
+                        {TEXT.support_text}
+                        {hasDurations && ` ${TEXT.support_durations_text}`}
+                    </p>
+                    <SupportList services={services} />
+                </>
+            ) : (
+                <p class={empty}>{TEXT.no_support_text}</p>
+            )
+        }
+    </SheetPanel>
+
+    <SheetPanel id="eligibility">
+        <EligibilityCompare
+            current={programme.slug}
+            columns={withAwards(columns, allAwards, (award) => award.programme.slug)}
+            kind="Programme"
+            note={TEXT.criteria_text}
+            empty="Set by the Grant"
+        >
+            {
+                criteria.length > 0 ? (
+                    <>
+                        <p class="mb-5 text-sm/6 text-muted-foreground">{TEXT.criteria_text}</p>
+                        <div class="flex flex-col gap-5">
+                            {criteria.map((group, index) => (
+                                <Criteria id={`criteria-${index}`} heading={group.heading} icon={group.icon} rows={group.rows} />
+                            ))}
+                        </div>
+                    </>
+                ) : (
+                    <p class={empty}>{TEXT.no_criteria_text}</p>
+                )
+            }
+        </EligibilityCompare>
+    </SheetPanel>
+
+    {
+        sessions.length > 0 && (
+            <SheetPanel id="sessions">
+                <h2 class="font-heading text-lg font-bold">{TEXT.sessions_title}</h2>
+                <p class="mt-1 text-sm/6 text-muted-foreground">
+                    {TEXT.sessions_text}
+                </p>
+                <ul class="mt-4 flex flex-col gap-3">
+                    {sessions.map(({ session, summary }) => (
+                        <li>
+                            <SessionCard session={session} summary={summary} className="bg-card" />
+                        </li>
+                    ))}
+                </ul>
+            </SheetPanel>
+        )
+    }
+
+    {
+        posts.length > 0 && (
+            <SheetPanel id="posts">
+                <h2 class="font-heading text-lg font-bold">{TEXT.posts_title}</h2>
+                <p class="mt-1 text-sm/6 text-muted-foreground">
+                    {fill(TEXT.posts_text, { programme: programmeName(title) })}
+                </p>
+                <ul class="mt-6 flex flex-col gap-2">
+                    {posts.map((post) => (
+                        <li>
+                            <a
+                                href={`/blog/${post.slug}`}
+                                class:list={[CARD_LINK, "flex flex-wrap gap-x-6 gap-y-1 px-4 py-3"]}
+                            >
+                                <time datetime={post.date} class="w-28 shrink-0 pt-0.5 text-sm/6 text-muted-foreground tabular-nums">
+                                    {formatShortDate(post.date)}
+                                </time>
+                                <span class="min-w-0 flex-1 basis-64">
+                                    <span class="block text-base/6 font-bold text-foreground">
+                                        {post.title}
+                                    </span>
+                                    {post.subtitle && <span class="mt-1 block text-sm/6 text-muted-foreground">{post.subtitle}</span>}
+                                </span>
+                            </a>
+                        </li>
+                    ))}
+                </ul>
+                {morePosts && <p class="mt-4 text-sm/6 text-muted-foreground"><LinkedText text={TEXT.more_posts_text} /></p>}
+            </SheetPanel>
+        )
+    }
+</SheetLayout>

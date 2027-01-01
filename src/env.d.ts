@@ -13,6 +13,12 @@ interface Element {
     append(...nodes: (Node | string)[]): void;
 }
 
+// The key terms, from EmDash's Glossary collection (see lib/glossary-plugin.ts)
+declare module "virtual:glossary" {
+    const glossary: { id: string; term: string; plural: string; definition: string }[];
+    export default glossary;
+}
+
 // PostHog's snippet puts itself here once it has loaded, if the visitor allows it
 interface Window {
     posthog?: import("posthog-js").PostHog;

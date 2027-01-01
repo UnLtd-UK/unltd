@@ -1,0 +1,65 @@
+---
+// When something can be applied for, near the top of a programme's, grant's or award's sheet: open until
+// a day, opening on a day, or not planned. A programme or grant is applied for through its awards, so it
+// takes the rounds of all of them. The rounds are the ones read when the site was built (the site shell);
+// the sentence is checked again in the browser (see the script), so it is right on the day. It has the dot that
+// marks open and coming up on the awards page.
+import { applyStatus, currentTime, windowsForAwards } from "@lib/site-status";
+import { loadSiteShell } from "@lib/site-shell";
+
+interface Props {
+    /** The addresses (slugs) of the awards that are applied for: an award's own, or those of its programme or grant. */
+    awardSlugs?: string[];
+    /** When a programme ends: from then on it no longer takes applications, whatever its rounds say. */
+    closesAt?: string;
+    /** On a programme's own colour, where the words are a shade of that and only the dot is green. */
+    tinted?: boolean;
+}
+
+const { awardSlugs = [], closesAt, tinted = false } = Astro.props;
+
+const windows = windowsForAwards((await loadSiteShell(Astro)).status.rounds, awardSlugs);
+const now = currentTime();
+const initial = applyStatus(closesAt && now >= new Date(closesAt) ? [] : windows, now);
+const ended = Boolean(closesAt && now >= new Date(closesAt));
+const data = JSON.stringify(windows);
+---
+
+<apply-status
+    data-windows={data}
+    data-closes-at={closesAt}
+    data-kind={initial.kind}
+    class:list={[
+        "group/apply flex items-baseline gap-2 font-heading text-lg/snug font-bold text-muted-foreground",
+        tinted ? "data-[kind=open]:text-accent-text" : "data-[kind=open]:text-emerald-800 dark:data-[kind=open]:text-emerald-300",
+    ]}
+>
+    <span
+        aria-hidden="true"
+        class="relative -top-px size-2.5 shrink-0 rounded-full bg-muted-foreground/50 group-data-[kind=open]/apply:bg-emerald-500 group-data-[kind=upcoming]/apply:bg-amber-500"
+    ></span>
+    <span data-text class="text-balance">{ended ? "No longer accepting applications" : initial.text}</span>
+</apply-status>
+
+<script>
+    import { applyStatus, currentTime, type ApplyWindow } from "../../../lib/site-status";
+
+    class ApplyStatusLine extends HTMLElement {
+        connectedCallback() {
+            const text = this.querySelector("[data-text]");
+            if (!text) return;
+            try {
+                const windows = JSON.parse(this.dataset.windows ?? "[]") as ApplyWindow[];
+                const now = currentTime();
+                const closesAt = this.dataset.closesAt;
+                const ended = Boolean(closesAt && now >= new Date(closesAt));
+                const status = applyStatus(ended ? [] : windows, now);
+                this.dataset.kind = status.kind;
+                text.textContent = ended ? "No longer accepting applications" : status.text;
+            } catch {
+                // The sentence the server wrote stays
+            }
+        }
+    }
+    if (!customElements.get("apply-status")) customElements.define("apply-status", ApplyStatusLine);
+</script>
