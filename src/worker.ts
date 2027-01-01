@@ -8,3 +8,7 @@ export {
   EmDashRoomSite,
   PluginBridge,
 } from "@emdash-cms/cloudflare/worker";
+
+// NewsletterConsent serialises newsletter consent changes per email address
+// (NEWSLETTER_CONSENT binding, see src/lib/newsletter/consent.ts).
+export { NewsletterConsent } from "./lib/newsletter/consent-object";

@@ -24,12 +24,13 @@ const mediaBucket = { name: "unltd-emdash-media" };
 
 // Serve the files that must reach the Worker instead of a static file: "/_emdash/*"
 // (admin, API, media files), "/_image" (EmDash media transforms) and
-// "/.well-known/*" (EmDash's OAuth discovery documents for MCP sign-in). "none"
+// "/.well-known/*" (EmDash's OAuth discovery documents for MCP sign-in), plus
+// "/api/newsletter/*" (never a static file, so skip the assets layer). "none"
 // sends any other path with no static file to the Worker too, so EmDash can
 // apply the redirects managed in its admin and render the 404 page itself.
 const assets = {
 	notFoundHandling: "none" as const,
-	runWorkerFirst: ["/_emdash/*", "/_image", "/.well-known/*"],
+	runWorkerFirst: ["/_emdash/*", "/_image", "/.well-known/*", "/api/newsletter/*"],
 };
 
 const common = {
@@ -51,15 +52,27 @@ const coEditing = (worker: string) => ({
 	rooms: bindings.durableObject({ worker, exportName: "EmDashRoom" }),
 });
 
+// Newsletter sign-up (see docs/newsletter.md): one NewsletterConsent Durable
+// Object per email address (class exported from src/worker.ts). Bound in every
+// mode, previews included: its storage belongs to the Worker, not the shared
+// database. The Resend and Turnstile secrets
+// are declared for development only: a declared secret is required to deploy,
+// and a deployed Worker without them should answer 503 instead.
+const newsletterConsent = (worker: string) => ({
+	exports: { NewsletterConsent: exports.durableObject({ storage: "sqlite" }) },
+	consent: bindings.durableObject({ worker, exportName: "NewsletterConsent" }),
+});
+
 export default defineConfig((ctx) => {
 	if (ctx.mode === "development") {
 		const name = "unltd";
 		const { exports: roomExports, rooms } = coEditing(name);
+		const { exports: consentExports, consent } = newsletterConsent(name);
 		return {
 			worker: {
 				...common,
 				name,
-				exports: roomExports,
+				exports: { ...roomExports, ...consentExports },
 				env: {
 					// Local dev shares the production database, so it only checks that it
 					// is migrated and never runs migrations.
@@ -68,6 +81,15 @@ export default defineConfig((ctx) => {
 					MEDIA: bindings.r2({ ...mediaBucket, dev: { remote: true } }),
 					LOADER: bindings.workerLoader(),
 					EMDASH_ROOMS: rooms,
+					NEWSLETTER_CONSENT: consent,
+					// Newsletter sign-up, optional: only secrets declared here are read
+					// from .dev.vars.
+					RESEND_API_KEY: bindings.secret(),
+					RESEND_SEGMENT_ID: bindings.secret(),
+					RESEND_TOPIC_IDS: bindings.secret(),
+					NEWSLETTER_FROM: bindings.secret(),
+					NEWSLETTER_TOKEN_SECRET: bindings.secret(),
+					TURNSTILE_SECRET_KEY: bindings.secret(),
 				},
 			},
 		};
@@ -75,10 +97,12 @@ export default defineConfig((ctx) => {
 
 	if (process.env.WORKER_NAME) {
 		const name = process.env.WORKER_NAME;
+		const { exports: consentExports, consent } = newsletterConsent(name);
 		return {
 			worker: {
 				...common,
 				name,
+				exports: consentExports,
 				env: {
 					EMDASH_MIGRATIONS_MODE: bindings.text("check"),
 					DB: bindings.d1(database),
@@ -90,6 +114,7 @@ export default defineConfig((ctx) => {
 					IMAGES: bindings.images({}),
 					LOADER: bindings.workerLoader(),
 					EMAIL: bindings.sendEmail({}),
+					NEWSLETTER_CONSENT: consent,
 				},
 			},
 		};
@@ -97,6 +122,7 @@ export default defineConfig((ctx) => {
 
 	const name = "unltd-production";
 	const { exports: roomExports, rooms } = coEditing(name);
+	const { exports: consentExports, consent } = newsletterConsent(name);
 	return {
 		worker: {
 			...common,
@@ -107,7 +133,7 @@ export default defineConfig((ctx) => {
 			// production has it: preview Workers share this database, so a schedule
 			// on each would just repeat the same work.
 			triggers: [triggers.scheduled({ schedule: "* * * * *" })],
-			exports: roomExports,
+			exports: { ...roomExports, ...consentExports },
 			env: {
 				EMDASH_MIGRATIONS_MODE: bindings.text("auto"),
 				DB: bindings.d1(database),
@@ -122,6 +148,7 @@ export default defineConfig((ctx) => {
 				// Cloudflare Email Service, used by EmDash to send email
 				EMAIL: bindings.sendEmail({}),
 				EMDASH_ROOMS: rooms,
+				NEWSLETTER_CONSENT: consent,
 			},
 		},
 	};

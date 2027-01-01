@@ -14,7 +14,7 @@ const authors = formatAuthors(post.authors);
             class="flex flex-col items-start justify-between transition hover:bg-muted hover:outline-ring p-6 rounded-2xl"
         >
             <div
-                class="relative w-full h-64 bg-muted rounded-2xl border border-border"
+                class="relative w-full aspect-square overflow-hidden bg-muted rounded-2xl border border-border"
             >
                 {
                     post.image ? (
@@ -23,7 +23,7 @@ const authors = formatAuthors(post.authors);
                             alt=""
                             width={post.image.width}
                             height={post.image.height}
-                            aspectRatio={800 / 512}
+                            aspectRatio={1}
                             widths={[480, 800]}
                             sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
                             focalX={post.image.media?.focalX}
@@ -32,7 +32,7 @@ const authors = formatAuthors(post.authors);
                             class="absolute inset-0 w-full h-full object-cover rounded-2xl"
                         />
                     ) : (
-                        <div class="flex justify-center items-center h-64">
+                        <div class="flex justify-center items-center h-full">
                             <PhosphorIcon
                                 name="image-broken" weight="fill"
                                 class="text-4xl text-muted-foreground"

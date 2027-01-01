@@ -1,4 +1,4 @@
-import { defineConfig, fontProviders } from "astro/config";
+import { defineConfig, envField, fontProviders } from "astro/config";
 import tailwindcss from "@tailwindcss/vite";
 import alpinejs from "@astrojs/alpinejs";
 import react from "@astrojs/react";
@@ -123,9 +123,15 @@ const keepFontsWhenDevRestarts = {
 export default defineConfig({
   integrations: [alpinejs(), react(), sitemap({
     customSitemaps: ["https://unltd.org.uk/sitemap-dynamic.xml"],
-    // The icon files (src/pages/ph) are not pages, and the email preview is
-    // only for editors.
-    filter: (page) => !new URL(page).pathname.startsWith("/ph/") && !page.includes("/email-preview"),
+    // The icon files (src/pages/ph) are not pages, the email preview is only for
+    // editors, and the newsletter confirm and unsubscribe pages are reached from
+    // links in emails.
+    filter: (page) => {
+      const { pathname } = new URL(page);
+      return !pathname.startsWith("/ph/")
+        && !page.includes("/email-preview")
+        && !/\/newsletters\/(confirm|unsubscribe)$/.test(pathname);
+    },
   }), emdash({
     database: d1({ binding: "DB" }),
     storage: r2({ binding: "MEDIA" }),
@@ -176,6 +182,21 @@ export default defineConfig({
   adapter: cloudflare({
     prerenderEnvironment: "node",
   }),
+  env: {
+    schema: {
+      // Newsletter sign-up (see docs/newsletter.md). All optional so workers
+      // without them (e.g. branch previews) return a graceful 503 from the
+      // newsletter API instead of failing schema validation.
+      RESEND_API_KEY: envField.string({ context: "server", access: "secret", optional: true }),
+      RESEND_SEGMENT_ID: envField.string({ context: "server", access: "secret", optional: true }),
+      RESEND_TOPIC_IDS: envField.string({ context: "server", access: "secret", optional: true }),
+      NEWSLETTER_FROM: envField.string({ context: "server", access: "secret", optional: true }),
+      NEWSLETTER_TOKEN_SECRET: envField.string({ context: "server", access: "secret", optional: true }),
+      TURNSTILE_SECRET_KEY: envField.string({ context: "server", access: "secret", optional: true }),
+      // Public Turnstile site key; baked into the static HTML at build time.
+      PUBLIC_TURNSTILE_SITE_KEY: envField.string({ context: "client", access: "public", optional: true }),
+    },
+  },
   // Route caching for on-demand pages (the blog and CMS pages). Cloudflare's
   // cache keeps repeat visits fast. EmDash tags each response with the content it
   // read and purges those tags when content is saved or published, so edits show
