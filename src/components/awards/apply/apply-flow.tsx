@@ -185,6 +185,7 @@ export default function ApplyFlow({ catalogue, result, sent }: Props) {
     setSaved(record)
     if (!result && !sent) return
     // The address would open it again on a reload, after it has been removed
+    const stage = new URLSearchParams(location.search).get("stage") || result?.slug
     history.replaceState(history.state, "", "/awards")
     const singleForms = rounds.flatMap(({ route }) => (route && !route.eligibilityAnytime ? [route.url] : []))
     // Sent here by Typeform, so they have just done it. From the emailed link there is no telling when they did.
@@ -193,6 +194,7 @@ export default function ApplyFlow({ catalogue, result, sent }: Props) {
     // A form that is the whole application may still send people to an eligibility address once it has gone
     if (sent || !result || (fresh && wentTo)) {
       remember(null)
+      loadSteps(stage)
       show(wentTo ?? singleForms[0] ?? "sent", "sent")
       return
     }
@@ -242,8 +244,9 @@ export default function ApplyFlow({ catalogue, result, sent }: Props) {
         setView("ineligible")
       } else if (outcome.kind === "sent" || singleForm) {
         forget(form)
+        loadSteps(outcome.stage)
         setView("sent")
-        capture("application_sent", { application_slug: outcome.kind === "eligible" ? outcome.stage : undefined })
+        capture("application_sent", { application_slug: outcome.stage })
       } else {
         const at = currentTime().toISOString()
         remember({ status: "eligible", form, stage: outcome.stage, since: at, taken: at })
@@ -419,7 +422,14 @@ export default function ApplyFlow({ catalogue, result, sent }: Props) {
             />
           )}
           {view === "ineligible" && <Ineligible href={otherFunding} onRestart={restart} />}
-          {view === "sent" && <Sent hearBack={hearBack} />}
+          {view === "sent" && (
+            <Sent
+              hearBack={hearBack}
+              // With no application to go by, there is no telling which of the Round's awards are theirs
+              awards={round && steps ? consideredFor(catalogue, round, steps.grants) : []}
+              onAward={() => dialog.current?.close()}
+            />
+          )}
         </div>
         {confirming && <ConfirmRetake onKeep={() => setConfirming(false)} onRetake={restart} />}
         {reminding && saved && (

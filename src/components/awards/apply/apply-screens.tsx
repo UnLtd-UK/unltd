@@ -78,19 +78,23 @@ export function Steps({ steps }: { steps: Step[] }) {
   )
 }
 
-function Panel({ title, icon, children }: { title: string; icon?: ReactNode; children: ReactNode }) {
+function Panel({ title, icon, footer, children }: { title: string; icon?: ReactNode; footer?: ReactNode; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null)
   // It takes the place of the form, so focus and screen readers are brought to it
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
   return (
-    <div className="absolute inset-0 overflow-y-auto overscroll-contain px-5 py-6 sm:px-8">
-      <div className="flex flex-col gap-4">
-        <h3 ref={heading} tabIndex={-1} className="flex items-start gap-2.5 font-heading text-2xl/tight font-bold tracking-tight text-balance outline-none">
-          {icon}
-          {title}
-        </h3>
-        {children}
+    <div className="absolute inset-0 flex flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-6 sm:px-8">
+        <div className="flex flex-col gap-4">
+          <h3 ref={heading} tabIndex={-1} className="flex items-start gap-2.5 font-heading text-2xl/tight font-bold tracking-tight text-balance outline-none">
+            {icon}
+            {title}
+          </h3>
+          {children}
+        </div>
       </div>
+      {/* What to do next, which stays put while the rest scrolls */}
+      {footer && <div className="flex shrink-0 flex-col gap-1.5 border-t border-border px-5 py-3 sm:px-8">{footer}</div>}
     </div>
   )
 }
@@ -128,8 +132,29 @@ export function Eligible({
   onResource: (title: string) => void
   onAward: () => void
 }) {
+  const action = portal.open ? (
+    <>
+      <LinkButton href={APPLICATION_PORTAL_URL} target="_blank" rel="noopener noreferrer" size="lg" onClick={onPortal} className={cn(MAIN_BUTTON, "min-h-12 py-2.5")}>
+        <span className="flex items-center gap-3">
+          <UserPlusIcon aria-hidden="true" weight="bold" className="size-5" />
+          <span>
+            {TEXT.portal_button}
+            <span className="sr-only"> (opens in a new tab)</span>
+          </span>
+        </span>
+        <ArrowSquareOutIcon aria-hidden="true" className="size-5" />
+      </LinkButton>
+      {/* With the button, as it can be pressed without reading what is above */}
+      <p className="text-center text-xs/relaxed font-semibold">{TEXT.portal_button_note}</p>
+    </>
+  ) : (
+    <Button variant="outline" size="lg" disabled className="h-auto min-h-12 w-full whitespace-normal">
+      {portal.note}
+    </Button>
+  )
+
   return (
-    <Panel title={TEXT.eligible_title} icon={<SealCheckIcon aria-hidden="true" weight="fill" className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />}>
+    <Panel title={TEXT.eligible_title} icon={<SealCheckIcon aria-hidden="true" weight="fill" className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />} footer={action}>
       <p className="text-sm/relaxed text-muted-foreground">{TEXT.eligible_text}</p>
       {taken && <p className="text-sm font-semibold">{fill(TEXT.taken_text, { date: taken })}</p>}
       {email && (
@@ -195,22 +220,6 @@ export function Eligible({
           </p>
         </div>
       </div>
-      {portal.open ? (
-        <LinkButton href={APPLICATION_PORTAL_URL} target="_blank" rel="noopener noreferrer" size="lg" onClick={onPortal} className={MAIN_BUTTON}>
-          <span className="flex items-center gap-3">
-            <UserPlusIcon aria-hidden="true" weight="bold" className="size-5" />
-            <span>
-              {TEXT.portal_button}
-              <span className="sr-only"> (opens in a new tab)</span>
-            </span>
-          </span>
-          <ArrowSquareOutIcon aria-hidden="true" className="size-5" />
-        </LinkButton>
-      ) : (
-        <Button variant="outline" size="lg" disabled className="h-auto min-h-14 w-full whitespace-normal">
-          {portal.note}
-        </Button>
-      )}
 
       {steps && steps.resources.length > 0 && (
         <>
@@ -250,12 +259,20 @@ export function Ineligible({ href, onRestart }: { href: string; onRestart: () =>
   )
 }
 
-export function Sent({ hearBack }: { hearBack: string }) {
+export function Sent({ hearBack, awards, onAward }: { hearBack: string; awards: Award[]; onAward: () => void }) {
   return (
     <Panel title={TEXT.sent_title} icon={<PaperPlaneTiltIcon aria-hidden="true" weight="fill" className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />}>
       <p className="text-sm/relaxed text-muted-foreground">
         {TEXT.sent_text} {hearBack}
       </p>
+      {awards.length > 0 && (
+        <>
+          <Label>{TEXT.sent_awards_title}</Label>
+          <p className="-mt-2 text-sm/relaxed text-muted-foreground">{TEXT.awards_trading_text}</p>
+          <RoundAwards label={TEXT.sent_awards_title} awards={awards} onPick={onAward} />
+          <p className="-mt-2 text-xs/relaxed text-muted-foreground">{TEXT.awards_note}</p>
+        </>
+      )}
     </Panel>
   )
 }

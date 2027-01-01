@@ -69,11 +69,12 @@ export const SENT_PATH = "/awards/application-sent"
 export type Outcome =
   | { kind: "eligible"; stage: string; email: string | null }
   | { kind: "ineligible"; href: string }
-  | { kind: "sent" }
+  | { kind: "sent"; stage?: string }
 
 /**
  * What the address Typeform was going to send someone to says about them: /awards/<application> when they are
- * eligible, a resource about other funding when they aren't, and SENT_PATH once a whole application has gone.
+ * eligible, a resource about other funding when they aren't, and SENT_PATH once a whole application has gone,
+ * with ?stage=<application> to say which of them they are.
  */
 export function outcomeOf(address: string): Outcome | null {
   let url: URL
@@ -82,7 +83,7 @@ export function outcomeOf(address: string): Outcome | null {
   } catch {
     return null
   }
-  if (url.pathname.replace(/\/$/, "") === SENT_PATH) return { kind: "sent" }
+  if (url.pathname.replace(/\/$/, "") === SENT_PATH) return { kind: "sent", stage: url.searchParams.get("stage") || undefined }
   const stage = /^\/awards\/([a-z0-9-]+)\/?$/.exec(url.pathname)?.[1]
   if (stage) return { kind: "eligible", stage, email: url.searchParams.get("email") }
   if (url.pathname.startsWith("/resources/")) return { kind: "ineligible", href: url.pathname }
