@@ -330,7 +330,7 @@ export default function ApplyFlow({ catalogue, result, sent }: Props) {
         icon={MedalIcon}
         label={round ? `${round.round} Round` : "Your application"}
         labelledBy="apply-heading"
-        className="h-full max-w-5xl sm:max-h-[48rem]"
+        className="h-full max-w-5xl sm:max-h-192"
         bodyClassName="relative flex flex-1 flex-col overflow-hidden p-0 sm:px-0 lg:flex-row"
         beforeClose={() => {
           // Escape from the question about retaking only puts the question away
