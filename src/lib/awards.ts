@@ -59,6 +59,14 @@ export interface Catalogue {
 
 export const roundTitle = (round: AwardRound) => round.round
 
+/**
+ * The awards someone is considered for if they apply in a Round: the ones in it whose Grant is for their stage of
+ * trading. A Programme's own criteria aren't asked about by the checker, so they don't narrow it. With no grants
+ * given, every award in the Round.
+ */
+export const consideredFor = ({ awards }: Catalogue, round: AwardRound, grants?: string[]) =>
+  awards.filter((award) => round.awardIds.includes(award.id) && (!grants || grants.includes(award.grant.id)))
+
 /** Whether a route keeps the eligibility check apart from the application, from where each is done. */
 export const separateEligibility = (data: Record<string, unknown>) => {
   const where = String(data.eligibility_where ?? "").trim()

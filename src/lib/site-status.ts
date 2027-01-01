@@ -97,6 +97,13 @@ export function londonDay(value: Date | string): number {
 const shortDate = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short" });
 export const formatShortDate = (value: Date | string) => shortDate.format(new Date(value));
 
+const weekday = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" });
+/** "Wed 6 Jan" */
+export function weekdayDate(value: Date | string) {
+  const part = Object.fromEntries(weekday.formatToParts(new Date(value)).map((p) => [p.type, p.value]));
+  return `${part.weekday} ${part.day} ${part.month}`;
+}
+
 const dayTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 /** "6 Jan, 09:00", on London's clock. */
 export const dayAndTime = (value: Date | string) => dayTime.format(new Date(value));

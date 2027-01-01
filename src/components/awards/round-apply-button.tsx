@@ -1,34 +1,18 @@
+import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight"
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr/ArrowSquareOut"
 import { CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr/CalendarBlank"
 
 import { Button } from "@/components/ui/button"
+import { nextStep, openApply, useOpensHere, useSaved } from "./apply/apply-link"
 import { LinkButton } from "./link-button"
 import { eligibilityCheck, getRoundStatus, roundTitle, type AwardRound } from "@/lib/awards"
 import { COPY } from "@lib/awards-copy"
+import { clockTime, weekdayDate } from "@lib/site-status"
+import { cn } from "@lib/utils"
 import { useRounds } from "./rounds-context"
 
-const day = new Intl.DateTimeFormat("en-GB", {
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-  timeZone: "Europe/London",
-})
-
-const time = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Europe/London",
-})
-
 // "Mon 1 Feb, 17:00"
-export const weekdayDateTime = (value: string | Date) =>
-  `${weekdayDate(value)}, ${time.format(new Date(value))}`
-
-// "Wed 6 Jan"
-export function weekdayDate(value: string | Date) {
-  const part = Object.fromEntries(day.formatToParts(new Date(value)).map((p) => [p.type, p.value]))
-  return `${part.weekday} ${part.day} ${part.month}`
-}
+export const weekdayDateTime = (value: string | Date) => `${weekdayDate(value)}, ${clockTime(value)}`
 
 // How every "Check your eligibility" button answers the pointer: as everything else that can be pressed does
 // (PRESS in lib/actions.ts), with an amber outline on its own edge. The button is amber itself, so it goes lighter for that to show.
@@ -44,37 +28,79 @@ export const CHECK_HOVER =
 export function RoundApplyButton({ round }: { round: AwardRound }) {
   const status = getRoundStatus(round)
   const rounds = useRounds()
+  const here = useOpensHere(round.route?.url)
+  const saved = useSaved()
   const check = eligibilityCheck(round, rounds.length > 0 ? rounds : [round])
+  const opens = here ? "" : " (opens in a new tab)"
+  const Icon = here ? ArrowRightIcon : ArrowSquareOutIcon
+
+  // Where they have already got somewhere with this Round's form, the button goes back there. It says where
+  // they are inside it, which sets it apart from the buttons that only start.
+  const startable = status.state === "open" || (status.state === "upcoming" && check.can)
+  if (round.route && startable && saved?.form === round.route.url) {
+    const { url, eligibilityAnytime } = round.route
+    const { label, note } = nextStep(saved, !eligibilityAnytime)
+    return (
+      <span className="flex w-full flex-col items-start gap-1.5">
+        <LinkButton
+          href={url}
+          size="sm"
+          className={cn(CHECK_HOVER, "h-auto w-full justify-between gap-3 px-3 py-2 text-left whitespace-normal has-data-[icon=inline-end]:pr-3")}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-haspopup="dialog"
+          onClick={(event) => openApply(event, url)}
+          aria-label={`${label}: ${roundTitle(round)} Round. ${note}`}
+        >
+          <span className="flex flex-col gap-0.5">
+            <span className="text-sm/snug font-bold">{label}</span>
+            <span className="text-xs/snug font-semibold">{note}</span>
+          </span>
+          <ArrowRightIcon aria-hidden="true" weight="bold" data-icon="inline-end" />
+        </LinkButton>
+        {status.state === "upcoming" && (
+          <span className="text-xs text-muted-foreground">You can't apply until {weekdayDate(round.opens)}</span>
+        )}
+      </span>
+    )
+  }
+
   if (status.state === "open") {
     if (!round.route) return null
+    const { url } = round.route
     return (
       <LinkButton
-        href={round.route.url}
+        href={url}
         size="sm"
         className={CHECK_HOVER}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`${COPY.eligibility_check.button}: ${roundTitle(round)} Round (opens in a new tab)`}
+        aria-haspopup={here ? "dialog" : undefined}
+        onClick={(event) => openApply(event, url)}
+        aria-label={`${COPY.eligibility_check.button}: ${roundTitle(round)} Round${opens}`}
       >
         {COPY.eligibility_check.button}
-        <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />
+        <Icon aria-hidden="true" data-icon="inline-end" />
       </LinkButton>
     )
   }
 
   if (status.state === "upcoming" && check.can && round.route) {
+    const { url } = round.route
     return (
       <span className="flex flex-col items-start gap-1.5">
         <LinkButton
-          href={round.route.url}
+          href={url}
           size="sm"
           className={CHECK_HOVER}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`${COPY.eligibility_check.button}: ${roundTitle(round)} Round (opens in a new tab). You can't apply until ${weekdayDate(round.opens)}.`}
+          aria-haspopup={here ? "dialog" : undefined}
+          onClick={(event) => openApply(event, url)}
+          aria-label={`${COPY.eligibility_check.button}: ${roundTitle(round)} Round${opens}. You can't apply until ${weekdayDate(round.opens)}.`}
         >
           {COPY.eligibility_check.button}
-          <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />
+          <Icon aria-hidden="true" data-icon="inline-end" />
         </LinkButton>
         <span className="text-xs text-muted-foreground">
           You can't apply until {weekdayDate(round.opens)}

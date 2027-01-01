@@ -1,4 +1,5 @@
 import { Menu } from "@base-ui/react/menu"
+import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr/ArrowRight"
 import { ArrowSquareOutIcon } from "@phosphor-icons/react/dist/ssr/ArrowSquareOut"
 import { CalendarBlankIcon } from "@phosphor-icons/react/dist/ssr/CalendarBlank"
 import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown"
@@ -14,9 +15,11 @@ import {
 } from "@/lib/awards"
 import { COPY } from "@lib/awards-copy"
 import { filledText } from "@lib/round-fill"
+import { weekdayDate } from "@lib/site-status"
 import { cn } from "@/lib/utils"
+import { nextStep, openApply, useOpensHere, useSaved } from "./apply/apply-link"
 import { LinkButton } from "./link-button"
-import { CHECK_HOVER, weekdayDate } from "./round-apply-button"
+import { CHECK_HOVER } from "./round-apply-button"
 import { useRounds } from "./rounds-context"
 
 // As wide as the page's other actions, and as tall as its two lines need
@@ -82,6 +85,31 @@ export function StartApplication({
     .filter(
       (round, index, all) => all.findIndex((r) => r.route!.url === round.route!.url) === index,
     )
+  const here = useOpensHere(choices[0]?.route!.url)
+  const saved = useSaved()
+  // Someone part way through, or already told they are eligible, is taken back to where they were
+  const mine = saved && choices.find((round) => round.route!.url === saved.form)
+
+  if (mine) {
+    const { label, note } = nextStep(saved, !mine.route!.eligibilityAnytime)
+    return (
+      <LinkButton
+        href={mine.route!.url}
+        size="lg"
+        className={cn(BIG, HOVER, className)}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-haspopup="dialog"
+        onClick={(event) => openApply(event, mine.route!.url)}
+      >
+        <span className="flex flex-col gap-1">
+          <span className="text-base/snug">{label}</span>
+          <span className="text-sm/snug font-semibold">{note}</span>
+        </span>
+        <ArrowRightIcon aria-hidden="true" weight="bold" data-icon="inline-end" className="size-5" />
+      </LinkButton>
+    )
+  }
 
   if (choices.length === 0) {
     // The earliest the check can start in any round yet to open: when it opens, or, where it waits for the
@@ -109,13 +137,19 @@ export function StartApplication({
         className={cn(BIG, HOVER, className)}
         target="_blank"
         rel="noopener noreferrer"
+        aria-haspopup={here ? "dialog" : undefined}
+        onClick={(event) => openApply(event, round.route!.url)}
       >
         <Label status={status} />
         <span className="sr-only">
-          (opens in a new tab)
+          {here ? "" : "(opens in a new tab)"}
           {getRoundStatus(round).state === "upcoming" ? `. ${earlyNote(round)}.` : ""}
         </span>
-        <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" className="size-5" />
+        {here ? (
+          <ArrowRightIcon aria-hidden="true" weight="bold" data-icon="inline-end" className="size-5" />
+        ) : (
+          <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" className="size-5" />
+        )}
       </LinkButton>
     )
   }
@@ -146,6 +180,8 @@ export function StartApplication({
                   href={round.route!.url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  closeOnClick
+                  onClick={(event) => openApply(event, round.route!.url)}
                   // The "Check your eligibility" button of a round on the timeline (round-apply-button.tsx), with room in it
                   // for which round it is
                   className={cn(
@@ -168,7 +204,11 @@ export function StartApplication({
                         ` · ${filledText(round.filled)}`}
                     </span>
                   </span>
-                  <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />
+                  {here ? (
+                    <ArrowRightIcon aria-hidden="true" weight="bold" data-icon="inline-end" />
+                  ) : (
+                    <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />
+                  )}
                 </Menu.LinkItem>
               )
             })}

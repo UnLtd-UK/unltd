@@ -42,9 +42,7 @@ interface ResourceData {
 interface AwardData {
     name: string;
     minimum: number;
-    grant: number;
-    stage: string;
-    programme: { name: string; code?: string };
+    maximum: number;
 }
 
 interface GeneratePdfOptions {
@@ -55,7 +53,9 @@ interface GeneratePdfOptions {
     stageSlug?: string;
     stageText?: string;
     sections: ApplicationSection[];
+    /** The awards they would be considered for in the Round named. */
     awards?: AwardData[];
+    roundName?: string;
     resources?: ResourceData[];
 }
 
@@ -1286,6 +1286,7 @@ export async function generateApplicationPdf(
         stageText,
         sections: inputSections,
         awards,
+        roundName,
         resources,
     } = options;
     const sections = getVisibleSections(inputSections);
@@ -1462,7 +1463,7 @@ export async function generateApplicationPdf(
     // ── Eligible awards ─────────────────────────────────────────────
 
     if (awards && awards.length > 0) {
-        cursor.page.drawText("Your eligible Awards", {
+        cursor.page.drawText(sanitiseForPdf(`Awards in the ${roundName} Round`), {
             x: MARGIN_LEFT,
             y: cursor.y,
             size: FONT_SIZE_SUBTITLE,
@@ -1472,7 +1473,7 @@ export async function generateApplicationPdf(
         cursor.y -= FONT_SIZE_SUBTITLE + 4;
 
         cursor.drawWrappedText(
-            "Based on the eligibility checker, you could be eligible for the following Awards:",
+            "If you apply in this Round, you could be considered for these Awards, based on how long you've been trading. Some Programmes have extra criteria.",
             nunitoRegular,
             FONT_SIZE_BODY,
             COLOUR_MID_GREY,
@@ -1481,7 +1482,7 @@ export async function generateApplicationPdf(
         cursor.y -= 2;
 
         for (const award of awards) {
-            const grantFormatted = grantAmount(award.minimum, award.grant);
+            const grantFormatted = grantAmount(award.minimum, award.maximum);
             const awardLine = `\u2022  ${award.name}${grantFormatted ? ` (${grantFormatted})` : ""}`;
             cursor.drawWrappedText(
                 sanitiseForPdf(awardLine),

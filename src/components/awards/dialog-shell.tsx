@@ -97,6 +97,7 @@ export function DialogShell({
   fromTop = false,
   answers,
   onClose,
+  beforeClose,
   children,
 }: {
   dialog: RefObject<HTMLDialogElement | null>
@@ -119,10 +120,15 @@ export function DialogShell({
   /** The key terms it explains, which don't need a link to it. */
   answers?: string
   onClose?: () => void
+  /** Asked when Close, Escape or a press beside it would close it. Returning false keeps it open. */
+  beforeClose?: () => boolean
   children: ReactNode
 }) {
   const pressed = useRef<EventTarget>(null)
-  const close = () => closeDialog(dialog.current)
+  const close = () => {
+    if (beforeClose?.() === false) return
+    closeDialog(dialog.current)
+  }
 
   return createPortal(
     // Pressing beside it is only a shortcut: the Close button and Escape do the same with the keyboard

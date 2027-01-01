@@ -1,0 +1,11 @@
+---
+// The eligibility checker sends someone who isn't eligible to a resource about other funding. When it did that in a
+// tab of its own, this is how the awards page hears of it, so that it stops offering to take them back
+// (see components/awards/apply/apply-flow.tsx).
+---
+
+<script>
+  import { isTypeform, writeSaved } from "@lib/apply-flow"
+
+  if (isTypeform(document.referrer)) writeSaved(null)
+</script>

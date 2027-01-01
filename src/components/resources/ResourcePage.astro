@@ -8,6 +8,7 @@ import ResourceHeader from "./ResourceHeader.astro";
 import ResourceToc from "./ResourceToc.astro";
 import ResourcePrevNext from "./ResourcePrevNext.astro";
 import ResourceEvents from "./ResourceEvents.astro";
+import ForgetIneligible from "@components/awards/apply/ForgetIneligible.astro";
 import type { ResourcePageData } from "@lib/resource-page";
 
 type Props = ResourcePageData;
@@ -55,5 +56,6 @@ const breadcrumbs = [
         }
       </Fragment>
     </ResourcesLayout>
+    <ForgetIneligible />
   </Container>
 </Template>

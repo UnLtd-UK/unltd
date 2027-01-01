@@ -6,6 +6,7 @@ import type { ProgrammeEntry } from "@data/programmes.ts";
 import type { AwardGrant } from "@lib/award-entry";
 import type { CompareColumn } from "@lib/criteria-compare";
 import type { RoundGroup } from "@lib/awards";
+import type { NextSteps } from "@lib/apply-flow";
 import type { AwardsPageData } from "@lib/awards-page";
 import type { PostMention } from "@lib/posts-runtime";
 import { programmeOfSession, sessionsForProgramme, sortEvents } from "@lib/event-helpers";
@@ -30,6 +31,10 @@ interface Props {
     award?: Award;
     /** Its address was opened, so the page is named after it. The timeline goes to it (award-lanes.tsx). */
     round?: RoundGroup;
+    /** The application whose address was opened: the eligibility pop-up shows its next steps. */
+    result?: NextSteps;
+    /** Someone has just sent a whole application from its Typeform (/awards/application-sent). */
+    sent?: boolean;
     /** The grants' and programmes' criteria, which the sheet compares its own with. */
     grantColumns?: CompareColumn[];
     programmeColumns?: CompareColumn[];
@@ -38,7 +43,7 @@ interface Props {
     morePosts?: boolean;
 }
 
-const { awards, data, programme, grant, award, round, grantColumns, programmeColumns, posts, morePosts } = Astro.props;
+const { awards, data, programme, grant, award, round, result, sent, grantColumns, programmeColumns, posts, morePosts } = Astro.props;
 const { faqs, rounds, programmeEvents, welshGovernmentLogo } = data;
 
 // The header menu's line about Awards, so the page and the menu always say the same
@@ -58,6 +63,7 @@ import Template from "@layouts/Template.astro";
 
 // COMPONENTS
 import AwardsLane from "./award-lanes";
+import ApplyFlow from "./apply/apply-flow";
 import { AwardIntro } from "./award-terms";
 import AwardFaqs from "./AwardFaqs.astro";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
@@ -65,8 +71,9 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
 ---
 
 <Template
-    name={programme ? programmeName(programme.title) : (grant ? grantName(grant.title) : (award?.name ?? (round ? `${round.round.round} Round` : COPY.page.title)))}
+    name={result?.title ?? (programme ? programmeName(programme.title) : (grant ? grantName(grant.title) : (award?.name ?? (round ? `${round.round.round} Round` : COPY.page.title))))}
     description={programme?.summary || grant?.subtitle || (award ? `The criteria and support for the ${award.name}.` : round ? `The dates of the ${round.round.round} Round, and the Awards in it.` : COPY.page.description)}
+    noindex={!!result || sent}
     rounds={rounds}
     hasSheet
 >
@@ -144,6 +151,7 @@ import Sheet from "@components/awards/sheet/Sheet.astro";
             <AwardFaqs faqs={faqs} class="order-4 lg:col-start-2 lg:row-start-2" />
         </div>
     </div>
+    <ApplyFlow client:only="react" catalogue={catalogue} result={result} sent={sent} />
     <div class="awards-theme">
         <Sheet onAwardsPage programme={programme} grant={grant} award={award} rounds={catalogue.rounds} grantColumns={grantColumns} programmeColumns={programmeColumns} sessions={programme ? sessionsForProgramme(programme.title, programmeEvents) : []} awards={awards} posts={posts} morePosts={morePosts} />
     </div>
