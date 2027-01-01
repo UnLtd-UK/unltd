@@ -1,5 +1,6 @@
 import type { CssVariables } from "./accent.ts"
 import { COPY } from "./awards-copy.ts"
+import { isFull, type Filled } from "./round-fill.ts"
 import { byRelevance, currentTime, formatShortDate, londonDay, plural, urgencyOf } from "./site-status.ts"
 export { formatShortDate, plural } from "./site-status.ts"
 
@@ -32,7 +33,7 @@ export interface AwardRound {
   opens: string
   closes: string
   applicationLimit: number
-  applicationsReceived: number
+  filled: Filled
   // Where this round is applied for. Rounds without a route have no apply button. Where the eligibility
   // check is a separate step from the application, it can be done before the round opens.
   route?: { name: string; url: string; eligibilityAnytime?: boolean }
@@ -197,7 +198,7 @@ export function getRoundStatus(
     return { state: "upcoming", days: londonDay(round.opens) - londonDay(now) }
   }
   if (now > new Date(round.closes)) return { state: "closed", days: 0 }
-  if (round.applicationLimit > 0 && round.applicationsReceived >= round.applicationLimit) {
+  if (isFull(round.applicationLimit, round.filled)) {
     return { state: "closed", days: 0, full: true }
   }
   return { state: "open", days: londonDay(round.closes) - londonDay(now) }
@@ -214,26 +215,11 @@ export function closedPhase({ stages }: AwardRound, now: Date = currentTime()): 
   return `Review Stage starts ${formatShortDate(stages.review.opens)}`
 }
 
-export const applicationsLeft = (round: AwardRound) =>
-  Math.max(0, round.applicationLimit - round.applicationsReceived)
-
 /** How much a round needs attention, by the bar's own rules (lib/site-status.ts). */
 export function getRoundUrgency(round: AwardRound) {
   const { state, days } = getRoundStatus(round)
-  return urgencyOf(state, days, round.applicationLimit > 0 ? applicationsLeft(round) / round.applicationLimit : 1)
+  return urgencyOf(state, days, round.applicationLimit > 0 ? round.filled : null)
 }
-
-// How much of a round's application limit is still free, in thirds: plenty (more than two
-// thirds left), some (between a third and two thirds) and low (a third or fewer).
-export type CapacityTier = "plenty" | "some" | "low"
-
-export function capacityTier(round: AwardRound): CapacityTier {
-  const share = applicationsLeft(round) / round.applicationLimit
-  return share > 2 / 3 ? "plenty" : share > 1 / 3 ? "some" : "low"
-}
-
-export const isNearlyFull = (round: AwardRound) =>
-  round.applicationLimit > 0 && capacityTier(round) === "low"
 
 const formatMoney = (n: number) => `£${n.toLocaleString("en-GB")}`
 

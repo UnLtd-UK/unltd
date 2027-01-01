@@ -9,6 +9,7 @@
 import type { RoundEntry } from "@data/rounds.ts";
 import { resolveRounds, getRoundData, getRoundStatus, type ProcessedRound } from "./round";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
+import { isFull } from "@lib/round-fill";
 import RoundCapacity from "@components/awards/RoundCapacity.astro";
 
 interface Props {
@@ -22,7 +23,7 @@ const { round: displayRound } = getRoundStatus({ currentRound, nextRound });
 // ─── Helpers ────────────────────────────────────────────────────────────
 
 function isAtCapacity(round: ProcessedRound): boolean {
-    return round.hasCapacity && round.capacityPercentage >= 100;
+    return isFull(round.applicationLimit, round.filled);
 }
 
 function getStatusBadgeClass(round: ProcessedRound): string {
@@ -135,16 +136,17 @@ const hasRounds = allRounds && allRounds.length > 0;
                                 </td>
                                 <td class="py-3 px-2">
                                     {round.hasCapacity ? (
-                                        <div class="flex items-center gap-2 whitespace-nowrap">
+                                        round.isUpcoming ? (
+                                            <span class="text-xs whitespace-nowrap text-muted-foreground">
+                                                Up to {round.applicationLimit} applications
+                                            </span>
+                                        ) : (
                                             <RoundCapacity
-                                                capacityPercentage={round.capacityPercentage}
+                                                filled={round.filled}
                                                 hasCapacity={round.hasCapacity}
                                                 variant="table"
                                             />
-                                            <span class="text-xs text-muted-foreground">
-                                                {round.applicationCount}/{round.applicationLimit}
-                                            </span>
-                                        </div>
+                                        )
                                     ) : (
                                         <span class="text-muted-foreground">—</span>
                                     )}

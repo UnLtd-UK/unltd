@@ -3,6 +3,7 @@ import { accentFor, accentTint } from "../lib/accent.ts";
 import { toGrant } from "../lib/award-entry.ts";
 import { toPartner, type Partner } from "../lib/partners.ts";
 import { awardNameLines, grantName, programmeName } from "../lib/names.ts";
+import { isFull, toFilled } from "../lib/round-fill.ts";
 import { roundName } from "../lib/round-name.ts";
 import { grantAmount, separateEligibility, supportServices } from "../lib/awards.ts";
 import { catalogueFromCms, type CatalogueRound } from "../lib/awards-from-cms.ts";
@@ -52,6 +53,8 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
     const closes = String(item.data.apply_close ?? "");
     if (!opens || !closes) continue;
 
+    const capacity = Number(item.data.capacity ?? 0);
+    const filled = toFilled(item.data.capacity_filled);
     const { parents } = await emdashRequest<{ parents: { id: string }[] }>(
       client,
       "GET",
@@ -62,8 +65,8 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
       productIds: parents.map((parent) => parent.id),
       applyOpen: opens,
       applyClose: closes,
-      capacity: Number(item.data.capacity ?? 0),
-      capacity_status: Number(item.data.applications ?? 0),
+      capacity,
+      filled,
       route: routeOf.get(item.id),
       stages: {
         review: { opens: String(item.data.application_review_open), closes: String(item.data.application_review_close) },
@@ -77,11 +80,9 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
     const roundAwards = parents.flatMap((parent) => awardsById.get(parent.id) ?? []);
     // A round with no awards has nothing to apply for, so the bar has nothing to say about it
     if (roundAwards.length === 0) continue;
-    const capacity = Number(item.data.capacity ?? 0);
-    const applications = Number(item.data.applications ?? 0);
     for (const award of roundAwards) {
       const list = windowsByAward.get(award.slug) ?? [];
-      list.push({ opens, closes, full: capacity > 0 && applications >= capacity });
+      list.push({ opens, closes, full: isFull(capacity, filled) });
       windowsByAward.set(award.slug, list);
     }
     rounds.push({
@@ -89,8 +90,8 @@ async function fetchSiteStatus(): Promise<SiteStatus> {
       title: roundName(opens, roundAwards, closes),
       opens,
       closes,
-      capacity: Number(item.data.capacity ?? 0),
-      applications: Number(item.data.applications ?? 0),
+      capacity,
+      filled,
       awards: roundAwards.map((award) => ({ name: award.name, href: `/awards/${award.slug}` })),
     });
   }

@@ -10,7 +10,7 @@ import { roundName } from "./round-name.ts";
 /** What the catalogue needs of a round, whether it was read in the Worker or when the site was built. */
 export type CatalogueRound = Pick<
   PublicRound,
-  "id" | "productIds" | "applyOpen" | "applyClose" | "capacity" | "capacity_status" | "route" | "stages"
+  "id" | "productIds" | "applyOpen" | "applyClose" | "capacity" | "filled" | "route" | "stages"
 >;
 
 // Use the same resolved products and public addresses as the tabbed drawers. Only
@@ -29,7 +29,7 @@ export function catalogueFromCms(products: Award[], entries: CatalogueRound[]): 
       opens: entry.applyOpen,
       closes: entry.applyClose,
       applicationLimit: entry.capacity,
-      applicationsReceived: entry.capacity_status,
+      filled: entry.filled,
       route: entry.route,
       stages: entry.stages,
     }];

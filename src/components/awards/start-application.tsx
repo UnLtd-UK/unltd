@@ -5,7 +5,6 @@ import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown"
 
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
-  applicationsLeft,
   eligibilityCheck,
   getRoundStatus,
   plural,
@@ -14,6 +13,7 @@ import {
   type RoundGroup,
 } from "@/lib/awards"
 import { COPY } from "@lib/awards-copy"
+import { filledText } from "@lib/round-fill"
 import { cn } from "@/lib/utils"
 import { LinkButton } from "./link-button"
 import { CHECK_HOVER, weekdayDate } from "./round-apply-button"
@@ -165,7 +165,7 @@ export function StartApplication({
                           : "Closes today"}
                       {state === "open" &&
                         round.applicationLimit > 0 &&
-                        ` · ${applicationsLeft(round)} of ${round.applicationLimit} left`}
+                        ` · ${filledText(round.filled)}`}
                     </span>
                   </span>
                   <ArrowSquareOutIcon aria-hidden="true" data-icon="inline-end" />

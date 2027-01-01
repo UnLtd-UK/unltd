@@ -1,100 +1,45 @@
 ---
 /**
  * RoundCapacity (Static Astro)
- * 5-segment capacity bar showing how full a round is.
- * Each segment = 20%. Colour shifts from emerald → amber → red as capacity fills.
+ * How full a round is: a bar of four quarters, and the same in words ("26 to 50% full").
+ * Colour shifts from emerald → amber → red as capacity fills (see lib/round-fill.ts).
  * Only renders when capacity tracking is enabled (hasCapacity = true).
  *
  * Variants:
- * - banner:  compact inline for RoundBanner
- * - card:    medium size for stage cards and eligible hero
+ * - card:    medium size, under the apply button
  * - table:   minimal for table rows
  */
+import { capacityTier, filledText, QUARTERS, TIER_COLOURS, type Filled } from "@lib/round-fill";
+
 interface Props {
-    capacityPercentage: number;
+    filled: Filled;
     hasCapacity: boolean;
-    label?: string;
-    variant?: "banner" | "card" | "table";
+    variant?: "card" | "table";
 }
 
-const {
-    capacityPercentage,
-    hasCapacity,
-    label,
-    variant = "card",
-} = Astro.props;
+const { filled, hasCapacity, variant = "card" } = Astro.props;
 
 if (!hasCapacity) return;
 
-// Number of filled segments (each = 20%)
-const filledSegments = Math.min(5, Math.ceil(capacityPercentage / 20));
+const tier = capacityTier(filled);
 
-// Colour based on capacity percentage
-const getSegmentColour = (pct: number) => {
-    if (pct >= 80) return { filled: "bg-red-500", empty: "bg-red-500/20" };
-    if (pct >= 60) return { filled: "bg-primary", empty: "bg-primary/20" };
-    return { filled: "bg-emerald-500", empty: "bg-emerald-500/20" };
-};
+const textColour = {
+    plenty: "text-emerald-800 dark:text-emerald-400",
+    some: "text-accent-text",
+    low: "text-red-700 dark:text-red-300",
+}[tier];
 
-const colours = getSegmentColour(capacityPercentage);
-
-// Label text from capacityStatus or fallback
-const statusLabel =
-    label ||
-    (capacityPercentage >= 100
-        ? "Round Full"
-        : capacityPercentage >= 80
-          ? "Almost Full"
-          : capacityPercentage >= 60
-            ? "Filling Up"
-            : capacityPercentage >= 40
-              ? "Moderate"
-              : "Available");
-
-const labelColour =
-    capacityPercentage >= 80
-        ? "text-red-700 dark:text-red-300"
-        : capacityPercentage >= 60
-          ? "text-accent-text"
-          : "text-emerald-800 dark:text-emerald-400";
-
-// Size classes per variant
-const sizeClasses = {
-    banner: { segment: "h-1.5 flex-1", gap: "gap-0.5", wrapper: "w-20" },
-    card: { segment: "h-2 flex-1", gap: "gap-1", wrapper: "w-full max-w-40" },
-    table: { segment: "h-1 flex-1", gap: "gap-0.5", wrapper: "w-16" },
-} as const;
-
-const size = sizeClasses[variant];
+const size = {
+    card: { bar: "w-full max-w-40 gap-1", quarter: "h-2", text: `font-semibold ${textColour}` },
+    table: { bar: "w-16 gap-0.5", quarter: "h-1", text: "text-muted-foreground" },
+}[variant];
 ---
 
-<div class={`flex items-center gap-2 ${variant === "table" ? "" : ""}`}>
-    {/* Segment bar */}
-    <div
-        class={`flex ${size.gap} ${size.wrapper}`}
-        role="meter"
-        aria-valuenow={capacityPercentage}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-label={`Capacity: ${capacityPercentage}%`}
-    >
-        {
-            Array.from({ length: 5 }).map((_, i) => (
-                <div
-                    class={`${size.segment} rounded-full ${i < filledSegments ? colours.filled : colours.empty}`}
-                />
-            ))
-        }
+<div class="flex items-center gap-2">
+    <div aria-hidden="true" class:list={["flex shrink-0", size.bar]}>
+        {QUARTERS.map((quarter) => (
+            <div class:list={["flex-1 rounded-full", size.quarter, quarter <= filled ? TIER_COLOURS[tier] : "bg-muted-foreground/25"]} />
+        ))}
     </div>
-
-    {/* Percentage text */}
-    {
-        (variant === "card" || variant === "banner") && (
-            <span
-                class={`text-xs ${variant === "card" ? "font-semibold" : "font-medium"} ${labelColour} whitespace-nowrap`}
-            >
-                At {capacityPercentage}% capacity
-            </span>
-        )
-    }
+    <span class:list={["text-xs whitespace-nowrap", size.text]}>{filledText(filled)}</span>
 </div>

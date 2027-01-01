@@ -6,11 +6,12 @@
  *
  * Examples:
  * - "Opening Soon"
- * - "Open · 50% capacity (325/650)"
- * - "Closing Soon · 80% capacity (520/650)"
+ * - "Open · 26 to 50% full"
+ * - "Closing Soon · 76 to 99% full"
  * - "Round Full"
  * - "Closed"
  */
+import { filledText } from "@lib/round-fill";
 import { resolveRounds, getRoundData, getRoundStatus } from "./round";
 
 import type { RoundEntry } from "@data/rounds.ts";
@@ -43,7 +44,7 @@ const badgeClass = badgeClassMap[state] ?? badgeClassMap.open;
 
 // ─── Badge text ─────────────────────────────────────────────────────────
 const capacitySuffix = displayRound?.hasCapacity
-    ? ` · ${displayRound.capacityPercentage}% capacity (${displayRound.applicationCount}/${displayRound.applicationLimit})`
+    ? ` · ${filledText(displayRound.filled)}`
     : "";
 
 const badgeText =

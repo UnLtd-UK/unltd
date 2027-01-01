@@ -12,7 +12,7 @@ export type CardId = "award" | "grant" | "programme" | "round" | "social-entrepr
  */
 export const TERM_ICONS = {
   award: "medal",
-  grant: "coins",
+  grant: "currency-gbp",
   programme: "flower",
   round: "calendar-dots",
   "social-entrepreneur": "person-arms-spread",

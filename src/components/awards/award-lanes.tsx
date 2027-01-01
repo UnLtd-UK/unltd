@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots"
-import { CoinsIcon } from "@phosphor-icons/react/dist/ssr/Coins"
+import { CurrencyGbpIcon } from "@phosphor-icons/react/dist/ssr/CurrencyGbp"
 import { FlowerIcon } from "@phosphor-icons/react/dist/ssr/Flower"
 import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 
@@ -15,6 +15,7 @@ import {
   type Catalogue,
   type RoundGroup,
 } from "@lib/awards"
+import { Terms } from "@/components/glossary/terms"
 import { JOINED_FIRST, JOINED_LAST, LIFT } from "@lib/actions"
 import { COPY } from "@lib/awards-copy"
 import { grantName, programmeName } from "@lib/names"
@@ -127,6 +128,21 @@ export default function AwardsPage({
   const unique = (options: FilterOption[]) => [...new Map(options.map((option) => [option.value, option])).values()]
   const filters: Filter[] = [
     {
+      id: "grant",
+      label: "All Grants",
+      name: "Grants",
+      icon: CurrencyGbpIcon,
+      options: unique(
+        choices.map(({ grant: { id, name }, minimum, maximum }) => ({
+          value: id,
+          label: grantName(name),
+          note: grantAmount(minimum, maximum),
+        })),
+      ),
+      chosen: grants,
+      onChange: setGrants,
+    },
+    {
       id: "programme",
       label: "All Programmes",
       name: "Programmes",
@@ -141,21 +157,6 @@ export default function AwardsPage({
       ),
       chosen: programmes,
       onChange: setProgrammes,
-    },
-    {
-      id: "grant",
-      label: "All Grants",
-      name: "Grants",
-      icon: CoinsIcon,
-      options: unique(
-        choices.map(({ grant: { id, name }, minimum, maximum }) => ({
-          value: id,
-          label: grantName(name),
-          note: grantAmount(minimum, maximum),
-        })),
-      ),
-      chosen: grants,
-      onChange: setGrants,
     },
     {
       id: "past",
@@ -236,9 +237,13 @@ export default function AwardsPage({
         />
       </div>
       {/* Beside the way to start, for anyone wondering whether an Award is for someone like them */}
-      <p className="-mt-2 text-sm/relaxed text-pretty text-muted-foreground">
-        {withLinks(COPY.page.equity_text)}
-      </p>
+      <div className="-mt-2 flex flex-col gap-2 text-sm/relaxed text-pretty text-muted-foreground">
+        <p>
+          <strong className="font-semibold text-foreground">{COPY.page.idea_title}</strong>{" "}
+          <Terms>{withLinks(COPY.page.idea_text)}</Terms>
+        </p>
+        <p>{withLinks(COPY.page.equity_text)}</p>
+      </div>
       <AwardQuestions cards={cards} />
       <div className="flex flex-col gap-3">
         <InformationSessionLink sessions={sessions} />

@@ -1,4 +1,5 @@
 import { EMDASH_URL, createEmDashClient } from "../lib/emdash.ts";
+import type { Filled } from "../lib/round-fill.ts";
 import { sortRounds, toRoundEntry } from "../lib/round-entry.ts";
 
 /**
@@ -17,8 +18,8 @@ export interface RoundEntry {
   results_end: string;
   /** Maximum number of applications for the round; 0 when not tracked. */
   capacity: number;
-  /** Applications received so far. */
-  capacity_status: number;
+  /** How much of that has been taken, as chosen in EmDash. */
+  filled: Filled;
 }
 
 async function fetchRounds(): Promise<RoundEntry[]> {

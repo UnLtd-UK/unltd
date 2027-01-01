@@ -4,6 +4,7 @@
 // with these functions, so a page built yesterday never says "closes tomorrow" a day late.
 
 import type { Catalogue } from "./awards.ts";
+import { isFull, type Filled } from "./round-fill.ts";
 
 export interface StatusRound {
   id: string;
@@ -14,7 +15,8 @@ export interface StatusRound {
   closes: string;
   /** The most applications the round takes; 0 when not tracked. */
   capacity: number;
-  applications: number;
+  /** How much of that has been taken. */
+  filled: Filled;
   /** The awards that can be applied for in this round, in the order chosen in EmDash. */
   awards: { name: string; href: string }[];
 }
@@ -63,8 +65,8 @@ export interface SiteStatus {
   showcase: ShowcaseItem[];
 }
 
-// How much a round needs attention. "urgent" is closing within three days or almost out of places,
-// "soon" is closing within two weeks or running low, otherwise it is just open or opening.
+// How much a round needs attention. "urgent" is closing within three days, "soon" is
+// closing within two weeks or in the last quarter of its places, otherwise it is just open or opening.
 export type Urgency = "urgent" | "soon" | "normal";
 
 export interface RoundStatusItem {
@@ -73,8 +75,8 @@ export interface RoundStatusItem {
   state: "open" | "upcoming";
   /** Whole calendar days until it closes (open) or opens (upcoming). 0 is today. */
   days: number;
-  /** Places left, or null when the round does not track them. */
-  left: number | null;
+  /** How much of its places have been taken, or null when the round does not track them. */
+  filled: Filled | null;
   urgency: Urgency;
   /** The same as the timelines say it, for example "Open, 3 days left". */
   status: string;
@@ -179,7 +181,7 @@ export function windowsForAwards(rounds: StatusRound[], awardSlugs: string[]): A
     .map((round) => ({
       opens: round.opens,
       closes: round.closes,
-      full: round.capacity > 0 && round.applications >= round.capacity,
+      full: isFull(round.capacity, round.filled),
     }));
 }
 
@@ -208,13 +210,13 @@ export function sortShowcase(items: ShowcaseItem[]): ShowcaseItem[] {
 }
 
 /**
- * How much a round needs attention, from the days until it closes and the share of its places that are left (1 when
- * it doesn't track them).
+ * How much a round needs attention, from the days until it closes and how much of its places have been taken (null when
+ * it doesn't track them). The last quarter could be nearly full or not, so it is never more than "soon".
  */
-export function urgencyOf(state: "open" | "upcoming" | "closed", days: number, share: number): Urgency {
+export function urgencyOf(state: "open" | "upcoming" | "closed", days: number, filled: Filled | null): Urgency {
   if (state !== "open") return "normal";
-  if (days <= 3 || share <= 0.1) return "urgent";
-  return days <= 14 || share <= 1 / 3 ? "soon" : "normal";
+  if (days <= 3) return "urgent";
+  return days <= 14 || (filled ?? 1) >= 4 ? "soon" : "normal";
 }
 
 interface Relevance {
@@ -249,22 +251,20 @@ export function roundStatusItems(rounds: StatusRound[], now: Date = currentTime(
     const state = now < opens ? "upcoming" : now <= closes ? "open" : null;
     if (!state) continue;
 
-    const tracked = round.capacity > 0;
-    const left = tracked ? Math.max(0, round.capacity - round.applications) : null;
-    if (state === "open" && left === 0) continue;
+    if (state === "open" && isFull(round.capacity, round.filled)) continue;
 
     const days = Math.max(0, londonDay(state === "open" ? closes : opens) - today);
     if (state === "upcoming" && days > LOOKAHEAD_DAYS) continue;
 
-    const share = tracked && left !== null ? left / round.capacity : 1;
-    const urgency = urgencyOf(state, days, share);
+    const filled = round.capacity > 0 ? round.filled : null;
+    const urgency = urgencyOf(state, days, filled);
 
     items.push({
       round,
       title: round.title,
       state,
       days,
-      left,
+      filled,
       urgency,
       status: statusWords(state, days),
     });

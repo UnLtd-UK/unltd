@@ -12,6 +12,7 @@
  */
 import { resolveRounds, getRoundData, getRoundStatus } from "./round";
 import PhosphorIcon from "@components/PhosphorIcon.astro";
+import { FULL } from "@lib/round-fill";
 import RoundCapacity from "@components/awards/RoundCapacity.astro";
 import type { RoundEntry } from "@data/rounds.ts";
 import { APPLICATION_PORTAL_URL } from "@config/links";
@@ -81,7 +82,7 @@ const opensCountdownLabel = (() => {
 const showCapacityWarning =
     (state === "open" || state === "closing") &&
     displayRound?.hasCapacity &&
-    displayRound.capacityPercentage < 100;
+    displayRound.filled < FULL;
 
 const capacityWarningText = displayRound?.hasCapacity
     ? `The portal will close when we reach ${displayRound.applicationLimit} applications or the deadline passes, whichever comes first.`
@@ -190,7 +191,7 @@ const isRoundFull = state === "closed" && closedReason === "capacity";
             {showCapacityWarning && displayRound && (
                 <div class="mt-2">
                     <RoundCapacity
-                        capacityPercentage={displayRound.capacityPercentage}
+                        filled={displayRound.filled}
                         hasCapacity={displayRound.hasCapacity}
                         variant="card"
                     />

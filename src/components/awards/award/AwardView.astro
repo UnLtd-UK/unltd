@@ -62,7 +62,10 @@ const tabs = [
 
 <SheetLayout kind="award" slug={award.slug} title={award.name} titleLines={awardNameLines(award.name, award.grantTitle)} tabsLabel="About this Award" tabs={tabs}>
     <Fragment slot="header">
-        <AwardPair award={award} />
+        <div class="flex flex-col gap-2.5">
+            <AwardPair award={award} />
+            {award.grant > award.minimum && <p class="text-center text-sm text-muted-foreground">{COPY.award_parts.unique_amount_text}.</p>}
+        </div>
         {
             rounds.length > 0 ? (
                 <section aria-labelledby="award-rounds" class="flex flex-col gap-2">

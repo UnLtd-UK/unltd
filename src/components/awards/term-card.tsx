@@ -448,6 +448,9 @@ export default function TermCard({
               </ul>
             </div>
             <p className="text-muted-foreground">
+              <Terms>{VENTURE.idea_text}</Terms>
+            </p>
+            <p className="text-muted-foreground">
               {VENTURE.legal_structure_text}
             </p>
           </TabsContent>

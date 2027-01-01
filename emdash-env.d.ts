@@ -185,6 +185,7 @@ export interface Round {
   result_close: string;
   capacity: number;
   applications: number;
+  capacity_filled?: "0 to 25%" | "26 to 50%" | "51 to 75%" | "76 to 99%" | "100% (full)";
   createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;

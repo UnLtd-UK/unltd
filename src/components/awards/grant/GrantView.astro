@@ -54,7 +54,7 @@ const tabs = [
             grant.maximum > 0 && (
                 <p class="flex flex-col gap-1">
                     <span class="font-heading text-2xl/tight font-bold tabular-nums">{grantAmount(grant.minimum, grant.maximum)}</span>
-                    <span class="text-sm text-muted-foreground">{COPY.award_parts.grant_text}</span>
+                    <span class="text-sm text-muted-foreground">{COPY.award_parts.grant_text}.{grant.maximum > grant.minimum && ` ${COPY.award_parts.unique_amount_text}.`}</span>
                 </p>
             )
         }

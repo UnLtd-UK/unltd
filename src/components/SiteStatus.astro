@@ -3,7 +3,7 @@
 // lines up with the page's content (the logo above all), so the pill behind it is a little wider than that, by
 // 1rem at each side. Its ends are round, like the logo's, and stay so as it opens. Closed, it is two lanes: the
 // rounds, side by side, each with what the timeline inside says of it (its name, where it has got to, how many awards
-// and how many applications are left), and what is new (the newest promoted thing). Open,
+// and how full they are), and what is new (the newest promoted thing). Open,
 // (a click anywhere on it does that, and a click anywhere off it closes it again) the lanes give way to what they are
 // short for, so that nothing is said twice: it grows into a panel with the two rounds that matter most on a shared timeline (so rounds
 // running at the same time can be seen overlapping) beside the two newest promoted programmes, grants and awards. It never
@@ -242,6 +242,7 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
         type SiteStatus,
     } from "../lib/site-status";
     import { accentText } from "../lib/accent-text";
+    import { filledText } from "../lib/round-fill";
     import { roundTone } from "../lib/round-tone";
     import { CARD_LINK } from "../lib/actions";
 
@@ -398,14 +399,14 @@ const data = JSON.stringify(forScript).replace(/</g, "\\u003c");
             if (items.length > 0) {
                 this.#lead.innerHTML = items
                     .slice(0, 2)
-                    .map(({ round, title, state, urgency, status, left }, index) => {
+                    .map(({ round, title, state, urgency, status, filled }, index) => {
                         const tone = roundTone(state, urgency);
                         const awards = round.awards.length > 0 ? plural(round.awards.length, "Award") : "";
                         const places =
-                            left === null
+                            filled === null
                                 ? ""
                                 : state === "open"
-                                  ? `${left.toLocaleString("en-GB")} of ${round.capacity.toLocaleString("en-GB")} applications left`
+                                  ? filledText(filled)
                                   : `Takes up to ${round.capacity.toLocaleString("en-GB")} applications`;
                         // What matters least goes first as the room runs out
                         const more = (text: string, show: string) => (text ? `<span class="hidden shrink-0 text-muted-foreground ${show}"><span aria-hidden="true">· </span>${escapeHtml(text)}</span>` : "");

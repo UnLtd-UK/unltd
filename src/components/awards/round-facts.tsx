@@ -1,11 +1,5 @@
-import {
-  applicationsLeft,
-  capacityTier,
-  getRoundStatus,
-  getRoundUrgency,
-  isNearlyFull,
-  type AwardRound,
-} from "@lib/awards"
+import { getRoundStatus, getRoundUrgency, type AwardRound } from "@lib/awards"
+import { capacityTier, filledText, isFull, QUARTERS, TIER_COLOURS } from "@lib/round-fill"
 import { roundTone } from "@lib/round-tone"
 import { cn } from "@lib/utils"
 import { statusText } from "./timeline-stages"
@@ -29,39 +23,40 @@ export function RoundStatus({ round }: { round: AwardRound }) {
   )
 }
 
-/** How many applications a round has had, as a short bar that fills as they arrive and a few words. */
+/** How full a round is, as a short bar of four quarters and a few words. */
 export function Applications({ round, className }: { round: AwardRound; className?: string }) {
-  const status = getRoundStatus(round)
-  const limit = round.applicationLimit
+  const { state } = getRoundStatus(round)
+  const { applicationLimit: limit, filled } = round
   if (limit <= 0) return null
-  const full = status.full || round.applicationsReceived >= limit
+  const full = isFull(limit, filled)
+  const tier = capacityTier(filled)
   const text =
-    status.state === "upcoming"
+    state === "upcoming"
       ? `Takes up to ${limit} applications`
       : full
         ? `Full: all ${limit} applications received`
-        : status.state === "open"
-          ? `${applicationsLeft(round)} of ${limit} applications left`
-          : `${round.applicationsReceived} of ${limit} applications received`
-  const tone = full
-    ? "bg-muted-foreground/60"
-    : { plenty: "bg-emerald-500", some: "bg-primary", low: "bg-destructive" }[capacityTier(round)]
+        : state === "open"
+          ? filledText(filled)
+          : `Closed at ${filledText(filled)}`
   return (
     <span className={cn("flex flex-wrap items-center gap-x-2 gap-y-1", className)}>
-      {status.state !== "upcoming" && (
-        <span aria-hidden="true" className="h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-muted-foreground/25">
-          <span
-            className={cn("block h-full rounded-full", tone)}
-            style={{ width: `${Math.min(100, (round.applicationsReceived / limit) * 100)}%` }}
-          />
+      {state !== "upcoming" && (
+        <span aria-hidden="true" className="flex w-16 shrink-0 gap-0.5">
+          {QUARTERS.map((quarter) => (
+            <span
+              key={quarter}
+              className={cn(
+                "h-1.5 flex-1 rounded-full",
+                quarter > filled ? "bg-muted-foreground/25" : full ? "bg-muted-foreground/60" : TIER_COLOURS[tier],
+              )}
+            />
+          ))}
         </span>
       )}
       <span
         className={cn(
           "text-xs tabular-nums",
-          status.state === "open" && !full && isNearlyFull(round)
-            ? "font-semibold text-destructive"
-            : "text-muted-foreground",
+          state === "open" && tier === "low" ? "font-semibold text-destructive" : "text-muted-foreground",
         )}
       >
         {text}

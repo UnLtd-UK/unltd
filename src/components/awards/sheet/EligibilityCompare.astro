@@ -10,6 +10,7 @@
 import PhosphorIcon from "@components/PhosphorIcon.astro";
 import { FOLD, FOLD_CARET, FOLD_SUMMARY } from "@lib/actions";
 import type { CompareColumn } from "@lib/criteria-compare";
+import { isFull } from "@lib/round-fill";
 import { loadSiteShell } from "@lib/site-shell";
 
 interface Props {
@@ -29,7 +30,7 @@ const data = columns.map(({ awards = [], ...column }) => ({
     ...column,
     windows: rounds
         .filter((round) => round.awardIds.some((id) => awards.includes(id)))
-        .map(({ opens, closes, applicationLimit, applicationsReceived }) => ({ opens, closes, full: applicationLimit > 0 && applicationsReceived >= applicationLimit })),
+        .map(({ opens, closes, applicationLimit, filled }) => ({ opens, closes, full: isFull(applicationLimit, filled) })),
 }));
 ---
 

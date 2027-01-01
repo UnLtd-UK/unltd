@@ -2,7 +2,7 @@ import type { Icon } from "@phosphor-icons/react"
 import { ArrowDownIcon } from "@phosphor-icons/react/dist/ssr/ArrowDown"
 import { BuildingOfficeIcon } from "@phosphor-icons/react/dist/ssr/BuildingOffice"
 import { CalendarDotsIcon } from "@phosphor-icons/react/dist/ssr/CalendarDots"
-import { CoinsIcon } from "@phosphor-icons/react/dist/ssr/Coins"
+import { CurrencyGbpIcon } from "@phosphor-icons/react/dist/ssr/CurrencyGbp"
 import { FlowerIcon } from "@phosphor-icons/react/dist/ssr/Flower"
 import { MedalIcon } from "@phosphor-icons/react/dist/ssr/Medal"
 import { PersonArmsSpreadIcon } from "@phosphor-icons/react/dist/ssr/PersonArmsSpread"
@@ -27,7 +27,7 @@ interface Part {
 export const termName = (id: CardId) => glossaryTerm(id)?.term ?? ""
 
 const PARTS: Part[] = [
-  { id: "grant", name: termName("grant"), meaning: COPY.award_parts.grant_text, icon: CoinsIcon },
+  { id: "grant", name: termName("grant"), meaning: COPY.award_parts.grant_text, icon: CurrencyGbpIcon },
   { id: "programme", name: termName("programme"), meaning: COPY.award_parts.programme_text, icon: FlowerIcon },
 ]
 
@@ -43,7 +43,7 @@ interface Question {
 export const QUESTIONS: Question[][] = [
   [
     { id: "award", tab: termName("award"), question: COPY.award_card.question, icon: MedalIcon },
-    { id: "grant", tab: termName("grant"), question: COPY.grant_card.question, icon: CoinsIcon },
+    { id: "grant", tab: termName("grant"), question: COPY.grant_card.question, icon: CurrencyGbpIcon },
     { id: "programme", tab: termName("programme"), question: COPY.programme_card.question, icon: FlowerIcon },
   ],
   [{ id: "round", tab: termName("round"), question: COPY.round_card.question, icon: CalendarDotsIcon }],
